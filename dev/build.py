@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Gabungkan src/ menjadi index.html dan tambah.html (masing-masing 1 file)."""
-import json, base64, re, pathlib
+import json, base64, re, pathlib, os
 root = pathlib.Path(__file__).parent; src = root/'src'
 vend = pathlib.Path('/tmp/vend/node_modules'); cache = src/'icons.json'
-if vend.exists():
+if vend.exists() and os.environ.get('REBUILD_ICONS') == '1':   # ikon di-cache di icons.json
     logo = {n: 'data:image/svg+xml;base64,' + base64.b64encode((vend/f'devicon/icons/{n}/{n}-original.svg').read_bytes()).decode()
             for n in ['mysql','postgresql','vscode','chrome','linux']}
     ui = {}

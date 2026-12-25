@@ -1,29 +1,95 @@
 {
   "rules": {
+    ".read": false,
+    ".write": false,
     "dbsim": {
+      "admins": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": false
+        }
+      },
       "content": {
         ".read": true,
-        ".write": "auth != null && auth.uid === 'GANTI_DENGAN_UID_ADMIN'"
+        ".write": "auth != null && root.child('dbsim/admins').child(auth.uid).val() === true"
       },
       "leaderboard": {
         ".read": true,
         "$uid": {
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['name','xp','done','rank'])",
-          "name": {
-            ".validate": "newData.isString() && newData.val().length <= 24"
+          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+          "xp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+          "done": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "rank": { ".validate": "newData.isString() && newData.val().length <= 30" },
+          "avatar": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "verified": { ".validate": "newData.isBoolean() && (newData.val() === false || auth.provider !== 'anonymous')" },
+          "ts": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      },
+      "users": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "save": { ".validate": "newData.isString() && newData.val().length <= 200000" },
+          "work": { ".validate": "newData.isString() && newData.val().length <= 3000000" },
+          "profile": {
+            "name": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "birthYear": { ".validate": "newData.isNumber() && newData.val() >= 1900 && newData.val() <= 2030" },
+            "avatar": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "$other": { ".validate": false }
           },
-          "xp": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
-          },
-          "done": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
-          },
-          "rank": {
-            ".validate": "newData.isString() && newData.val().length <= 30"
-          },
-          "$other": {
-            ".validate": false
+          "ts": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      },
+      "requests": {
+        "$to": {
+          ".read": "auth != null && auth.uid === $to",
+          "$from": {
+            ".write": "auth != null && auth.provider !== 'anonymous' && (auth.uid === $from || auth.uid === $to)",
+            ".validate": "!newData.exists() || (auth.uid === $from && $from !== $to && newData.hasChildren(['name','ts']))",
+            "name": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "ts": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        }
+      },
+      "friends": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$fid": {
+            ".write": "auth != null && auth.provider !== 'anonymous' && (auth.uid === $uid || (auth.uid === $fid && (!newData.exists() || root.child('dbsim/requests').child($fid).child($uid).exists())))",
+            ".validate": "!newData.exists() || newData.val() === true"
+          }
+        }
+      },
+      "chats": {
+        "$cid": {
+          ".read": "auth != null && ($cid.beginsWith(auth.uid + '_') || $cid.endsWith('_' + auth.uid))",
+          "$mid": {
+            ".write": "auth != null && auth.provider !== 'anonymous' && !data.exists() && ($cid.beginsWith(auth.uid + '_') || $cid.endsWith('_' + auth.uid))",
+            ".validate": "newData.hasChildren(['from','text','ts']) && newData.child('from').val() === auth.uid",
+            "from": { ".validate": "newData.isString()" },
+            "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500" },
+            "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+            "$other": { ".validate": false }
+          }
+        }
+      },
+      "aichat": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      },
+      "quota": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$day": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists()",
+            ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
           }
         }
       }

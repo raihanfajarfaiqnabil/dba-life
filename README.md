@@ -10,12 +10,35 @@
 │   └── tambah.html          panel pengajar
 ├── firebase/
 │   └── database.rules.json  disalin manual ke Firebase Console
+├── api/                     fungsi serverless Vercel (AI Gemini, key aman di server)
+│   ├── _lib.js              verifikasi login, cek admin, kuota, panggil Gemini
+│   ├── health.js            GET  /api/health   cek env sudah siap
+│   ├── generate.js          POST /api/generate generate materi/tugas massal (admin)
+│   └── chat.js              POST /api/chat     ngobrol dengan karakter AI
 ├── catatan/
 │   └── POINT.md             catatan proyek
 └── dev/                     kode sumber dan pengujian (opsional)
 ```
 Folder website bernama `docs` karena GitHub Pages hanya bisa membaca akar repository atau folder `/docs`.
 Setelah mengubah `dev/src/`, jalankan `python3 dev/build.py`. Jangan edit `docs/*.html` langsung bila memakai build, karena akan tertimpa.
+
+## AI Gemini (aman, lewat Environment Variables Vercel)
+API key Gemini **tidak pernah** ditulis di kode atau dikirim ke browser. Browser memanggil `/api/*`, lalu server Vercel yang memanggil Gemini.
+
+1. Buat key di https://aistudio.google.com/apikey
+2. Vercel → project `dba-life` → **Settings → Environment Variables** → tambah:
+
+| Nama | Nilai | Wajib |
+|---|---|---|
+| `GEMINI_API_KEY` | key dari AI Studio | ya |
+| `GEMINI_MODEL` | default `gemini-2.5-flash` | tidak |
+| `ADMIN_DAILY_LIMIT` | batas generate per admin per hari (default 60) | tidak |
+| `CHAT_LIMIT_GUEST` / `CHAT_LIMIT_USER` | batas chat per hari tamu / akun (default 30 / 120) | tidak |
+
+3. **Deployments → Redeploy** (env baru berlaku setelah deploy ulang).
+4. Cek: buka `https://NAMA.vercel.app/api/health` dan pastikan muncul `"gemini": true`.
+
+Keamanan: endpoint hanya melayani pengguna yang login Firebase. Generate massal hanya untuk admin (`dbsim/admins/<UID> = true`), dan kuota harian dicatat di `dbsim/quota` (Rules hanya mengizinkan naik +1).
 
 ## A. Unggah ke GitHub (pakai laptop)
 1. Ekstrak `dba-life.zip`.
@@ -49,12 +72,14 @@ Konfigurasi project `evermoreproject23` sudah ada di kedua file HTML. Semua data
 
 1. **Authentication > Sign-in method**: aktifkan **Anonymous** dan **Email/Password**.
 2. **Authentication > Users > Add user**: buat akun pengajar, salin **User UID**.
-3. **Realtime Database > Rules**:
-   - Project khusus simulator: tempel seluruh isi `firebase/database.rules.json`.
-   - Project dipakai aplikasi lain: **jangan timpa**, tambahkan hanya blok `"dbsim"` ke dalam `"rules"` yang ada.
-   - Ganti `GANTI_DENGAN_UID_ADMIN` dengan UID pengajar, lalu **Publish**.
+3. **Realtime Database > Rules**: tempel seluruh isi `firebase/database.rules.json`, lalu **Publish**.
+   Rules ini menutup semua path di luar `dbsim/`. Kalau project dipakai aplikasi lain, gabungkan bloknya secara manual.
+4. **Realtime Database > Data**: di dalam `dbsim`, tambahkan child `admins`, lalu di dalamnya key `<UID pengajar>` bernilai `true` (boolean).
+   Admin lain cukup ditambahkan dengan cara yang sama, tanpa mengubah Rules.
 
-Jangan menulis password pengajar di file mana pun. `apiKey` web memang terlihat publik; pelindungnya adalah Rules.
+Jangan menulis password pengajar di file mana pun. `apiKey` web Firebase memang terlihat publik, dan pelindungnya adalah Rules.
+Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di Environment Variables Vercel.
+
 
 ## E. Cek setelah deploy
 1. Buka alamat utama: kamar dan karakter muncul.

@@ -1,0 +1,55 @@
+// POST /api/chat  (semua pengguna yang login, termasuk anonim, dengan kuota harian)
+// Body: { npc, message, history: [{ role: 'user'|'model', text }], ctx: { name, rank, mission } }
+const { handler, verifyUser, dbGet, useQuota, gemini, readBody, HttpError } = require('./_lib');
+
+// Persona disimpan di server supaya tidak bisa diubah dari browser.
+const NPCS = {
+  rina: { name: 'Bu Rina', role: 'atasan sekaligus mentor DBA yang tegas tapi peduli. Kamu suka memberi tips SQL dan nasihat karier.' },
+  dimas: { name: 'Pak Dimas', role: 'IT Lead yang santai dan humoris, ahli server, backup, dan keamanan database.' },
+  sari: { name: 'Sari', role: 'teman kerja di bagian sales yang ceria, suka ngobrol santai dan kadang minta bantuan query.' },
+  nadia: { name: 'Nadia', partner: true, gender: 'perempuan' },
+  raka: { name: 'Raka', partner: true, gender: 'laki-laki' }
+};
+
+function persona(npc, adult) {
+  if (!npc.partner) return `Kamu adalah ${npc.name}, ${npc.role}`;
+  return adult
+    ? `Kamu adalah ${npc.name}, pasangan (pacar) ${npc.gender} dari pemain. Hangat, perhatian, suka memberi semangat dan sesekali bercanda manis.
+Hubungan romantis boleh, tetapi TETAP SOPAN: tidak ada konten seksual, vulgar, atau tidak pantas. Jika pemain mengarah ke sana, alihkan dengan halus.`
+    : `Kamu adalah ${npc.name}, sahabat dekat (${npc.gender}) dari pemain. Pemain berusia di bawah 18 tahun:
+JANGAN berperan sebagai pacar dan jangan ada unsur romantis atau flirting sama sekali. Jika diminta jadi pacar, tolak dengan ramah dan tetap jadi sahabat yang suportif.`;
+}
+
+module.exports = handler(['POST'], async req => {
+  const user = await verifyUser(req);
+  const b = await readBody(req);
+  const npc = NPCS[b.npc];
+  if (!npc) throw new HttpError(400, 'Karakter tidak dikenal');
+  const message = String(b.message || '').trim().slice(0, 500);
+  if (!message) throw new HttpError(400, 'Pesan kosong');
+
+  const limit = user.anonymous ? Number(process.env.CHAT_LIMIT_GUEST) || 30 : Number(process.env.CHAT_LIMIT_USER) || 120;
+  const quota = await useQuota(user, limit);
+
+  // Usia dibaca dari profil di database (bukan dari body). Tanpa data usia = dianggap di bawah 18.
+  let adult = false;
+  if (!user.anonymous) {
+    const by = await dbGet(user, `dbsim/users/${user.uid}/profile/birthYear`).catch(() => null);
+    adult = typeof by === 'number' && new Date().getFullYear() - by >= 18;
+  }
+
+  const ctx = b.ctx || {};
+  const system = `${persona(npc, adult)}
+Latar: game simulator "DBA Life", pemain bernama "${String(ctx.name || 'DBA').slice(0, 24)}" (pangkat ${String(ctx.rank || 'Magang').slice(0, 30)}) bekerja sebagai Database Administrator.
+${ctx.mission ? `Tugas yang sedang dikerjakan pemain: "${String(ctx.mission).slice(0, 120)}". Jika ditanya, beri petunjuk bertahap, jangan langsung memberi jawaban lengkap.` : ''}
+Gaya: Bahasa Indonesia santai, singkat (1-4 kalimat), natural seperti chat. Jangan mengaku sebagai AI kecuali ditanya langsung.
+Tolak permintaan berbahaya, ilegal, kebencian, atau konten dewasa.`;
+
+  const history = (Array.isArray(b.history) ? b.history : []).slice(-12)
+    .filter(h => h && (h.role === 'user' || h.role === 'model') && h.text)
+    .map(h => ({ role: h.role, parts: [{ text: String(h.text).slice(0, 600) }] }));
+  while (history.length && history[0].role !== 'user') history.shift();
+
+  const reply = await gemini({ system, contents: [...history, { role: 'user', parts: [{ text: message }] }], temperature: 0.9, maxTokens: 1024 });
+  return { reply: reply.trim().slice(0, 1200), adult, quota };
+});

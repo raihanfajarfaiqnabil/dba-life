@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "docs",
   "cleanUrls": false,
+  "functions": {
+    "api/generate.js": { "maxDuration": 60 },
+    "api/chat.js": { "maxDuration": 30 }
+  },
   "rewrites": [
     {
       "source": "/tambah",
@@ -10,6 +14,16 @@
     {
       "source": "/pengajar",
       "destination": "/tambah.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" }
+      ]
     }
   ]
 }
