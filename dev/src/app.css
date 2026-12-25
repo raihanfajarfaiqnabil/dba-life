@@ -434,3 +434,10 @@ iframe.vsc-pv{width:42%;min-width:180px;height:100%;min-height:0;border-radius:0
 
 
 
+
+/* ---------- Tahap 26: perbaikan tombol tutup, mode imersif, sensitivitas ---------- */
+/* notifikasi pindah ke bawah saat ada jendela/dialog/HP, supaya tidak menutupi tombol X */
+body:has(.modal:not([hidden])) #phoneBanner,body:has(#phoneWrap:not([hidden])) #phoneBanner,body:has(#os .win) #phoneBanner{top:auto;bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+body.immersive:not(:has(#tutCard)) .room-dock .acts>:not(#dockTog){display:none}
+body.immersive:not(:has(#tutCard)) .room-dock .acts{justify-content:center;width:max-content;margin-inline:auto}
+.cam-sens{display:flex;flex-direction:column;gap:2px;font-size:11px;color:#cbd5e1;width:100%;grid-column:1/-1}.cam-sens input[type=range]{width:100%;min-width:120px}.cam-sens input[type=checkbox]{width:auto;vertical-align:middle}

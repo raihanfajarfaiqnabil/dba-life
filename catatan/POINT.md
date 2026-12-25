@@ -65,3 +65,9 @@ Diuji di browser otomatis 1280px dan 375px (tanpa Firebase/AI asli). Sensor belu
 ## Tahap 19 (25 Des 2026)
 Permintaan: karakter penjelas dengan text-to-speech dan animasi. Selesai: Kak Dini di tutorial + tombol Jelaskan di tugas (dev/src/guide.js). /api/proxy diisolasi (CSP sandbox) dan pengalihan diperiksa. Belum diuji dengan suara asli di HP dan proxy di Vercel.
 Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centang; rules Firebase menutup akses di luar dbsim; CRON_SECRET wajib diisi bila notifikasi dipakai.
+
+## Tahap 26 (26 Des 2026)
+- Permintaan: fix bug close, sensitivitas kamera, materi bertambah otomatis, misi explore, game lebih 3D (bukan hanya tombol/menu), pasang skill 3D MengTo.
+- Selesai: lihat README bagian Tahap 26. Berkas baru: dev/src/autogen.js, dev/src/extras.js, .claude/skills/.
+- Diuji di browser headless (390x780 dan 1280x760); belum diuji di HP asli, Firebase asli, dan Gemini.
+- Ide lanjutan: interaksi server langsung di 3D, NPC pemberi tugas di perumahan, suara langkah dan lingkungan.

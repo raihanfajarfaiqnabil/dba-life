@@ -302,14 +302,16 @@ let cloudContent = { missions: {}, materi: {} };
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const GEN_SHARE = 60;
 const assigned = m => !m.gen || P.done[m.id] || P.cur === m.id || hash((uid || 'tamu') + ':' + m.id) % 100 < GEN_SHARE;
-const missions = () => MISSIONS.concat(Object.entries(cloudContent.missions).map(([id, m]) => ({ app: 'sql', from: 'Pengajar', story: '', materi: '', solution: '', level: 'Pemula', ...m, id })).filter(m => m.check && m.title && assigned(m)));
+const missions = () => MISSIONS.concat(AutoMateri.list(), Object.entries(cloudContent.missions).map(([id, m]) => ({ app: 'sql', from: 'Pengajar', story: '', materi: '', solution: '', level: 'Pemula', ...m, id })).filter(m => m.check && m.title && assigned(m)));
 const mission = () => missions().find(m => m.id === P.cur);
 const xpOf = m => +m.xp || 50 + LEVELS.indexOf(m.level) * 40;
 
 /* ---------- Review berkala (spaced repetition) untuk kuis materi/praktik ---------- */
 const DAY = 864e5, BOXES = [1, 3, 7, 14, 30];
 P.rev ||= {};
-const materiList = () => Object.entries(cloudContent.materi).filter(([, x]) => x?.title).map(([id, x]) => ({ ...x, id, extra: 1 }));
+const materiList = () => Object.entries(cloudContent.materi).filter(([, x]) => x?.title).map(([id, x]) => ({ ...x, id, extra: 1 })).concat(AutoMateri.materi());
+// Pengali kecepatan putar kamera pilihan pemain
+const camK = () => P.camSens || 1;
 const quizItems = () => [...materiList(), ...missions()].filter(x => x.quiz?.length);
 const dueReviews = () => quizItems().filter(x => P.rev[x.id] && P.rev[x.id].due <= Date.now());
 function schedule(id, passed) {
@@ -506,6 +508,8 @@ const QuestSys = (() => {
     { id: 'q6_cafe',    title: 'Mampir ke Kafe DBA',           hint: 'Di Perumahan 3D, jalan ke Kafe DBA di seberang selatan untuk ngopi, WFC, atau ajak teman.', reward: 40000, xp: 60, roomSpot: 'outside',  worldSpot: 'cafe',   go: () => { if (World3D.isActive()) World3D.openCafe(); else ACT.outside(); } },
     { id: 'q7_office',  title: 'Cek Kantor & Gedung Server',   hint: 'Kunjungi Kantor & Gedung Server di sisi timur perumahan dan klaim absen shift harian!', reward: 50000, xp: 75, roomSpot: 'outside',  worldSpot: 'office', go: () => { if (World3D.isActive()) World3D.openOffice(); else ACT.outside(); } },
     { id: 'q8_style',   title: 'Ganti Outfit / Dekor Kamar',   hint: 'Buka Lemari Pakaian 3D untuk ganti gaya karakter atau buka Kamar Gaming untuk pasang furnitur.', reward: 40000, xp: 60, roomSpot: 'wardrobe', worldSpot: 'home',   go: () => openWardrobe() },
+    { id: 'q10_room',  title: 'Eksplorasi: 5 Kristal Data di Kamar', hint: 'Jalan keliling kamar (analog/WASD) dan dekati kristal bercahaya. Kristal baru muncul setiap hari.', reward: 30000, xp: 60, roomSpot: null, worldSpot: null, go: () => toast('Cari kristal hijau bercahaya di lantai kamar.') },
+    { id: 'q11_world', title: 'Eksplorasi: 5 Kristal di Perumahan', hint: 'Keluar rumah lalu jelajahi jalan dan halaman untuk menemukan 5 kristal data.', reward: 60000, xp: 100, roomSpot: 'outside', worldSpot: null, go: () => { if (World3D.isActive()) toast('Cari kristal hijau di sepanjang jalan.'); else ACT.outside(); } },
     { id: 'q9_ig',      title: 'Klaim Bonus IG @raihanevermore', hint: 'Follow Instagram @raihanevermore untuk hadiah GRATIS Rp1.000.000 Saldo RAIE!', reward: 0, xp: 100, roomSpot: null, worldSpot: null, go: () => window.claimInstagramPromo?.() }
   ];
   let box = null, openPanel = innerWidth > 760;

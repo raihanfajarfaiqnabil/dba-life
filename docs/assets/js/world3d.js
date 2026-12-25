@@ -215,6 +215,7 @@ const World3D = (() => {
   }
   function showFade(iconCls, text) {
     const f = getFade();
+    clearTimeout(f._safe); f._safe = setTimeout(hideFade, 9000);   // layar transisi tidak boleh nyangkut
     f.innerHTML = `<div style="display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:99px;background:rgba(15,23,42,.92);border:1px solid rgba(56,189,248,.4);box-shadow:0 12px 32px rgba(0,0,0,.55)"><i class="fa-solid ${iconCls}" style="color:#38bdf8;font-size:15px"></i><span>${text}</span></div>`;
     f.style.pointerEvents = 'auto';
     void f.offsetWidth;
@@ -1756,6 +1757,7 @@ const World3D = (() => {
       }
     }
 
+    window.Explore?.tick(THREE, scene, 'w', myPos, t, [-17, 17, 0, 14], p => { const q = { x: p.x, z: p.z }; resolveWorldCollision(q, .6); return Math.hypot(q.x - p.x, q.z - p.z) > .01; });
     if (pipeline) pipeline.render();
     else renderer.render(scene, cam);
   }
@@ -1892,7 +1894,7 @@ const World3D = (() => {
         if (!wDrag) return;
         const dx = e.clientX - wx, dy = e.clientY - wy;
         if (Math.hypot(dx, dy) > 5) wMoved = true;
-        if (wMoved) { yaw -= dx * 0.006; pitch = Math.max(0.18, Math.min(1.05, pitch + dy * 0.005)); }
+        if (wMoved) { yaw -= dx * 0.006 * camK(); pitch = Math.max(0.18, Math.min(1.05, pitch + dy * 0.005 * camK() * (P.camInv ? -1 : 1))); }
         wx = e.clientX; wy = e.clientY;
       };
       renderer.domElement.onpointercancel = () => { wDrag = false; };

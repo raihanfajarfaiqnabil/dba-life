@@ -60,6 +60,16 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 
 **Keamanan `/api/proxy`:** halaman luar kini diisolasi lewat header CSP `sandbox`, alamat IPv6 literal, nama internal, dan port khusus ditolak, serta setiap pengalihan diperiksa. Proxy masih bisa dipakai tanpa login dan tidak memeriksa hasil resolusi DNS.
 
+## Tahap 26: perbaikan tombol tutup, sensitivitas kamera, materi otomatis, eksplorasi
+
+- **Tombol X**: notifikasi HP tidak lagi menimpa tombol tutup; `Esc` menutup lapisan paling atas; layar transisi pintu punya batas waktu supaya tidak nyangkut.
+- **Kamera**: slider sensitivitas (0,3x sampai 2,5x) dan opsi balik atas/bawah di panel Kamera (di kamar, berlaku juga untuk geser layar di perumahan). Kamera bebas di kamar kini mengikuti karakter.
+- **Materi otomatis**: `autogen.js` membuat materi, tugas SQL, dan kuis baru tanpa API (minimal 2 tugas belum selesai, ditambah 1 tiap hari permainan, maksimal 200). Temanya berputar dari 8 jenis soal dan 5 tempat.
+- **Eksplorasi**: 5 kristal data per hari di kamar dan 5 di perumahan, dikumpulkan dengan berjalan mendekatinya; ada 2 misi eksplorasi baru.
+- **Mode imersif**: deretan tombol bawah disembunyikan secara bawaan; tombol "Menu cepat" menampilkannya lagi.
+- **Suasana 3D**: berkas sinar jendela dan debu melayang (siang, cuaca cerah).
+- **Skill 3D**: panduan dari [MengTo/Skills](https://github.com/MengTo/Skills) (MIT, hanya berkas `.md`) ada di `.claude/skills/`.
+
 ## Riwayat Progres & Perubahan (Changelog)
 - **Tahap 0–1 — Keamanan & Backend AI Gemini**: Rules Firebase ketat (`firebase/database.rules.json`), endpoint serverless Vercel (`/api/health`, `/api/generate`, `/api/chat`) dengan `GEMINI_API_KEY` aman di Environment Variables Vercel, verifikasi Firebase ID token, cek admin `dbsim/admins`, dan kuota harian anti-reset.
 - **Tahap 2 — Generate Massal AI & Review Berkala**: Panel pengajar (`/tambah`) dapat generate hingga 40 materi + kuis + praktik SQL sekaligus via Gemini dan diuji otomatis dengan SQLite sebelum terbit; pembagian tugas unik per UID siswa + aplikasi **Review & Kuis** (*spaced repetition* 1/3/7/14/30 hari).

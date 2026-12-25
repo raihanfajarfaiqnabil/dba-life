@@ -1538,7 +1538,7 @@ const Room3D = (() => {
 
   function orbit(dYaw = 0, dPitch = 0) {
     if (!scene) return;
-    const dy = Number(dYaw) || 0, dp = Number(dPitch) || 0;
+    const dy = (Number(dYaw) || 0) * camK(), dp = (Number(dPitch) || 0) * camK() * (P.camInv ? -1 : 1);
     if (camMode === 'bebas') {
       yaw += dy;
       pitch = Math.max(0.16, Math.min(1.25, pitch + dp));
@@ -2055,6 +2055,9 @@ const Room3D = (() => {
       const d = dist * Math.max(1, 1.05 / aspect), a = yaw + sway.yaw, p = Math.max(0.16, Math.min(1.25, pitch + sway.pitch));
       _camPos.set(ROOM.cx + Math.sin(a) * Math.cos(p) * d, Math.sin(p) * d + 1.1, 0.15 + Math.cos(a) * Math.cos(p) * d);
       _camLook.set(ROOM.cx, 0.95, 0.15);
+      // kamera ikut karakter, seperti game orang ketiga
+      const ox = (c.x - ROOM.cx) * 0.55, oz = (c.z - 0.15) * 0.55;
+      _camPos.x += ox; _camPos.z += oz; _camLook.x += ox; _camLook.z += oz;
     }
 
     headG.visible = true;
@@ -2366,6 +2369,7 @@ const Room3D = (() => {
     if (particlePool) particlePool.update(dt);
 
     placeCamera(dt, t);
+    window.Explore?.tick(THREE, scene, 'r', charG.position, t, [ROOM.minX + .6, ROOM.maxX - .6, ROOM.minZ + .6, ROOM.maxZ - .6], p => { const q = p.clone(); resolveRoomPos(q); return q.distanceTo(p) > .01; });
     if (pipeline) pipeline.render();
     else renderer.render(scene, cam);
   }
@@ -2429,8 +2433,9 @@ const Room3D = (() => {
       }
       const dx = e.clientX - px, dy = e.clientY - py;
       if (Math.hypot(dx, dy) > 4) dragMoved = true;
-      if (camMode === 'bebas') { yaw -= dx * 0.007; pitch = Math.max(0.16, Math.min(1.25, pitch + dy * 0.006)); }
-      else if (camMode === 'atas') { sway.yaw -= dx * 0.007; sway.pitch = Math.max(-0.25, Math.min(0.85, sway.pitch + dy * 0.005)); }
+      const sx = dx * camK(), sy = dy * camK() * (P.camInv ? -1 : 1);
+      if (camMode === 'bebas') { yaw -= sx * 0.007; pitch = Math.max(0.16, Math.min(1.25, pitch + sy * 0.006)); }
+      else if (camMode === 'atas') { sway.yaw -= sx * 0.007; sway.pitch = Math.max(-0.25, Math.min(0.85, sway.pitch + sy * 0.005)); }
       px = e.clientX; py = e.clientY;
     };
     dom.onpointercancel = e => { pts.delete(e.pointerId); dragging = false; };
