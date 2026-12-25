@@ -68,12 +68,17 @@ function beep(kind = 'click') {
   if (P.mute) return;
   try {
     ac ||= new AudioContext(); ac.resume();
-    const notes = { click: [[600, .03]], ok: [[523, .1], [659, .1], [784, .2]], err: [[180, .18]], mail: [[880, .08], [1175, .12]], ring: [[660, .12], [880, .12], [660, .12], [880, .18]] }[kind];
+    const notes = {
+      click: [[600, .03]], ok: [[523, .1], [659, .1], [784, .2]], err: [[180, .18]],
+      mail: [[880, .08], [1175, .12]], ring: [[660, .12], [880, .12], [660, .12], [880, .18]],
+      step: [[130, .04]], phone: [[740, .06], [988, .09]], door: [[220, .09], [160, .12]],
+      guitar: [[330, .12], [440, .12], [554, .14], [659, .22]], purr: [[110, .14], [125, .14]]
+    }[kind] || [[600, .03]];
     let t = ac.currentTime;
     for (const [f, d] of notes) {
       const o = ac.createOscillator(), g = ac.createGain();
-      o.frequency.value = f; o.type = kind === 'err' ? 'sawtooth' : 'sine';
-      g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.frequency.value = f; o.type = kind === 'err' ? 'sawtooth' : kind === 'guitar' ? 'triangle' : 'sine';
+      g.gain.setValueAtTime(kind === 'step' ? .035 : .06, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
       o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); t += d * .8;
     }
   } catch {}
@@ -117,13 +122,17 @@ function hud() {
   const h = Math.floor(P.minutes / 60) % 24, mm = String(P.minutes % 60).padStart(2, '0');
   const logged = authUser && !authUser.isAnonymous;
   const av = P.photo ? `<img class="avimg" src="${esc(P.photo)}" alt="">` : `<span class="dot" style="background:${AVATARS[P.avatar] || AVATARS.sky}"></span>`;
-  $('#hud').innerHTML = `<button id="toggle" class="pri">${$('#os').style.display === 'block' ? ic('house') + ' Kamar' : ic('laptop') + ' Laptop'}</button>
+  $('#hud').innerHTML = `<button id="menuBtn" title="Menu Utama">☰</button>
+  <button id="toggle" class="pri">${$('#os').style.display === 'block' ? ic('house') + ' Kamar' : ic('laptop') + ' Laptop'}</button>
+  <button id="hpBtn" title="Ambil / Simpan HP (bisa sambil buka Laptop!)">📱 HP</button>
   <button id="acctBtn" class="pill" title="Profil & Akun">${av}<b>${esc(P.name)}</b>${logged ? '<span style="color:var(--ok)" title="Akun terdaftar">✓</span>' : ''} <span class="tag">${rank()}</span></button>
   <span class="stat" title="Energi">${ic('zap')}${bar(P.energy, P.energy < 25 ? 'var(--bad)' : 'var(--ok)')}</span>
   <span class="stat" title="Fokus">${ic('brain')}${bar(P.focus, 'var(--acc)')}</span>
   <span class="stat">${ic('star')}${P.xp} XP</span><span class="stat">${ic('wallet')}Rp${P.money.toLocaleString('id')}</span>
   <span class="stat">Hari ${P.day}, ${String(h).padStart(2,'0')}:${mm}</span>`;
-  $('#toggle').onclick = () => showOS($('#os').style.display !== 'block');
+  $('#menuBtn').onclick = () => openMenu();
+  $('#toggle').onclick = () => { if (typeof World3D !== 'undefined' && World3D.isActive()) World3D.exit(); showOS($('#os').style.display !== 'block'); };
+  $('#hpBtn').onclick = () => PhoneUI.toggle();
   $('#acctBtn').onclick = () => openAccount();
   const c = $('#clock'); if (c) c.textContent = `${String(h).padStart(2,'0')}:${mm}`;
 }
@@ -149,13 +158,15 @@ const SHOP = [
   ['plant','Tanaman hias',80000,'+5 fokus saat peregangan'],
   ['lamp','Lampu meja',120000,'Lampu hangat & -20% lelah'],
   ['monitor','Monitor kedua',400000,'+15% gaji misi'],
-  ['cat','Kucing kantor',600000,'+10 fokus tiap tidur'],
+  ['cat','Kucing kantor',600000,'+10 fokus tiap tidur (klik untuk elus!)'],
   ['espresso','Mesin Espresso',500000,'Kopi gratis & +35 energi'],
   ['server','Mini Server Rack',950000,'+20% XP semua misi'],
-  ['rgb','LED Strip RGB',250000,'Estetika kamar 3D']
+  ['rgb','LED Strip RGB',250000,'Estetika kamar 3D'],
+  ['guitar','Gitar Akustik',300000,'Klik gitar untuk main musik (+8 fokus)']
 ];
 function room() {
-  const it = P.items, sc = $('#scene');
+  const it = P.items, eq = P.equipped || {}, sc = $('#scene');
+  const has = k => !!it[k] && eq[k] !== false;
   let wrap = $('.svgwrap', sc);
   if (!wrap) { wrap = document.createElement('div'); wrap.className = 'svgwrap'; wrap.style.cssText = 'display:contents'; sc.prepend(wrap); }
   wrap.innerHTML = `<svg viewBox="0 0 600 420" role="img" aria-label="Ruang kerja DBA">
@@ -170,38 +181,31 @@ function room() {
   <g class="hot" data-act="laptop" tabindex="0" role="button" aria-label="Buka laptop"><path d="M232 232h136l10 76H222z" fill="#cbd5e1"/><circle cx="300" cy="268" r="12" fill="#38bdf8"/><rect x="212" y="308" width="176" height="9" rx="3" fill="#94a3b8"/><text x="300" y="360" text-anchor="middle" fill="#fff" font-size="14">Ketuk laptop untuk bekerja</text></g>
   <circle class="hand l" cx="214" cy="306" r="13" fill="#f2c29b"/><circle class="hand r" cx="386" cy="306" r="13" fill="#f2c29b"/>
   <g class="hot mug2d" data-act="coffee" tabindex="0" role="button" aria-label="Minum kopi"><rect x="440" y="284" width="30" height="31" rx="5" fill="#fff"/><path d="M470 290q17 8 0 17" stroke="#fff" stroke-width="5" fill="none"/><path class="steam" d="M450 278q-7-9 0-18m12 18q-7-9 0-18" stroke="#fff" opacity=".6" stroke-width="3" fill="none"/></g>
-  ${it.plant ? '<g><path d="M100 280q-35-20-20-55 22 12 22 45 2-48 28-52 12 32-22 62" fill="#22c55e"/><path d="M85 280h38l-6 35H91z" fill="#c2410c"/></g>' : ''}
-  ${it.lamp ? '<g><path d="M152 315V250l25-22" stroke="#e2e8f0" stroke-width="6" fill="none"/><path d="M165 215l35 14-18 22z" fill="#fbbf24"/></g>' : ''}
-  ${it.monitor ? '<g><rect x="480" y="225" width="80" height="60" rx="4" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/><path d="M490 240h40M490 253h55M490 266h30" stroke="#34d399" stroke-width="3"/><path d="M520 285v30" stroke="#cbd5e1" stroke-width="8"/></g>' : ''}
-  ${it.cat ? '<g fill="#f59e0b"><ellipse cx="80" cy="390" rx="38" ry="22"/><circle cx="112" cy="370" r="18"/><path d="M97 362l3-22 14 12M112 352l14-12 3 23"/><circle cx="107" cy="369" r="2.5" fill="#111"/><circle cx="119" cy="369" r="2.5" fill="#111"/></g>' : ''}
-  ${it.espresso ? '<g><rect x="500" y="280" width="32" height="35" rx="4" fill="#ef4444"/><rect x="505" y="286" width="22" height="10" fill="#1e293b"/></g>' : ''}
-  ${it.server ? '<g><rect x="18" y="220" width="44" height="95" rx="4" fill="#0f172a" stroke="#475569" stroke-width="2"/><circle cx="30" cy="240" r="3" fill="#34d399"/><circle cx="42" cy="240" r="3" fill="#38bdf8"/><circle cx="30" cy="262" r="3" fill="#34d399"/></g>' : ''}
+  ${has('plant') ? '<g><path d="M100 280q-35-20-20-55 22 12 22 45 2-48 28-52 12 32-22 62" fill="#22c55e"/><path d="M85 280h38l-6 35H91z" fill="#c2410c"/></g>' : ''}
+  ${has('lamp') ? '<g><path d="M152 315V250l25-22" stroke="#e2e8f0" stroke-width="6" fill="none"/><path d="M165 215l35 14-18 22z" fill="#fbbf24"/></g>' : ''}
+  ${has('monitor') ? '<g><rect x="480" y="225" width="80" height="60" rx="4" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/><path d="M490 240h40M490 253h55M490 266h30" stroke="#34d399" stroke-width="3"/><path d="M520 285v30" stroke="#cbd5e1" stroke-width="8"/></g>' : ''}
+  ${has('cat') ? '<g class="hot" data-act="petCat" fill="#f59e0b"><ellipse cx="80" cy="390" rx="38" ry="22"/><circle cx="112" cy="370" r="18"/><path d="M97 362l3-22 14 12M112 352l14-12 3 23"/><circle cx="107" cy="369" r="2.5" fill="#111"/><circle cx="119" cy="369" r="2.5" fill="#111"/></g>' : ''}
+  ${has('espresso') ? '<g class="hot" data-act="coffee"><rect x="500" y="280" width="32" height="35" rx="4" fill="#ef4444"/><rect x="505" y="286" width="22" height="10" fill="#1e293b"/></g>' : ''}
+  ${has('server') ? '<g><rect x="18" y="220" width="44" height="95" rx="4" fill="#0f172a" stroke="#475569" stroke-width="2"/><circle cx="30" cy="240" r="3" fill="#34d399"/><circle cx="42" cy="240" r="3" fill="#38bdf8"/><circle cx="30" cy="262" r="3" fill="#34d399"/></g>' : ''}
   </svg>`;
   $$('#scene [data-act]').forEach(e => { e.onclick = () => ACT[e.dataset.act](); e.onkeydown = k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); e.onclick(); } }; });
-  const m3 = $('#mode3d');
-  if (m3) {
-    m3.textContent = P.lite ? '🖼️ 2D Ringan' : '🧊 3D';
-    m3.onclick = () => { P.lite = !P.lite; save(); room(); toast(P.lite ? 'Mode 2D Ringan aktif' : 'Mode 3D aktif'); };
-  }
-  if (!P.lite && $('#os').style.display !== 'block') {
-    Room3D.mount(sc).then(ok => { sc.classList.toggle('is3d', ok); if (m3 && !ok) m3.textContent = '🖼️ 2D'; });
+  if (!P.lite && $('#os').style.display !== 'block' && !(typeof World3D !== 'undefined' && World3D.isActive())) {
+    Room3D.mount(sc).then(ok => { sc.classList.toggle('is3d', ok); });
   } else {
     Room3D.unmount(); sc.classList.remove('is3d');
   }
   const cBtn = $('[data-room=coffee]');
-  if (cBtn) cBtn.textContent = it.espresso ? '☕ Espresso (Gratis)' : '☕ Minum kopi (Rp10.000)';
-  $('#shop').innerHTML = SHOP.filter(s => !it[s[0]]).map(s => `<button data-buy="${s[0]}" title="${esc(s[3])}">${ic('shopping-cart')} ${s[1]} Rp${s[2].toLocaleString('id')}</button>`).join('');
-  $$('[data-buy]').forEach(b => b.onclick = () => {
-    const s = SHOP.find(x => x[0] === b.dataset.buy);
-    if (P.money < s[2]) return toast('Uang belum cukup. Selesaikan misi untuk gaji.', true);
-    P.money -= s[2]; P.items[s[0]] = 1; beep('ok'); toast(`Membeli ${s[1]} (${s[3]})!`); room(); Room3D.syncProps(); save();
-  });
+  if (cBtn) cBtn.textContent = it.espresso ? '☕ Espresso' : '☕ Kopi';
 }
 const ACT = {
   laptop: () => showOS(true),
+  takePhone: () => PhoneUI.toggle(),
+  menu: () => openMenu(),
+  decor: () => openDecor(),
+  outside: () => World3D.enter(),
   coffee() {
     const free = !!P.items.espresso;
-    if (!free && P.money < 10000) return toast('Uang tidak cukup untuk kopi', true);
+    if (!free && P.money < 10000) return toast('Uang tidak cukup untuk kopi (Rp10.000)', true);
     if (!free) P.money -= 10000;
     const s = $('#scene'); s.classList.remove('drinking'); void s.offsetWidth; s.classList.add('drinking');
     setTimeout(() => s.classList.remove('drinking'), 2300);
@@ -216,7 +220,7 @@ const ACT = {
     setTimeout(() => {
       s.classList.remove('sleeping'); Room3D.setState('sit');
       P.energy = 100; P.focus = Math.min(100, 90 + (P.items.cat ? 10 : 0)); P.day++; P.minutes = 480;
-      room(); say('Selamat pagi! Cek Email Tugas atau sapa teman hari ini.'); save();
+      room(); say('Selamat pagi! Cek Email Tugas atau sapa tetangga di Perumahan.'); save();
     }, 3000);
   },
   stretch() {
@@ -231,10 +235,89 @@ const ACT = {
     Room3D.setState('walk', { x, z });
     say(Room3D.isActive() ? 'Jalan-jalan di kamar (klik lantai juga bisa!)' : 'Berjalan sebentar merilekskan pikiran...');
   },
-  social: () => launch('social'),
-  phone: () => launch('phone'),
-  shop: () => launch('shop')
+  petCat() { tick(5, 0, 5); beep('purr'); say('Meong~ Kucingnya senang dielus! (+5 fokus)'); save(); },
+  playGuitar() { tick(10, -2, 8); beep('guitar'); Room3D.setState('wave'); say('Genjreng gitar sebentar... pikiran langsung segar! (+8 fokus)'); save(); },
+  social: () => PhoneUI.show('chat'),
+  phone: () => PhoneUI.show('call'),
+  shop: () => openDecor()
 };
+
+function openMenu() {
+  const m = $('#modal');
+  m.innerHTML = `<div class="mbox">
+    <div class="row" style="margin-bottom:10px"><h3 style="flex:1;margin:0">🎮 Menu Utama · DBA Life</h3><button data-close>✕</button></div>
+    <div style="display:grid;gap:8px">
+      <button class="pri" id="mResume">▶️ Lanjutkan Main</button>
+      <button id="mLap">💻 Buka Laptop (Kerjakan Misi & OS)</button>
+      <button id="mHp">📱 Ambil Smartphone (Telepon & Chat)</button>
+      <button id="mDecor">🛋️ Modifikasi Kamar & Toko Perlengkapan</button>
+      <button id="mOut">🏘️ Keluar ke Perumahan 3D (Multiplayer)</button>
+      <div class="row">
+        <button id="mStretch" style="flex:1">🧘 Peregangan</button>
+        <button id="mWalk" style="flex:1">🚶 Jalan di Kamar</button>
+      </div>
+      <div class="row">
+        <button id="m3d" style="flex:1">${P.lite ? '🖼️ Grafis: 2D Ringan' : '🧊 Grafis: 3D'}</button>
+        <button id="mBgm" style="flex:1">${BGM.isOn() ? '🎵 Lo-Fi: Aktif' : '🎵 Lo-Fi: Mati'}</button>
+      </div>
+      <div class="row">
+        <button id="mProf" style="flex:1">👤 Profil & Login</button>
+        <button id="mSet" style="flex:1">⚙️ Pengaturan</button>
+      </div>
+    </div>
+  </div>`;
+  m.hidden = false;
+  const close = () => { m.hidden = true; };
+  $('[data-close]', m).onclick = $('#mResume', m).onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+  $('#mLap', m).onclick = () => { close(); showOS(true); };
+  $('#mHp', m).onclick = () => { close(); PhoneUI.show('home'); };
+  $('#mDecor', m).onclick = () => { close(); openDecor(); };
+  $('#mOut', m).onclick = () => { close(); World3D.enter(); };
+  $('#mStretch', m).onclick = () => { close(); ACT.stretch(); };
+  $('#mWalk', m).onclick = () => { close(); ACT.walk(); };
+  $('#m3d', m).onclick = () => { P.lite = !P.lite; save(); room(); openMenu(); };
+  $('#mBgm', m).onclick = () => { BGM.toggle(); P.bgm = BGM.isOn(); save(); openMenu(); };
+  $('#mProf', m).onclick = () => openAccount();
+  $('#mSet', m).onclick = () => { close(); launch('settings'); };
+}
+
+function openDecor() {
+  const m = $('#modal');
+  P.roomCfg ||= { wall: 'navy', floor: 'oak' };
+  P.equipped ||= {};
+  const walls = [['navy', 'Navy'], ['cream', 'Krem Hangat'], ['sage', 'Sage'], ['cyber', 'Cyberpunk'], ['loft', 'Loft Bata']];
+  const floors = [['oak', 'Kayu Oak'], ['walnut', 'Walnut Gelap'], ['slate', 'Batu Slate'], ['marble', 'Marmer']];
+  const emojis = { plant: '🪴', lamp: '💡', monitor: '🖥️', cat: '🐱', espresso: '☕', server: '🗄️', rgb: '🌈', guitar: '🎸' };
+  m.innerHTML = `<div class="mbox" style="max-width:500px">
+    <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0">🛋️ Modifikasi Kamar & Perlengkapan</h3><span class="tag ok">Rp${P.money.toLocaleString('id')}</span><button data-close>✕</button></div>
+    <div class="card"><b>🎨 Cat Dinding 3D</b><div class="row" style="margin-top:6px">${walls.map(([k, n]) => `<button data-wall="${k}" class="${(P.roomCfg.wall || 'navy') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="card"><b>🪵 Gaya Lantai 3D</b><div class="row" style="margin-top:6px">${floors.map(([k, n]) => `<button data-fl="${k}" class="${(P.roomCfg.floor || 'oak') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="card"><b>📦 Perlengkapan (Beli, Pakai & Gunakan)</b>
+      ${SHOP.map(([id, name, price, desc]) => {
+        const owned = !!P.items[id], eq = P.equipped[id] !== false;
+        return `<div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+          <span style="font-size:22px">${emojis[id] || '📦'}</span>
+          <div style="flex:1"><b>${esc(name)}</b><div class="mut" style="font-size:11.5px">${esc(desc)}</div></div>
+          ${owned ? `<button data-eq="${id}" class="${eq ? 'pri' : ''}">${eq ? '✔ Dipasang' : 'Simpan'}</button>` : `<button class="pri" data-dbuy="${id}">Rp${price.toLocaleString('id')}</button>`}
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+  m.hidden = false;
+  const close = () => { m.hidden = true; };
+  $('[data-close]', m).onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+  $$('[data-wall]', m).forEach(b => b.onclick = () => { P.roomCfg.wall = b.dataset.wall; Room3D.syncProps(); save(); openDecor(); });
+  $$('[data-fl]', m).forEach(b => b.onclick = () => { P.roomCfg.floor = b.dataset.fl; Room3D.syncProps(); save(); openDecor(); });
+  $$('[data-eq]', m).forEach(b => b.onclick = () => { const k = b.dataset.eq; P.equipped[k] = P.equipped[k] === false ? true : false; Room3D.syncProps(); room(); save(); openDecor(); });
+  $$('[data-dbuy]', m).forEach(b => b.onclick = () => {
+    const s = SHOP.find(x => x[0] === b.dataset.dbuy);
+    if (P.money < s[2]) return toast('Uang belum cukup!', true);
+    P.money -= s[2]; P.items[s[0]] = 1; P.equipped[s[0]] = true; beep('ok'); toast(`Membeli & memasang ${s[1]}!`);
+    Room3D.syncProps(); room(); save(); openDecor();
+  });
+}
 
 /* ---------- Manajer jendela ---------- */
 const APPS = {
@@ -297,7 +380,7 @@ function bindMission(el) {
   $$('[data-mi]', el).forEach(b => b.onclick = () => {
     const m = mission(), a = b.dataset.mi;
     if (a === 'materi') launch('materi');
-    if (a === 'call') { startCall('rina'); launch('phone'); }
+    if (a === 'call') { startCall('rina'); PhoneUI.show('call'); }
     if (a === 'send') submit();
     if (a === 'reset' && confirm('Kembalikan database misi ini ke kondisi awal?')) { loadEngine(true); save(); refresh('sql', 'erd', 'users', 'monitor', 'backup'); toast('Database direset'); }
     if (a === 'sol') {
@@ -490,9 +573,88 @@ const RENDER = {
   },
   browser(el) {
     loadEngine();
-    el.innerHTML = `<div style="display:flex;flex-direction:column;height:100%;gap:6px"><div class="row" style="flex-wrap:nowrap"><button data-r aria-label="Muat ulang">${ic('rotate-ccw')}</button><input readonly value="http://localhost:3000/" aria-label="Alamat"></div><iframe class="pv" title="Website kamu" style="flex:1"></iframe></div>`;
-    const go = () => mount($('iframe', el), work[engineKey]?.code ?? mission()?.starter ?? WEB_SHOP);
-    $('[data-r]', el).onclick = go; go();
+    P.net ||= { vpn: 'off', proxy: 'direct', ext: { adblock: true, dark: false, sqlref: false } };
+    const VPNS = { off: ['VPN Off', '192.168.1.10'], id: ['🇮🇩 Jakarta', '103.47.132.18'], sg: ['🇸🇬 Singapore', '128.199.84.21'], jp: ['🇯🇵 Tokyo', '45.76.199.12'], us: ['🇺🇸 New York', '104.21.44.90'], de: ['🇩🇪 Frankfurt', '138.201.81.5'] };
+    const tabs = el._tabs ||= [{ title: 'Localhost:3000', url: 'http://localhost:3000/' }];
+    let cur = Math.min(el._cur || 0, tabs.length - 1), panel = el._panel || '';
+    const render = () => {
+      el._cur = cur; el._panel = panel;
+      const tab = tabs[cur], vpnInfo = VPNS[P.net.vpn] || VPNS.off;
+      el.innerHTML = `<div style="display:flex;flex-direction:column;height:100%;gap:5px">
+        <div class="cb-tabs">
+          ${tabs.map((t, i) => `<button class="cb-tab ${i === cur ? 'on' : ''}" data-ti="${i}">${esc(t.title.slice(0, 18))}${tabs.length > 1 ? `<span data-tx="${i}">✕</span>` : ''}</button>`).join('')}
+          <button class="cb-tab" data-tnew title="Tab baru">+</button>
+        </div>
+        <form class="cb-bar" id="cbForm">
+          <button type="button" data-r aria-label="Muat ulang">${ic('rotate-ccw')}</button>
+          <input name="u" value="${esc(tab.url)}" placeholder="Ketik URL (mis. https://id.wikipedia.org) atau kata pencarian..." aria-label="Alamat">
+          <button class="pri" type="submit">Go</button>
+          <button type="button" data-pan="vpn" class="${P.net.vpn !== 'off' ? 'pri' : ''}" title="VPN & Proxy">🛡️ ${P.net.vpn === 'off' ? 'VPN' : P.net.vpn.toUpperCase()}</button>
+          <button type="button" data-pan="ext" title="Ekstensi Chrome">🧩</button>
+        </form>
+        <div class="cb-chips">
+          <button data-bm="http://localhost:3000/">💻 localhost:3000</button>
+          <button data-bm="https://id.wikipedia.org/wiki/Basis_data">📚 Wikipedia DB</button>
+          <button data-bm="https://www.sqlite.org/lang.html">🗄️ SQLite Docs</button>
+          <button data-bm="https://lite.duckduckgo.com/lite/">🦆 DuckDuckGo</button>
+          <span class="mut" style="font-size:11px;margin-left:auto;align-self:center">IP: ${vpnInfo[1]} (${P.net.proxy})</span>
+        </div>
+        ${panel === 'vpn' ? `<div class="card" style="margin:0;padding:10px">
+          <div class="row"><b>🛡️ VPN Lokasi:</b>${Object.entries(VPNS).map(([k, [n]]) => `<button data-vpn="${k}" class="${P.net.vpn === k ? 'pri' : ''}" style="min-height:28px;padding:2px 8px;font-size:12px">${n}</button>`).join('')}</div>
+          <div class="row" style="margin-top:6px"><b>🌐 Proxy:</b>${['direct', 'http-proxy', 'socks5'].map(p => `<button data-prx="${p}" class="${P.net.proxy === p ? 'pri' : ''}" style="min-height:28px;padding:2px 8px;font-size:12px">${p.toUpperCase()}</button>`).join('')}</div>
+        </div>` : ''}
+        ${panel === 'ext' ? `<div class="card" style="margin:0;padding:10px"><b>🧩 Ekstensi Chrome</b>
+          <div class="row" style="margin-top:6px">
+            <label class="row" style="cursor:pointer"><input type="checkbox" data-ex="adblock" style="width:auto" ${P.net.ext.adblock ? 'checked' : ''}>🛡️ AdBlocker</label>
+            <label class="row" style="cursor:pointer"><input type="checkbox" data-ex="dark" style="width:auto" ${P.net.ext.dark ? 'checked' : ''}>🌙 Dark Reader</label>
+            <label class="row" style="cursor:pointer"><input type="checkbox" data-ex="sqlref" style="width:auto" ${P.net.ext.sqlref ? 'checked' : ''}>⚡ SQL Quick Ref</label>
+          </div>
+          ${P.net.ext.sqlref ? '<div class="mut" style="font-size:11.5px;margin-top:6px"><code>SELECT ... FROM ... WHERE ... GROUP BY ... ORDER BY ... LIMIT ...</code></div>' : ''}
+        </div>` : ''}
+        <iframe class="pv" title="Browser Chrome" style="flex:1" sandbox="allow-scripts allow-forms"></iframe>
+      </div>`;
+
+      const frame = $('iframe', el);
+      const loadUrl = raw => {
+        let u = String(raw || '').trim();
+        if (!u) return;
+        if (!/^https?:\/\//i.test(u)) u = u.includes('.') && !u.includes(' ') ? 'https://' + u : 'https://lite.duckduckgo.com/lite/?q=' + encodeURIComponent(u);
+        tab.url = u;
+        if (u.startsWith('http://localhost:3000')) {
+          tab.title = 'Localhost:3000';
+          frame.removeAttribute('src');
+          mount(frame, work[engineKey]?.code ?? mission()?.starter ?? WEB_SHOP);
+        } else {
+          try { tab.title = new URL(u).hostname.replace(/^www\./, ''); } catch { tab.title = 'Web'; }
+          frame.removeAttribute('srcdoc');
+          if (location.protocol === 'file:') {
+            frame.srcdoc = `<body style="font-family:system-ui;padding:16px"><h3>Akses Internet butuh Vercel (/api/proxy)</h3><p>${esc(u)}</p></body>`;
+          } else {
+            frame.src = `/api/proxy?url=${encodeURIComponent(u)}&dark=${P.net.ext.dark ? 1 : 0}&adblock=${P.net.ext.adblock ? 1 : 0}`;
+          }
+        }
+        const inp = $('#cbForm input', el); if (inp) inp.value = u;
+      };
+
+      $$('[data-ti]', el).forEach(b => b.onclick = e => { if (e.target.dataset.tx) return; cur = +b.dataset.ti; render(); });
+      $$('[data-tx]', el).forEach(b => b.onclick = e => { e.stopPropagation(); tabs.splice(+b.dataset.tx, 1); cur = Math.max(0, cur - 1); render(); });
+      $('[data-tnew]', el).onclick = () => { tabs.push({ title: 'DuckDuckGo', url: 'https://lite.duckduckgo.com/lite/' }); cur = tabs.length - 1; render(); };
+      $('[data-r]', el).onclick = () => loadUrl(tab.url);
+      $('#cbForm', el).onsubmit = e => { e.preventDefault(); loadUrl(e.target.u.value); render(); };
+      $$('[data-bm]', el).forEach(b => b.onclick = () => { tab.url = b.dataset.bm; render(); });
+      $$('[data-pan]', el).forEach(b => b.onclick = () => { panel = panel === b.dataset.pan ? '' : b.dataset.pan; render(); });
+      $$('[data-vpn]', el).forEach(b => b.onclick = () => { P.net.vpn = b.dataset.vpn; save(); toast(`VPN: ${VPNS[P.net.vpn][0]}`); render(); });
+      $$('[data-prx]', el).forEach(b => b.onclick = () => { P.net.proxy = b.dataset.prx; save(); toast(`Proxy: ${P.net.proxy.toUpperCase()}`); render(); });
+      $$('[data-ex]', el).forEach(c => c.onchange = () => { P.net.ext[c.dataset.ex] = c.checked; save(); render(); });
+      loadUrl(tab.url);
+    };
+    if (!el._navBound) {
+      el._navBound = true;
+      addEventListener('message', e => {
+        if (e.data?.nav && open.browser && el.isConnected) { tabs[cur].url = e.data.nav; render(); }
+      });
+    }
+    render();
   },
   term(el) {
     loadEngine();
@@ -985,7 +1147,7 @@ function startCall(npcId) {
     const g = greets[npcId] || 'Halo!';
     callState.log.push({ role: 'model', text: g });
     speak(g, gender);
-    refresh('phone');
+    refresh('phone'); PhoneUI.render();
     callTimer = setInterval(() => {
       if (!callState) return clearInterval(callTimer);
       callState.sec++;
@@ -1003,11 +1165,11 @@ function incomingCall(npcId, note) {
   const names = { rina: '👩‍💼 Bu Rina', dimas: '👨‍💻 Pak Dimas', sari: '😊 Sari', nadia: '🌸 Nadia', raka: '🎸 Raka' };
   const d = document.createElement('div'); d.className = 'incoming';
   d.innerHTML = `<div><b>${names[npcId] || 'Senior'} menelepon...</b><div class="mut" style="font-size:12px">${esc(note || 'Ingin bicara denganmu')}</div></div>
-    <button class="pri" data-ans style="background:#059669;border-color:#34d399">📞 Angkat</button><button data-dec>Tolak</button>`;
+    <button class="pri" data-ans style="background:#059669;border-color:#34d399">📞 Angkat di HP</button><button data-dec>Tolak</button>`;
   document.body.append(d); beep('ring');
   const kill = () => d.remove();
   const auto = setTimeout(kill, 14000);
-  $('[data-ans]', d).onclick = () => { clearTimeout(auto); kill(); startCall(npcId); launch('phone'); };
+  $('[data-ans]', d).onclick = () => { clearTimeout(auto); kill(); startCall(npcId); PhoneUI.show('call'); };
   $('[data-dec]', d).onclick = () => { clearTimeout(auto); kill(); };
 }
 let matrixStop = null;

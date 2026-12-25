@@ -6,21 +6,46 @@
 ├── vercel.json              pengaturan Vercel (harus di akar)
 ├── README.md
 ├── docs/                    WEBSITE (hanya folder ini yang tayang)
-│   ├── index.html           simulator siswa
-│   └── tambah.html          panel pengajar
+│   ├── index.html           simulator siswa (memuat modul terpisah dari assets/)
+│   ├── tambah.html          panel pengajar
+│   ├── manifest.json        konfigurasi PWA (install ke HP & Desktop)
+│   ├── firebase-messaging-sw.js  Service Worker PWA + Web Push FCM
+│   ├── icon-192.png / 512   ikon aplikasi PWA
+│   └── assets/
+│       ├── css/app.css      desain UI/UX glassmorphism, HP roleplay, Perumahan 3D
+│       └── js/              modul terpisah: icons.js, engine.js, missions.js, room3d.js, world3d.js, phone.js, app.js, tambah.js
 ├── firebase/
 │   └── database.rules.json  disalin manual ke Firebase Console
-├── api/                     fungsi serverless Vercel (AI Gemini, key aman di server)
+├── api/                     fungsi serverless Vercel (key rahasia aman di server)
 │   ├── _lib.js              verifikasi login, cek admin, kuota, panggil Gemini
 │   ├── health.js            GET  /api/health   cek env sudah siap
 │   ├── generate.js          POST /api/generate generate materi/tugas massal (admin)
-│   └── chat.js              POST /api/chat     ngobrol dengan karakter AI
+│   ├── chat.js              POST /api/chat     ngobrol & telepon suara dengan karakter AI
+│   ├── notify.js            GET/POST /api/notify Web Push FCM ke semua siswa
+│   └── proxy.js             GET  /api/proxy    proxy web aman untuk Browser Chrome OS (VPN/Dark Reader/AdBlocker)
 ├── catatan/
 │   └── POINT.md             catatan proyek
-└── dev/                     kode sumber dan pengujian (opsional)
+└── dev/                     kode sumber (`dev/src/`) dan pengujian (`test_missions.js`, `e2e.py`)
 ```
 Folder website bernama `docs` karena GitHub Pages hanya bisa membaca akar repository atau folder `/docs`.
-Setelah mengubah `dev/src/`, jalankan `python3 dev/build.py`. Jangan edit `docs/*.html` langsung bila memakai build, karena akan tertimpa.
+Setelah mengubah `dev/src/`, jalankan `python3 dev/build.py` untuk menyinkronkan file modular ke `docs/assets/` dan memperbarui `docs/index.html` & `docs/tambah.html`.
+
+## Riwayat Progres & Perubahan (Changelog)
+- **Tahap 0–1 — Keamanan & Backend AI Gemini**: Rules Firebase ketat (`firebase/database.rules.json`), endpoint serverless Vercel (`/api/health`, `/api/generate`, `/api/chat`) dengan `GEMINI_API_KEY` aman di Environment Variables Vercel, verifikasi Firebase ID token, cek admin `dbsim/admins`, dan kuota harian anti-reset.
+- **Tahap 2 — Generate Massal AI & Review Berkala**: Panel pengajar (`/tambah`) dapat generate hingga 40 materi + kuis + praktik SQL sekaligus via Gemini dan diuji otomatis dengan SQLite sebelum terbit; pembagian tugas unik per UID siswa + aplikasi **Review & Kuis** (*spaced repetition* 1/3/7/14/30 hari).
+- **Tahap 3 — Akun & Cloud Sync**: Profil & Login/Daftar Email + Password opsional (akun tamu di-link tanpa kehilangan progres), filter usia, sinkronisasi cloud (`dbsim/users/<uid>`).
+- **Tahap 4–5 — UI/UX Glassmorphism & Simulator Kamar 3D**: Redesign UI modern + kamar 3D interaktif (`Three.js`) dengan karakter beranimasi (duduk mengetik, pegang cangkir kopi, peregangan, tidur di kasur, jalan kaki) + mode 2D ringan otomatis.
+- **Tahap 6–7 — Teman, Chat & Toko Upgrade**: 5 karakter AI Gemini (Bu Rina, Pak Dimas, Sari, Nadia, Raka) + tambah teman sesama pengguna & chat realtime Firebase; Toko & Upgrade perlengkapan 3D dengan efek XP/gaji/energi/fokus.
+- **Tahap 8 — PWA Installable & Web Push FCM**: Dapat diinstall ke layar utama HP/Desktop (`manifest.json` + SW), Web Push FCM (`/api/notify`), dan pengingat tugas berkala tiap 3 jam.
+- **Tahap 9 — Cloudinary, File Explorer & Mode 18+**: Upload gambar/file ke Cloudinary (`nwtv2889` / `evermore_upload`), aplikasi **File Explorer** (pasang wallpaper kustom, foto profil, skrip `.sql`), dan centang **Mode 18+ & Easter Egg** di Pengaturan.
+- **Tahap 10 — Mode Telepon Suara (TTS) & Easter Egg Terminal**: Telepon suara dengan senior/teman memakai Text-to-Speech sesuai gender + input mikrofon + telepon masuk otomatis saat kesulitan misi; perintah Terminal `matrix`, `hack`, `secret`, `sudo`.
+- **Tahap 11 — Misi Lanjutan, Sertifikat PNG, Lo-Fi BGM & Dashboard Kelas**: 32 misi bawaan (+CTE, Partisi, Replikasi), unduh sertifikat kelulusan PNG per level, musik latar Lo-Fi WebAudio, dan Dashboard Progres Kelas + Ekspor CSV + Broadcast Push di `/tambah`.
+- **Tahap 12–15 — Arsitektur Modular, Menu Game, Modifikasi Kamar, HP Roleplay, Chrome Browser & Perumahan 3D Multiplayer**:
+  - Kode dipisah menjadi modul terpisah di `docs/assets/js/` & `docs/assets/css/`.
+  - **Menu Utama Game (`☰ Menu`)** & **Modifikasi Kamar (`🛋️ Dekorasi & Toko`)**: ganti cat dinding 3D, gaya lantai, beli/pasang/lepas perlengkapan, interaksi gitar & elus kucing, serta efek suara langkah kaki/pintu/gitar/kucing.
+  - **Sistem Roleplay Smartphone (`📱 Ambil HP`)**: karakter 3D memegang HP & layar HP mengambang bisa dibuka **bersamaan** dengan Laptop OS (telepon senior sambil ngoding SQL!).
+  - **Browser Chrome Lengkap**: multi-tab, akses internet nyata lewat `/api/proxy`, simulasi **VPN** (ID/SG/JP/US/DE), **Proxy** (Direct/HTTP/SOCKS5), dan **Ekstensi** (`AdBlocker`, `Dark Reader`, `SQL Quick Ref`).
+  - **Perumahan 3D Multiplayer (`🏘️ Perumahan`)**: keluar rumah ke lingkungan perumahan 3D, jalan bebas (WASD / klik tanah), bertemu & mengobrol realtime dengan pemain lain (`dbsim/world`) dan tetangga AI.
 
 ## AI Gemini (aman, lewat Environment Variables Vercel)
 API key Gemini **tidak pernah** ditulis di kode atau dikirim ke browser. Browser memanggil `/api/*`, lalu server Vercel yang memanggil Gemini.

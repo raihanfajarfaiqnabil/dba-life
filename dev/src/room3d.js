@@ -3,9 +3,12 @@ const Room3D = (() => {
   let active = false, loading = false, failed = false;
   let renderer, scene, cam, raf, container;
   let state = 'sit', stateT = 0, walkTarget = null;
-  let charG, headG, torsoM, armL, armR, legL, legR, handCup, deskCup, screenMat, winMat, sunLight, lampLight, serverLeds = [], catG, zzzGroup, steamGroup;
-  let props = {}, ray, mouse, clickables = [];
+  let charG, headG, torsoM, armL, armR, legL, legR, handCup, handPhone, deskCup, screenMat, winMat, sunLight, lampLight, wallBackM, wallLeftM, floorM, serverLeds = [], catG, zzzGroup, steamGroup;
+  let props = {}, ray, mouse, clickables = [], stepAcc = 0;
   let yaw = 0.62, pitch = 0.44, dist = 8.4, dragging = false, dragMoved = false, px = 0, py = 0;
+
+  const WALLS = { navy: [0x1e293b, 0x172033], cream: [0x474238, 0x3a352c], sage: [0x1c3631, 0x152925], cyber: [0x1b1035, 0x120a24], loft: [0x3d2b24, 0x2f201b] };
+  const FLOORS = { oak: 0x6b4c35, walnut: 0x3e2719, slate: 0x334155, marble: 0x64748b };
 
   const canWebGL = () => {
     try {
@@ -51,17 +54,27 @@ const Room3D = (() => {
     fill.position.set(-3, 3.5, 2);
     scene.add(fill);
 
-    // Lantai & dinding (diorama kamar sudut)
-    const floor = box(7.6, 0.2, 6.6, mat(0x6b4c35, { rough: 0.8 }), 0, -0.1, 0);
+    // Lantai & dinding (bisa dimodifikasi warnanya di menu Dekorasi)
+    floorM = mat(FLOORS.oak, { rough: 0.8 });
+    const floor = box(7.6, 0.2, 6.6, floorM, 0, -0.1, 0);
     floor.userData.floor = true;
     scene.add(floor);
     const rug = box(3.4, 0.03, 2.4, mat(0x1e293b, { rough: 0.95 }), 0.2, 0.015, 0.6);
     rug.userData.floor = true;
     scene.add(rug);
 
-    const wallBack = box(7.6, 3.8, 0.18, mat(0x1e293b, { rough: 0.9 }), 0, 1.8, -3.3);
-    const wallLeft = box(0.18, 3.8, 6.6, mat(0x172033, { rough: 0.9 }), -3.8, 1.8, 0);
-    scene.add(wallBack, wallLeft);
+    wallBackM = mat(WALLS.navy[0], { rough: 0.9 });
+    wallLeftM = mat(WALLS.navy[1], { rough: 0.9 });
+    scene.add(box(7.6, 3.8, 0.18, wallBackM, 0, 1.8, -3.3));
+    scene.add(box(0.18, 3.8, 6.6, wallLeftM, -3.8, 1.8, 0));
+
+    // Pintu keluar ke Perumahan di dinding kiri depan
+    const doorG = new THREE.Group();
+    doorG.add(box(0.12, 2.25, 1.05, mat(0x7c4a26, { rough: 0.7 }), 0, 1.125, 0));
+    doorG.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), mat(0xfbbf24, { metal: 0.8 }))).position.set(0.09, 1.05, 0.35);
+    doorG.position.set(-3.68, 0, -1.9);
+    doorG.traverse(o => { if (o.isMesh) o.userData.act = 'outside'; });
+    scene.add(doorG); clickables.push(doorG);
 
     // Jendela di dinding belakang kiri
     winMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
@@ -144,11 +157,8 @@ const Room3D = (() => {
     const hairM = mat(0x231712, { rough: 0.85 });
     const pantsM = mat(0x1e293b, { rough: 0.85 });
 
-    // Badan
-    const torso = box(0.54, 0.68, 0.3, torsoM, 0, 1.05, 0);
-    charG.add(torso);
+    charG.add(box(0.54, 0.68, 0.3, torsoM, 0, 1.05, 0));
 
-    // Kepala
     headG = new THREE.Group(); headG.position.set(0, 1.58, 0);
     headG.add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), skinM));
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairM);
@@ -158,7 +168,6 @@ const Room3D = (() => {
     headG.add(box(0.045, 0.045, 0.03, eyeM, 0.08, 0.01, -0.22));
     charG.add(headG);
 
-    // Lengan kiri & kanan (pivot di bahu)
     armL = new THREE.Group(); armL.position.set(-0.34, 1.32, 0);
     armL.add(box(0.14, 0.52, 0.14, torsoM, 0, -0.22, 0));
     armL.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinM)).position.set(0, -0.5, 0);
@@ -166,18 +175,23 @@ const Room3D = (() => {
 
     armR = new THREE.Group(); armR.position.set(0.34, 1.32, 0);
     armR.add(box(0.14, 0.52, 0.14, torsoM, 0, -0.22, 0));
-    const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinM);
-    rHand.position.set(0, -0.5, 0); armR.add(rHand);
-    // Cangkir kopi di tangan kanan (muncul saat minum kopi!)
+    armR.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinM)).position.set(0, -0.5, 0);
+    // Cangkir kopi di tangan kanan
     handCup = new THREE.Group();
     handCup.add(cyl(0.075, 0.065, 0.16, mat(0xffffff), 0, 0, 0));
     handCup.add(cyl(0.06, 0.06, 0.02, mat(0x3b1f0e), 0, 0.075, 0));
     handCup.position.set(0, -0.52, -0.1);
     handCup.visible = false;
     armR.add(handCup);
+    // Smartphone 3D di tangan kanan (muncul saat Ambil HP!)
+    handPhone = new THREE.Group();
+    handPhone.add(box(0.11, 0.2, 0.02, mat(0x0f172a, { metal: 0.6 }), 0, 0, 0));
+    handPhone.add(box(0.09, 0.17, 0.024, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), 0, 0, 0));
+    handPhone.position.set(-0.04, -0.52, -0.1);
+    handPhone.visible = false;
+    armR.add(handPhone);
     charG.add(armR);
 
-    // Kaki kiri & kanan
     legL = new THREE.Group(); legL.position.set(-0.14, 0.72, 0);
     legL.add(box(0.18, 0.68, 0.18, pantsM, 0, -0.34, 0));
     charG.add(legL);
@@ -200,8 +214,7 @@ const Room3D = (() => {
     zzzGroup.visible = false;
     scene.add(zzzGroup);
 
-    // Item toko (dibuat sekali, toggle visibility sesuai P.items)
-    // 1. Tanaman hias
+    // Item toko & perlengkapan (bisa dipakai/lepas & diklik!)
     const plant = new THREE.Group();
     plant.add(cyl(0.24, 0.18, 0.38, mat(0xc2410c), 0, 0.19, 0));
     for (let i = 0; i < 5; i++) {
@@ -213,7 +226,6 @@ const Room3D = (() => {
     plant.position.set(-0.95, 0, -2.55);
     scene.add(plant); props.plant = plant;
 
-    // 2. Lampu meja
     const lamp = new THREE.Group();
     lamp.add(cyl(0.12, 0.14, 0.05, mat(0xe2e8f0), 0, 0.025, 0));
     lamp.add(cyl(0.025, 0.025, 0.5, mat(0xcbd5e1), 0, 0.27, 0));
@@ -224,7 +236,6 @@ const Room3D = (() => {
     lamp.position.set(-0.1, 1.0, -2.25);
     scene.add(lamp); props.lamp = lamp;
 
-    // 3. Monitor kedua
     const mon = new THREE.Group();
     mon.add(box(0.08, 0.24, 0.08, mat(0x94a3b8), 0, 0.12, 0));
     mon.add(box(0.32, 0.03, 0.2, mat(0x94a3b8), 0, 0.015, 0));
@@ -233,7 +244,6 @@ const Room3D = (() => {
     mon.position.set(1.72, 1.0, -2.25); mon.rotation.y = -0.38;
     scene.add(mon); props.monitor = mon;
 
-    // 4. Kucing kantor
     catG = new THREE.Group();
     const catM = mat(0xf59e0b, { rough: 0.8 });
     catG.add(box(0.46, 0.28, 0.3, catM, 0, 0.14, 0));
@@ -241,16 +251,16 @@ const Room3D = (() => {
     catG.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), catM)).position.set(0.2, 0.47, -0.07);
     catG.add(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 4), catM)).position.set(0.2, 0.47, 0.07);
     catG.position.set(0.25, 0.03, 1.05);
+    catG.traverse(o => { if (o.isMesh) o.userData.act = 'petCat'; });
     scene.add(catG); props.cat = catG;
 
-    // 5. Mesin Espresso (upgrade)
     const esp = new THREE.Group();
     esp.add(box(0.36, 0.42, 0.3, mat(0xef4444, { metal: 0.3 }), 0, 0.21, 0));
     esp.add(box(0.28, 0.06, 0.24, mat(0x1e293b), 0, 0.03, 0.08));
     esp.position.set(2.0, 1.0, -1.78);
+    esp.traverse(o => { if (o.isMesh) o.userData.act = 'coffee'; });
     scene.add(esp); props.espresso = esp;
 
-    // 6. Mini Server Rack (upgrade)
     const srv = new THREE.Group();
     srv.add(box(0.75, 1.55, 0.65, mat(0x0f172a, { metal: 0.5 }), 0, 0.775, 0));
     serverLeds = [];
@@ -262,9 +272,16 @@ const Room3D = (() => {
     srv.position.set(2.95, 0, -2.15);
     scene.add(srv); props.server = srv;
 
-    // 7. LED Strip RGB (upgrade)
     const rgb = box(2.7, 0.05, 0.05, new THREE.MeshBasicMaterial({ color: 0xa855f7 }), 0.85, 1.02, -2.6);
     scene.add(rgb); props.rgb = rgb;
+
+    // 8. Gitar Akustik (klik untuk main gitar -> +8 fokus + suara gitar!)
+    const gui = new THREE.Group();
+    gui.add(cyl(0.22, 0.24, 0.1, mat(0xd97706), 0, 0.35, 0));
+    gui.add(box(0.07, 0.65, 0.05, mat(0x451a03), 0, 0.85, 0));
+    gui.position.set(2.85, 0.05, 0.75); gui.rotation.z = 0.16; gui.rotation.y = -0.5;
+    gui.traverse(o => { if (o.isMesh) o.userData.act = 'playGuitar'; });
+    scene.add(gui); props.guitar = gui;
 
     syncProps();
     updateDayNight();
@@ -272,8 +289,14 @@ const Room3D = (() => {
 
   function syncProps() {
     if (!scene) return;
-    Object.entries(props).forEach(([k, g]) => { g.visible = !!P.items[k]; });
+    const eq = P.equipped || {};
+    Object.entries(props).forEach(([k, g]) => { g.visible = !!P.items[k] && eq[k] !== false; });
     if (torsoM) torsoM.color.set(AVATARS[P.avatar] || AVATARS.sky);
+    const cfg = P.roomCfg || {};
+    const wc = WALLS[cfg.wall] || WALLS.navy;
+    if (wallBackM) wallBackM.color.setHex(wc[0]);
+    if (wallLeftM) wallLeftM.color.setHex(wc[1]);
+    if (floorM) floorM.color.setHex(FLOORS[cfg.floor] || FLOORS.oak);
   }
 
   function updateDayNight() {
@@ -297,11 +320,9 @@ const Room3D = (() => {
     const t = now * 0.001;
     stateT += 0.016;
 
-    // Kamera orbit halus
     cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 1.1, Math.cos(yaw) * Math.cos(pitch) * dist);
     cam.lookAt(0, 1.0, -0.5);
 
-    // Efek layar & LED & uap & kucing
     if (screenMat) screenMat.color.setHSL(0.55 + Math.sin(t * 2) * 0.02, 0.85, 0.56 + Math.sin(t * 7) * 0.04);
     serverLeds.forEach((l, i) => { l.visible = Math.sin(t * (4 + i * 2.3)) > -0.2; });
     if (props.rgb?.visible) props.rgb.material.color.setHSL((t * 0.12) % 1, 0.85, 0.62);
@@ -311,8 +332,7 @@ const Room3D = (() => {
       steamGroup.children.forEach((s, i) => { const p = (t * 0.5 + i * 0.25) % 1; s.position.y = p * 0.55; s.material.opacity = (1 - p) * 0.45; });
     }
 
-    // Reset default pose
-    handCup.visible = false; deskCup.visible = true; zzzGroup.visible = false;
+    handCup.visible = false; handPhone.visible = false; deskCup.visible = true; zzzGroup.visible = false;
     charG.rotation.set(0, 0, 0);
     headG.rotation.set(0, 0, 0);
 
@@ -324,6 +344,13 @@ const Room3D = (() => {
       armR.rotation.set(-1.15 - Math.sin(t * spd) * amp, 0, -0.08);
       headG.rotation.x = 0.12 + Math.sin(t * 1.6) * 0.04;
       if (state === 'type' && stateT > 2) state = 'sit';
+    } else if (state === 'phone') {
+      charG.position.lerp(new THREE.Vector3(0.85, 0.12, -1.18), 0.14);
+      legL.rotation.x = -1.45; legR.rotation.x = -1.45;
+      handPhone.visible = true;
+      armR.rotation.set(-1.75 + Math.sin(t * 2.5) * 0.05, 0.15, -0.28);
+      armL.rotation.set(-0.9, 0, 0.12);
+      headG.rotation.set(0.18, -0.15, 0);
     } else if (state === 'coffee') {
       charG.position.lerp(new THREE.Vector3(0.85, 0.12, -1.18), 0.14);
       legL.rotation.x = -1.45; legR.rotation.x = -1.45;
@@ -361,6 +388,8 @@ const Room3D = (() => {
         const sw = Math.sin(t * 10) * 0.55;
         legL.rotation.x = sw; legR.rotation.x = -sw;
         armL.rotation.x = -sw * 0.7; armR.rotation.x = sw * 0.7;
+        stepAcc += 0.016;
+        if (stepAcc > 0.34) { stepAcc = 0; if (typeof beep === 'function') beep('step'); }
       }
     } else if (state === 'stand' || state === 'wave') {
       legL.rotation.x = 0; legR.rotation.x = 0;

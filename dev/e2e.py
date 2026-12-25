@@ -45,6 +45,9 @@ with sync_playwright() as p:
     for k in ['erd', 'monitor', 'users', 'backup', 'files', 'term', 'board', 'materi', 'browser', 'settings', 'mail', 'review', 'social', 'phone', 'shop']:
         pg.evaluate('k=>launch(k)', k)
     pg.evaluate('openAccount()'); pg.evaluate("document.querySelector('#modal [data-close]').click()")
+    pg.evaluate('openMenu()'); pg.evaluate("document.querySelector('#modal [data-close]').click()")
+    pg.evaluate('openDecor()'); pg.evaluate("document.querySelector('#modal [data-close]').click()")
+    pg.evaluate("PhoneUI.show('home'); PhoneUI.hide()")
     pg.evaluate("accept('x8')"); pg.wait_for_timeout(500)
     pg.screenshot(path='/tmp/s2.png')
     pg.evaluate("launch('term')")
