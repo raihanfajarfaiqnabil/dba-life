@@ -180,6 +180,20 @@ html,body{overflow:auto;height:auto}main{max-width:760px;margin:auto;padding:14p
     <div class="row"><button type="button" id="uji">Uji kunci jawaban</button><button class="pri">Terbitkan</button><button type="reset">Baru</button></div>
     <div id="hasil"></div></form>
 
+  <div class="card"><h3>📊 Dashboard Progres Kelas</h3>
+    <div id="classStats" class="mut" style="margin-bottom:8px">Memuat data siswa...</div>
+    <div id="classTable" class="res" style="max-height:300px"></div>
+    <div class="row" style="margin-top:8px"><button type="button" id="expCsv" class="pri">⬇️ Ekspor CSV Nilai Kelas</button></div>
+  </div>
+
+  <form id="fpush" class="card"><h3>📢 Kirim Notifikasi Push ke Semua Siswa</h3>
+    <p class="mut">Mengirim Web Push FCM ke semua siswa yang sudah mengaktifkan notifikasi (membutuhkan <code>FIREBASE_SERVICE_ACCOUNT</code> di Vercel).</p>
+    <label>Judul notifikasi<input name="title" required maxlength="80" value="Pengumuman DBA Life"></label>
+    <label>Isi pesan<input name="body" required maxlength="200" placeholder="contoh: Kerjakan 3 misi baru sebelum Jumat!"></label>
+    <button class="pri" id="sendPush">Kirim Push Sekarang</button>
+    <div id="pushOut" class="mut" style="margin-top:6px"></div>
+  </form>
+
   <div class="card"><h3>Sudah terbit</h3><div id="list"></div>
     <div class="row"><button id="exp">Ekspor JSON</button><label style="margin:0">Impor JSON<input type="file" id="imp" accept=".json"></label></div></div>
 </div>
@@ -725,6 +739,22 @@ M('Expert','x8','Proyek akhir: dashboard web','Direktur',
  {type:'web', sql:'SELECT pl.nama,SUM(ps.jumlah*pr.harga) FROM pesanan ps JOIN pelanggan pl ON pl.id=ps.pelanggan_id JOIN produk pr ON pr.id=ps.produk_id GROUP BY pl.id'},
  WEB_DASH.replace(/\/\/ Tampilkan[^\n]*/, 'db.query("SELECT pl.nama n, SUM(ps.jumlah*pr.harga) t FROM pesanan ps JOIN pelanggan pl ON pl.id=ps.pelanggan_id JOIN produk pr ON pr.id=ps.produk_id GROUP BY pl.id")\n  .then(r => app.innerHTML = r.map(x => `<p>${x.n}: <b>${x.t}</b></p>`).join(""));'),
  {app:'web', starter:WEB_DASH}),
+M('Mahir','h8','CTE: produk di atas rata-rata','Bu Rina (Kepala Toko)',
+ 'Common Table Expression (CTE) membuat query bertahap lebih rapi dan mudah dibaca.\n```\nWITH rata AS (\n  SELECT kategori, AVG(harga) AS avg_h FROM produk GROUP BY kategori\n)\nSELECT p.nama, p.harga FROM produk p JOIN rata r ON p.kategori = r.kategori WHERE p.harga > r.avg_h;\n```',
+ 'Tampilkan nama dan harga produk yang harganya lebih tinggi dari rata-rata harga di kategorinya sendiri.',TOKO,
+ R('WITH rata AS (SELECT kategori, AVG(harga) AS avg_h FROM produk GROUP BY kategori) SELECT p.nama, p.harga FROM produk p JOIN rata r ON p.kategori=r.kategori WHERE p.harga > r.avg_h'),
+ 'WITH rata AS (\n  SELECT kategori, AVG(harga) AS avg_h FROM produk GROUP BY kategori\n)\nSELECT p.nama, p.harga FROM produk p JOIN rata r ON p.kategori = r.kategori WHERE p.harga > r.avg_h;'),
+M('Expert','x9','Partisi tabel transaksi per tahun','Pak Dimas (IT Lead)',
+ 'Partisi horizontal memecah tabel besar per periode agar query arsip lebih cepat, lalu disatukan lewat VIEW bila perlu laporan gabungan.\n```\nCREATE TABLE t_2025 AS SELECT * FROM transaksi WHERE tahun = 2025;\nCREATE VIEW v_all AS SELECT * FROM t_2025 UNION ALL SELECT * FROM t_2026;\n```',
+ 'Tabel transaksi mulai berat. Buat tabel partisi `transaksi_2025` (tahun=2025) dan `transaksi_2026` (tahun=2026), lalu buat VIEW `v_transaksi` yang menggabungkan keduanya dengan UNION ALL.',
+ "CREATE TABLE transaksi(id INTEGER PRIMARY KEY, tahun INT, nominal INT); INSERT INTO transaksi VALUES(1,2025,100000),(2,2025,250000),(3,2026,400000),(4,2026,150000),(5,2026,300000);",
+ S("SELECT (SELECT COUNT(*) FROM transaksi_2025)=2 AND (SELECT COUNT(*) FROM transaksi_2026)=3 AND (SELECT COUNT(*) FROM v_transaksi)=5"),
+ "CREATE TABLE transaksi_2025 AS SELECT * FROM transaksi WHERE tahun = 2025;\nCREATE TABLE transaksi_2026 AS SELECT * FROM transaksi WHERE tahun = 2026;\nCREATE VIEW v_transaksi AS SELECT * FROM transaksi_2025 UNION ALL SELECT * FROM transaksi_2026;"),
+M('Expert','x10','Replikasi otomatis ke tabel replica','Pak Dimas (IT Lead)',
+ 'Replikasi menjaga salinan data tetap sinkron untuk failover dan pembacaan laporan. Di SQLite kita simulasikan dengan tabel replica + trigger AFTER INSERT.\n```\nCREATE TABLE produk_replica AS SELECT * FROM produk;\nCREATE TRIGGER trg_rep AFTER INSERT ON produk BEGIN\n  INSERT INTO produk_replica VALUES(NEW.id, NEW.nama, NEW.kategori, NEW.harga, NEW.stok);\nEND;\n```',
+ 'Buat tabel `produk_replica` berisi salinan awal `produk`, pasang trigger `trg_replika` (AFTER INSERT ON produk) agar setiap produk baru otomatis masuk ke `produk_replica`, lalu uji dengan INSERT produk baru: id 7, nama `Headset`, kategori `Aksesoris`, harga 320000, stok 10.',TOKO,
+ S("SELECT (SELECT COUNT(*) FROM produk_replica)=7 AND EXISTS(SELECT 1 FROM produk_replica WHERE id=7 AND nama='Headset') AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='trg_replika')"),
+ "CREATE TABLE produk_replica AS SELECT * FROM produk;\nCREATE TRIGGER trg_replika AFTER INSERT ON produk BEGIN\n  INSERT INTO produk_replica VALUES(NEW.id, NEW.nama, NEW.kategori, NEW.harga, NEW.stok);\nEND;\nINSERT INTO produk VALUES(7,'Headset','Aksesoris',320000,10);"),
 ];
 
 const content = { missions: {}, materi: {} };
@@ -862,6 +892,34 @@ $('#pubAll').onclick = async () => {
   } catch (er) { toast('Gagal menerbitkan: ' + er.message + ' (cek status admin & Rules)', true); }
 };
 
+/* ---------- Dashboard Progres Kelas & Broadcast Push ---------- */
+let classRows = [];
+function renderClass(v) {
+  classRows = Object.entries(v || {}).map(([id, s]) => ({ id, ...s })).filter(s => typeof s?.xp === 'number').sort((a, b) => b.xp - a.xp);
+  const avgXp = classRows.length ? Math.round(classRows.reduce((a, b) => a + b.xp, 0) / classRows.length) : 0;
+  const avgDone = classRows.length ? (classRows.reduce((a, b) => a + (b.done || 0), 0) / classRows.length).toFixed(1) : 0;
+  $('#classStats').textContent = `Total siswa: ${classRows.length} · Rata-rata XP: ${avgXp} · Rata-rata misi selesai: ${avgDone}`;
+  $('#classTable').innerHTML = classRows.length
+    ? `<table class="t"><tr><th>#</th><th>Nama</th><th>Status</th><th>Rank</th><th>Misi</th><th>XP</th></tr>${classRows.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${s.verified ? '<span class="tag ok">Akun</span>' : '<span class="tag">Tamu</span>'}</td><td>${esc(s.rank)}</td><td>${esc(s.done)}</td><td>${esc(s.xp)}</td></tr>`).join('')}</table>`
+    : '<p class="mut">Belum ada data siswa.</p>';
+}
+$('#expCsv').onclick = () => {
+  const escCsv = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = ['Peringkat,Nama,Status,Rank,Misi Selesai,XP', ...classRows.map((s, i) => [i + 1, s.name, s.verified ? 'Akun' : 'Tamu', s.rank, s.done || 0, s.xp || 0].map(escCsv).join(','))];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'nilai-kelas-dba-life.csv'; a.click();
+};
+$('#fpush').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('#sendPush'), out = $('#pushOut'); btn.disabled = true; out.textContent = 'Mengirim...';
+  try {
+    const r = await AI.call('notify', { title: e.target.title.value.trim(), body: e.target.body.value.trim() }, 30000);
+    out.textContent = r.skipped ? '⚠️ ' + r.reason : `✔ Terkirim ke ${r.sent} perangkat (gagal: ${r.failed}).`;
+    toast(r.skipped ? r.reason : `Push terkirim ke ${r.sent} siswa`, !!r.skipped);
+  } catch (er) { out.textContent = '✖ ' + er.message; toast(er.message, true); }
+  finally { btn.disabled = false; }
+};
+
 (async () => {
   await Cloud.init();
   try { await loadSQL(); } catch { $('#mode').textContent = 'Gagal memuat mesin database. Periksa internet.'; return; }
@@ -870,6 +928,7 @@ $('#pubAll').onclick = async () => {
     $('#login').hidden = true; $('#panel').hidden = false; toggle();
     if (watching) return; watching = true;
     for (const k of ['missions', 'materi']) Cloud.watch('content/' + k, v => { content[k] = v; list(); });
+    Cloud.watch('leaderboard', renderClass);
   };
   if (!Cloud.online) { $('#mode').textContent = 'Mode lokal: konten hanya tersimpan di browser ini'; return start(); }
   $('#mode').textContent = 'Terhubung ke Firebase';

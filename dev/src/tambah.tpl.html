@@ -52,6 +52,20 @@ html,body{overflow:auto;height:auto}main{max-width:760px;margin:auto;padding:14p
     <div class="row"><button type="button" id="uji">Uji kunci jawaban</button><button class="pri">Terbitkan</button><button type="reset">Baru</button></div>
     <div id="hasil"></div></form>
 
+  <div class="card"><h3>📊 Dashboard Progres Kelas</h3>
+    <div id="classStats" class="mut" style="margin-bottom:8px">Memuat data siswa...</div>
+    <div id="classTable" class="res" style="max-height:300px"></div>
+    <div class="row" style="margin-top:8px"><button type="button" id="expCsv" class="pri">⬇️ Ekspor CSV Nilai Kelas</button></div>
+  </div>
+
+  <form id="fpush" class="card"><h3>📢 Kirim Notifikasi Push ke Semua Siswa</h3>
+    <p class="mut">Mengirim Web Push FCM ke semua siswa yang sudah mengaktifkan notifikasi (membutuhkan <code>FIREBASE_SERVICE_ACCOUNT</code> di Vercel).</p>
+    <label>Judul notifikasi<input name="title" required maxlength="80" value="Pengumuman DBA Life"></label>
+    <label>Isi pesan<input name="body" required maxlength="200" placeholder="contoh: Kerjakan 3 misi baru sebelum Jumat!"></label>
+    <button class="pri" id="sendPush">Kirim Push Sekarang</button>
+    <div id="pushOut" class="mut" style="margin-top:6px"></div>
+  </form>
+
   <div class="card"><h3>Sudah terbit</h3><div id="list"></div>
     <div class="row"><button id="exp">Ekspor JSON</button><label style="margin:0">Impor JSON<input type="file" id="imp" accept=".json"></label></div></div>
 </div>

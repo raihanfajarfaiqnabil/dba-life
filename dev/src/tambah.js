@@ -133,6 +133,34 @@ $('#pubAll').onclick = async () => {
   } catch (er) { toast('Gagal menerbitkan: ' + er.message + ' (cek status admin & Rules)', true); }
 };
 
+/* ---------- Dashboard Progres Kelas & Broadcast Push ---------- */
+let classRows = [];
+function renderClass(v) {
+  classRows = Object.entries(v || {}).map(([id, s]) => ({ id, ...s })).filter(s => typeof s?.xp === 'number').sort((a, b) => b.xp - a.xp);
+  const avgXp = classRows.length ? Math.round(classRows.reduce((a, b) => a + b.xp, 0) / classRows.length) : 0;
+  const avgDone = classRows.length ? (classRows.reduce((a, b) => a + (b.done || 0), 0) / classRows.length).toFixed(1) : 0;
+  $('#classStats').textContent = `Total siswa: ${classRows.length} · Rata-rata XP: ${avgXp} · Rata-rata misi selesai: ${avgDone}`;
+  $('#classTable').innerHTML = classRows.length
+    ? `<table class="t"><tr><th>#</th><th>Nama</th><th>Status</th><th>Rank</th><th>Misi</th><th>XP</th></tr>${classRows.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${s.verified ? '<span class="tag ok">Akun</span>' : '<span class="tag">Tamu</span>'}</td><td>${esc(s.rank)}</td><td>${esc(s.done)}</td><td>${esc(s.xp)}</td></tr>`).join('')}</table>`
+    : '<p class="mut">Belum ada data siswa.</p>';
+}
+$('#expCsv').onclick = () => {
+  const escCsv = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = ['Peringkat,Nama,Status,Rank,Misi Selesai,XP', ...classRows.map((s, i) => [i + 1, s.name, s.verified ? 'Akun' : 'Tamu', s.rank, s.done || 0, s.xp || 0].map(escCsv).join(','))];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'nilai-kelas-dba-life.csv'; a.click();
+};
+$('#fpush').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('#sendPush'), out = $('#pushOut'); btn.disabled = true; out.textContent = 'Mengirim...';
+  try {
+    const r = await AI.call('notify', { title: e.target.title.value.trim(), body: e.target.body.value.trim() }, 30000);
+    out.textContent = r.skipped ? '⚠️ ' + r.reason : `✔ Terkirim ke ${r.sent} perangkat (gagal: ${r.failed}).`;
+    toast(r.skipped ? r.reason : `Push terkirim ke ${r.sent} siswa`, !!r.skipped);
+  } catch (er) { out.textContent = '✖ ' + er.message; toast(er.message, true); }
+  finally { btn.disabled = false; }
+};
+
 (async () => {
   await Cloud.init();
   try { await loadSQL(); } catch { $('#mode').textContent = 'Gagal memuat mesin database. Periksa internet.'; return; }
@@ -141,6 +169,7 @@ $('#pubAll').onclick = async () => {
     $('#login').hidden = true; $('#panel').hidden = false; toggle();
     if (watching) return; watching = true;
     for (const k of ['missions', 'materi']) Cloud.watch('content/' + k, v => { content[k] = v; list(); });
+    Cloud.watch('leaderboard', renderClass);
   };
   if (!Cloud.online) { $('#mode').textContent = 'Mode lokal: konten hanya tersimpan di browser ini'; return start(); }
   $('#mode').textContent = 'Terhubung ke Firebase';

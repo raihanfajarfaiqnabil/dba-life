@@ -37,21 +37,22 @@ ship-web-games, test-playable-web-games, design-glass-game-hud, build-game-audio
 - [x] **Cloudinary Upload** (`nwtv2889` / `evermore_upload`) + aplikasi **File Explorer** (upload gambar/dokumen, pasang wallpaper kustom, foto profil, buat/edit skrip SQL)
 - [x] **Mode Telepon** (`phone`): telepon suara dengan senior/teman/pasangan memakai Text-to-Speech sesuai gender + input suara mikrofon + telepon masuk otomatis jika kesulitan misi
 - [x] **Centang Mode 18+ & Easter Egg** di Pengaturan (tema Cyberpunk 18+, mode pasangan sopan, perintah rahasia Terminal `matrix`, `hack`, `secret`, `sudo`)
+- [x] **Misi tambahan** (32 misi bawaan: tambah CTE `h8`, Partisi Horizontal `x9`, Replikasi Trigger `x10`), **Sertifikat PNG per level**, **Musik Latar Lo-Fi (WebAudio)**, dan **Dashboard Progres Kelas + Ekspor CSV + Broadcast Push** di panel pengajar
 - [x] Rules Firebase ketat (`firebase/database.rules.json`) + `README.md` diperbarui
-- [x] Diuji di browser otomatis: 29/29 misi lulus, semua 17 aplikasi & panel pengajar lulus, layar 1280px dan 375px, 0 error JS
+- [x] Diuji di browser otomatis: 32/32 misi lulus, semua 17 aplikasi & panel pengajar lulus, layar 1280px dan 375px, 0 error JS
 - [x] Pengguna: `GEMINI_API_KEY` aktif di Vercel (`/api/health` → `"gemini": true`)
 - [ ] Pengguna: pasang `firebase/database.rules.json` terbaru di Firebase Console + buat `dbsim/admins/<UID> = true` (dan opsional `FIREBASE_SERVICE_ACCOUNT` di Vercel untuk push background luar browser)
 
 ## Struktur repository
-docs/ (website), api/ (serverless Vercel untuk Gemini), firebase/, catatan/, dev/ (src, build.py, tes), vercel.json dan README.md di akar.
+docs/ (website), api/ (serverless Vercel untuk Gemini & FCM), firebase/, catatan/, dev/ (src, build.py, tes), vercel.json dan README.md di akar.
 Rewrites: /tambah dan /pengajar ke /tambah.html.
 
 ## Struktur kode (di dalam dev/)
-src/engine.js (Firebase, helper AI, mesin SQL, penilai), src/missions.js, src/room3d.js (kamar 3D Three.js), src/app.js, src/app.css, src/tambah.js, *.tpl.html.
+src/engine.js (Firebase, helper AI, Cloudinary, PWA/FCM, mesin SQL, penilai), src/missions.js, src/room3d.js (kamar 3D Three.js), src/app.js, src/app.css, src/tambah.js, *.tpl.html.
 `python3 dev/build.py` menghasilkan index.html dan tambah.html. test_missions.js dan e2e.py untuk pengujian.
 
 ## Ide pengembangan berikutnya
-Sertifikat per level, dashboard progres kelas untuk pengajar, misi tambahan (replikasi, partisi), musik latar.
+Mode duel SQL / tantangan harian berjangka waktu, kostumisasi furnitur kamar 3D lanjutan, ekspor rapor PDF per siswa.
 
 ## Cara melanjutkan di akun lain
 Unggah POINT.md ini beserta semua file proyek yang sudah ada, lalu tulis: "Lanjutkan proyek sesuai POINT.md".

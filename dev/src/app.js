@@ -78,6 +78,34 @@ function beep(kind = 'click') {
     }
   } catch {}
 }
+/* ---------- Musik Latar Lo-Fi Ambient (WebAudio murni, tanpa file MP3) ---------- */
+const BGM = (() => {
+  let on = false, timer = null, step = 0;
+  const chords = [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 329.63], [196.00, 246.94, 293.66, 329.63]];
+  function playChord() {
+    if (!on || P.mute) return;
+    try {
+      ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume();
+      const t = ac.currentTime, flt = ac.createBiquadFilter();
+      flt.type = 'lowpass'; flt.frequency.value = 780; flt.connect(ac.destination);
+      for (const f of chords[step % chords.length]) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'triangle'; o.frequency.value = f * 0.5;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.018, t + 0.45);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 3.2);
+        o.connect(g).connect(flt); o.start(t); o.stop(t + 3.3);
+      }
+      step++;
+    } catch {}
+  }
+  return {
+    isOn: () => on,
+    start() { if (on || P.mute) return; on = true; playChord(); timer = setInterval(playChord, 3200); },
+    stop() { on = false; clearInterval(timer); timer = null; },
+    toggle() { if (on) this.stop(); else { P.mute = false; this.start(); } return on; }
+  };
+})();
 function toast(text, bad) {
   const d = document.createElement('div'); d.textContent = text; if (bad) d.style.borderColor = 'var(--bad)';
   $('#toast').append(d); setTimeout(() => d.remove(), 3800);
@@ -838,8 +866,15 @@ const RENDER = {
   },
   board(el) {
     const rows = Object.entries(scores).map(([id, s]) => ({ ...s, id })).filter(s => typeof s?.xp === 'number').sort((a, b) => b.xp - a.xp).slice(0, 30);
-    el.innerHTML = `<div class="card"><b>${esc(P.name)}</b> · ${rank()}<div>${Object.keys(P.done).length} dari ${missions().length} misi selesai · ${P.xp} XP</div></div><p class="mut">${Cloud.online ? 'Peringkat realtime (Firebase)' : 'Mode lokal: hanya perangkat ini. Isi konfigurasi Firebase untuk peringkat online.'}</p>
+    const certs = LEVELS.map(lv => {
+      const all = missions().filter(m => m.level === lv), done = all.filter(m => P.done[m.id]).length, ok = all.length > 0 && done >= all.length;
+      return `<div class="row" style="margin-top:6px"><span style="flex:1"><b>${lv}</b> <span class="mut">(${done}/${all.length} misi)</span></span>${ok ? `<button class="pri" data-cert="${lv}">🎓 Unduh Sertifikat</button>` : '<span class="tag">Belum selesai</span>'}</div>`;
+    }).join('');
+    el.innerHTML = `<div class="card"><b>${esc(P.name)}</b> · ${rank()}<div>${Object.keys(P.done).length} dari ${missions().length} misi selesai · ${P.xp} XP</div></div>
+    <div class="card"><b>🎓 Sertifikat Kelulusan per Level</b><div class="mut" style="font-size:12px">Selesaikan semua misi di satu level untuk membuka & mengunduh sertifikat PNG resmi!</div>${certs}</div>
+    <p class="mut">${Cloud.online ? 'Peringkat realtime (Firebase)' : 'Mode lokal: hanya perangkat ini. Isi konfigurasi Firebase untuk peringkat online.'}</p>
     <div class="res" style="max-height:none"><table class="t"><tr><th>#</th><th>Nama</th><th>Rank</th><th>Misi</th><th>XP</th></tr>${rows.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}${s.verified ? ' <span style="color:var(--ok)" title="Akun terdaftar">✓</span>' : ''}</td><td>${esc(s.rank)}</td><td>${esc(s.done)}</td><td>${esc(s.xp)}</td></tr>`).join('')}</table></div>`;
+    $$('[data-cert]', el).forEach(b => b.onclick = () => downloadCert(b.dataset.cert));
   },
   settings(el) {
     const logged = authUser && !authUser.isAnonymous;
@@ -851,7 +886,7 @@ const RENDER = {
         <label style="display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid var(--acc);border-radius:10px;cursor:pointer;min-height:36px">🖼️ Upload Wallpaper <input type="file" id="wpUp" accept="image/*" hidden></label>
         ${P.customWp ? '<button data-clrwp>Reset Wallpaper</button>' : ''}
       </div>
-      <div class="row" style="margin-top:8px"><button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button><button data-lite>${P.lite ? 'Grafis: 2D Ringan' : 'Grafis: 3D'}</button><button data-files>📁 Buka File Explorer</button></div>
+      <div class="row" style="margin-top:8px"><button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button><button data-bgm>${BGM.isOn() ? '🎵 Musik Lo-Fi: aktif' : '🎵 Musik Lo-Fi: mati'}</button><button data-lite>${P.lite ? 'Grafis: 2D Ringan' : 'Grafis: 3D'}</button><button data-files>📁 File Explorer</button></div>
     </div>
     <div class="card"><b>🔓 Mode 18+ & Easter Egg Khusus</b>
       <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" id="chk18" style="width:auto" ${P.mode18 ? 'checked' : ''}><span>Aktifkan Mode 18+ (buka mode pasangan sopan Nadia/Raka, tema Cyberpunk, & Easter Egg rahasia di Terminal)</span></label>
@@ -886,7 +921,8 @@ const RENDER = {
       save(); await syncCloud(); RENDER.settings(el); refresh('social', 'phone');
       toast(P.mode18 ? 'Mode 18+ & Easter Egg aktif! Cek Terminal & Tema Cyberpunk.' : 'Mode 18+ dimatikan.');
     };
-    $('[data-mu]', el).onclick = () => { P.mute = !P.mute; save(); RENDER.settings(el); };
+    $('[data-mu]', el).onclick = () => { P.mute = !P.mute; if (P.mute) BGM.stop(); save(); RENDER.settings(el); };
+    $('[data-bgm]', el).onclick = () => { const on = BGM.toggle(); P.bgm = on; save(); RENDER.settings(el); toast(on ? 'Musik latar Lo-Fi aktif 🎵' : 'Musik latar dimatikan'); };
     $('[data-lite]', el).onclick = () => { P.lite = !P.lite; save(); RENDER.settings(el); toast(P.lite ? 'Mode 2D Ringan aktif' : 'Mode 3D aktif'); };
     $('[data-files]', el).onclick = () => launch('files');
     $('[data-notif]', el).onclick = async () => {
@@ -991,6 +1027,35 @@ function toggleMatrix(forceOn) {
   }, 45);
   matrixStop = () => { clearInterval(id); c.remove(); matrixStop = null; };
   setTimeout(() => { if (matrixStop) matrixStop(); }, 12000);
+}
+function downloadCert(level) {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 800;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 1200, 800);
+  bg.addColorStop(0, '#091124'); bg.addColorStop(1, '#172554');
+  g.fillStyle = bg; g.fillRect(0, 0, 1200, 800);
+  g.strokeStyle = '#fbbf24'; g.lineWidth = 10; g.strokeRect(32, 32, 1136, 736);
+  g.strokeStyle = 'rgba(56,189,248,0.45)'; g.lineWidth = 2; g.strokeRect(52, 52, 1096, 696);
+  g.textAlign = 'center';
+  g.fillStyle = '#38bdf8'; g.font = 'bold 26px system-ui, sans-serif';
+  g.fillText('DBA LIFE · DATABASE ADMINISTRATOR SIMULATOR', 600, 140);
+  g.fillStyle = '#fbbf24'; g.font = 'bold 58px Georgia, serif';
+  g.fillText('SERTIFIKAT KELULUSAN', 600, 230);
+  g.fillStyle = '#cbd5e1'; g.font = '24px system-ui, sans-serif';
+  g.fillText('Diberikan dengan bangga kepada:', 600, 310);
+  g.fillStyle = '#ffffff'; g.font = 'bold 62px system-ui, sans-serif';
+  g.fillText(P.name, 600, 405);
+  g.fillStyle = '#34d399'; g.font = 'bold 34px system-ui, sans-serif';
+  g.fillText(`Telah Menyelesaikan Level ${level.toUpperCase()}`, 600, 490);
+  g.fillStyle = '#94a3b8'; g.font = '22px system-ui, sans-serif';
+  g.fillText(`Pangkat: ${rank()}  ·  Total XP: ${P.xp}  ·  Misi Selesai: ${Object.keys(P.done).length}`, 600, 555);
+  const dateStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  const serial = 'DBA-' + new Date().getFullYear() + '-' + hash((uid || P.name) + ':' + level).toString(36).toUpperCase().slice(0, 6);
+  g.fillStyle = '#64748b'; g.font = '18px monospace';
+  g.fillText(`Tanggal: ${dateStr}   |   No. Sertifikat: ${serial}`, 600, 675);
+  const a = document.createElement('a'); a.href = c.toDataURL('image/png');
+  a.download = `Sertifikat-DBA-Life-${level}.png`; a.click();
+  beep('ok'); toast(`Sertifikat Level ${level} diunduh!`);
 }
 function watchSocial() {
   if (!Cloud.online || !uid) return;
