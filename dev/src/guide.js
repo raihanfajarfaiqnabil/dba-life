@@ -175,6 +175,7 @@
   const spoken = x => x.replace(/\bSQL\b/g, 'es ki el').replace(/\bDBA\b/g, 'de be a').replace(/\bWHERE\b/g, 'wér').replace(/\bWFH\b/g, 'work from home').replace(/\bXAMPP\b/g, 'eks amp').replace(/\bphpMyAdmin\b/gi, 'pe ha pe my admin').replace(/\bRAIE\b/g, 'rai e');
   function speak(box, onDone) {
     hush();
+    onDone ||= box._done;
     const parts = $$('[data-say]', box), id = run;
     const next = i => {
       parts.forEach((p, n) => p.classList.toggle('now', n === i));
@@ -189,7 +190,7 @@
       if (tts && voiceOn && !P.mute && voiceVol() > 0.01) {
         const u = new SpeechSynthesisUtterance(spoken(text));
         u.lang = 'id-ID'; u.rate = 1; u.pitch = 1.12; u.volume = voiceVol();
-        const v = speechSynthesis.getVoices().find(v => /^id([-_]|$)/i.test(v.lang)); if (v) u.voice = v;
+        const v = window.pickVoice?.(); if (v) u.voice = v;
         u.onend = u.onerror = go; speechSynthesis.speak(u);
         waitTimer = setTimeout(go, 3000 + text.length * 120);
       } else waitTimer = setTimeout(go, 700 + text.length * 45);
@@ -365,7 +366,7 @@
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(spoken(msg));
         u.lang = 'id-ID'; u.rate = 1.03; u.pitch = 1.12; u.volume = voiceVol();
-        const v = speechSynthesis.getVoices().find(v => /^id([-_]|$)/i.test(v.lang)); if (v) u.voice = v;
+        const v = window.pickVoice?.(); if (v) u.voice = v;
         speechSynthesis.speak(u);
       } catch {}
     }
@@ -429,10 +430,12 @@
     card.innerHTML = `<div class="who">${FACE}<div><small>Kak Dini · Langkah ${i + 1} dari ${STEPS.length}</small><b>${s.t}</b></div></div><p>${lines(s.d)}</p><div class="row">${voiceBtn()}<button data-replay aria-label="Ulangi suara"><i class="fa-solid fa-rotate-right"></i></button></div><div class="row"><button data-skip>Lewati tutorial</button><button class="pri" data-next>${i === STEPS.length - 1 ? 'Selesai' : s.click ? 'Lewati langkah' : 'Lanjut'}</button></div>`;
     $('[data-skip]', card).onclick = stop;
     $('[data-next]', card).onclick = () => show(i + 1);
+    card._done = () => window.TutDemo?.run(n, s);
+    window.TutDemo?.step(n, s, card);
     bindVoice(card); speak(card);
     place();
   }
-  function stop() { hush(); clearInterval(timer); ring?.remove(); card?.remove(); ring = card = null; i = -1; P.tut = 1; save(); }
+  function stop() { window.TutDemo?.stop(); hush(); clearInterval(timer); ring?.remove(); card?.remove(); ring = card = null; i = -1; P.tut = 1; save(); }
   addEventListener('click', e => {
     const s = STEPS[i];
     if (!s?.click || advancing || !e.target.closest?.(s.s)) return;
@@ -450,13 +453,18 @@
   };
 
   // Mulai Story Intro -> lalu Tutorial otomatis untuk pemain baru setelah loading screen selesai
-  const boot = setInterval(() => {
-    if (typeof engine === 'undefined' || !engine || !$('#modal').hidden) return;
+  let waited3d = 0;
+  function tryStart() {
+    if (typeof engine === 'undefined' || !engine || !$('#modal').hidden) return boot2();
     const sp = $('#bootSplash');
-    if (sp && !sp.classList.contains('done')) return;
-    clearInterval(boot);
+    if (sp && !sp.classList.contains('done')) return boot2();
     if ($('#os').style.display === 'block' || Object.keys(P.done).length) return;
-    if (!P.storySeen) startStory(() => { if (!P.tut) Tutorial.start(); });
+    if (!P.storySeen) {
+      if (!Room3D.isActive() && waited3d++ < 8) return boot2();       // tunggu kamar 3D siap
+      window.StoryIntro.start(() => { if (!P.tut) Tutorial.start(); });
+    }
     else if (!P.tut) Tutorial.start();
-  }, 900);
+  }
+  const boot2 = () => setTimeout(tryStart, 900);
+  boot2();
 })();

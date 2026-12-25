@@ -445,3 +445,19 @@ body.immersive:not(:has(#tutCard)) .room-dock .acts{justify-content:center;width
 #alarmBanner[hidden]{display:none}@keyframes alarmPulse{50%{box-shadow:0 0 18px #ef4444}}
 .alarm-box textarea{width:100%;margin:8px 0}
 body.alarm #say{visibility:hidden}
+
+/* ---------- Tahap 28: cerita sinematik & demo tutorial ---------- */
+#storyOverlay.cine{display:block;background:transparent;backdrop-filter:none;padding:0}
+.cine-top,.cine-bottom{position:absolute;left:0;right:0;background:#04070d;color:#f1f5f9;animation:bars .7s ease-out}
+.cine-top{top:0;display:flex;align-items:center;gap:8px;padding:10px 12px}.cine-bottom{bottom:0;min-height:24vh;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(transparent,#04070d 26%)}
+@keyframes bars{from{opacity:0}}
+.cine-tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7dd3fc;white-space:nowrap}
+.cine-bar{flex:1;display:flex;gap:4px}.cine-bar i{flex:1;height:3px;border-radius:3px;background:#334155;transition:background .5s}.cine-bar i.on{background:#38bdf8}
+.cine-text{margin:0;max-width:680px;text-align:center;font-size:clamp(15px,4vw,20px);line-height:1.5;min-height:3em;text-shadow:0 2px 8px #000}
+.cine-choices{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:40px}.cine-choices button{animation:popc .35s ease-out}
+@keyframes popc{from{opacity:0;transform:translateY(10px)}}
+.pulse{animation:ringp 1.4s ease-out infinite!important}@keyframes ringp{0%{box-shadow:0 0 0 0 #38bdf8aa}100%{box-shadow:0 0 0 14px #38bdf800}}
+.cine-start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;background:rgba(4,7,13,.55);color:#f8fafc}.cine-start h2{margin:0;font-size:clamp(30px,9vw,54px);letter-spacing:.2em}
+#storyOverlay.cine.flash::after{content:'';position:absolute;inset:0;background:#04070d;pointer-events:none;animation:flashc .6s ease-out forwards}@keyframes flashc{from{opacity:1}to{opacity:0}}
+body.cine-on #hud,body.cine-on #questHud,body.cine-on #stick,body.cine-on #camTools,body.cine-on #actionHud,body.cine-on .room-dock,body.cine-on #say,body.cine-on #toast,body.cine-on #phoneBanner,body.cine-on #aiMonitorPill,body.cine-on #alarmBanner,body.cine-on #visitorBar{visibility:hidden!important}
+#demoHand{position:fixed;z-index:200;font-size:34px;color:#fff;filter:drop-shadow(0 3px 6px #000);pointer-events:none;transition:left .8s cubic-bezier(.3,.8,.3,1),top .8s cubic-bezier(.3,.8,.3,1),transform .15s;margin:-2px 0 0 -12px}#demoHand.tap{transform:scale(.7)}

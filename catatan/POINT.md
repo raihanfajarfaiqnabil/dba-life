@@ -77,3 +77,8 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - Selesai: misi alarm server 3D (dev/src/incident3d.js), GitHub Actions (.github/workflows/otomatis.yml), package.json untuk uji.
 - Cukup edit dev/src lalu push: build, uji, dan deploy berjalan otomatis.
 - Jangan tambahkan script bernama "build" di package.json: Vercel akan menjalankannya saat deploy.
+
+## Tahap 28 (26 Des 2026)
+- Permintaan: cerita dan tutorial lebih interaktif, bisa bermain sendiri, bersuara, tidak kaku; terapkan skill game-development MengTo.
+- Selesai: dev/src/cinema.js, Room3D.cine(), mode Putar otomatis. Diuji di browser headless tanpa suara asli.
+- Belum: uji suara di HP asli; rekaman suara manusia (MP3) bisa menggantikan suara perangkat bila disediakan.

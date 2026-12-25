@@ -2021,7 +2021,28 @@ const Room3D = (() => {
   }
 
   // Camera Juice: spring-damping zero-GC + dynamic sprint FOV + micro screen shake
+  // Kamera sinematik untuk cerita: { pos:[x,y,z], look:[x,y,z], cut }
+  let cineShot = null;
+  function cine(shot) {
+    const was = cineShot; cineShot = shot;
+    if (was && !shot) window.QuestSys?.syncBeacon();
+    tutorRig?.root.traverse(o => { if (o.isSprite) o.visible = !shot; });   // label nama disembunyikan saat cerita
+    if (!shot) _camInit = false;
+  }
   function placeCamera(dt, t) {
+    if (cineShot && cam) {
+      const [lx, ly, lz] = cineShot.look, far = Math.max(1, Math.min(1.7, 1.15 / (cam.aspect || 1)));   // layar tegak: mundur sedikit
+      _camLook.set(lx, ly, lz);
+      _camPos.set(lx + (cineShot.pos[0] - lx) * far, ly + (cineShot.pos[1] - ly) * far, lz + (cineShot.pos[2] - lz) * far);
+      if (cineShot.cut) { _curCam.copy(_camPos); _curLook.copy(_camLook); _camInit = true; }
+      else {
+        for (const k of ['x', 'y', 'z']) { _curCam[k] = dVal(_curCam[k], _camPos[k], .7, dt); _curLook[k] = dVal(_curLook[k], _camLook[k], 1.6, dt); }
+      }
+      headG.visible = true; if (ceilFixture) ceilFixture.visible = true;
+      if (beaconG) beaconG.visible = false;
+      updateFov(42, dt); cam.position.copy(_curCam); cam.lookAt(_curLook);
+      return;
+    }
     const aspect = cam.aspect || 1, zoomRatio = dist / 10.6;
     const ry = charG.rotation.y, fx = -Math.sin(ry), fz = -Math.cos(ry), c = charG.position;
     const fast = pSprinting && playerRig.speed > 2.6;
@@ -2543,6 +2564,6 @@ const Room3D = (() => {
       return camMode;
     },
     position: () => charG && { x: charG.position.x, z: charG.position.z, seated },
-    orbit, toggle, setMood, openDoor, visitor, setWeather, getWeather
+    cine, orbit, toggle, setMood, openDoor, visitor, setWeather, getWeather
   };
 })();

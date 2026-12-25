@@ -117,7 +117,7 @@
     }
     const s = state();
     for (const o of orbs) {
-      o.visible = !s.got[o.userData.id];
+      o.visible = !s.got[o.userData.id] && !document.body.classList.contains('cine-on');
       if (!o.visible) continue;
       o.position.y = 0.55 + Math.sin(t * 2.4 + o.position.x) * 0.1; o.rotation.y = t * 1.8;
       if (Math.hypot(o.position.x - pos.x, o.position.z - pos.z) < 0.6) collect(o.userData.id);

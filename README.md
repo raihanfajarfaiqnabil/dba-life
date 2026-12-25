@@ -76,6 +76,13 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - **Otomatisasi**: `.github/workflows/otomatis.yml` menjalankan build `dev/src` ke `docs/`, cek sintaks, dan uji soal SQL setiap push ke `main`, lalu menyimpan `docs/` bila berubah. Vercel men-deploy sendiri setiap commit di `main`.
 - **Di komputer sendiri**: `npm install`, lalu `npm run docs` (butuh Python 3) dan `npm test`.
 
+## Tahap 28: cerita sinematik dan tutorial otomatis
+
+- **Cerita pembuka** kini berupa 7 adegan di kamar 3D: kamera bergerak, karakter beraksi, teks muncul bertahap, suara bacaan, efek suara, musik latar pelan, dan 2 pilihan jawaban. Berjalan sendiri setelah tombol "Ketuk untuk mulai" (browser memblokir suara sebelum ada ketukan). Bisa dijeda, dibisukan, dilewati, dan diputar ulang dari Menu. Tanpa 3D, cerita ilustrasi lama dipakai.
+- **Tutorial** punya tombol "Putar otomatis": kursor tangan memperagakan jalan, klik, dan mengetik SQL, lalu berhenti di "Kirim jawaban" supaya dikerjakan pemain. Kalau dikerjakan sendiri, langkah jalan dan ketik lanjut otomatis.
+- Suara memakai suara bahasa Indonesia paling alami yang tersedia di perangkat; kualitasnya berbeda antar HP.
+- Panduan skill game-development dari MengTo/Skills ada di `.claude/skills/`.
+
 ## Riwayat Progres & Perubahan (Changelog)
 - **Tahap 0–1 — Keamanan & Backend AI Gemini**: Rules Firebase ketat (`firebase/database.rules.json`), endpoint serverless Vercel (`/api/health`, `/api/generate`, `/api/chat`) dengan `GEMINI_API_KEY` aman di Environment Variables Vercel, verifikasi Firebase ID token, cek admin `dbsim/admins`, dan kuota harian anti-reset.
 - **Tahap 2 — Generate Massal AI & Review Berkala**: Panel pengajar (`/tambah`) dapat generate hingga 40 materi + kuis + praktik SQL sekaligus via Gemini dan diuji otomatis dengan SQLite sebelum terbit; pembagian tugas unik per UID siswa + aplikasi **Review & Kuis** (*spaced repetition* 1/3/7/14/30 hari).
