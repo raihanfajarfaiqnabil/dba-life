@@ -56,3 +56,12 @@ Mode duel SQL / tantangan harian berjangka waktu, kostumisasi furnitur kamar 3D 
 
 ## Cara melanjutkan di akun lain
 Unggah POINT.md ini beserta semua file proyek yang sudah ada, lalu tulis: "Lanjutkan proyek sesuai POINT.md".
+
+## Tahap 18 (25 Des 2026)
+Permintaan: karakter bisa digerakkan, sensor/motion, zoom dan kamera depan/belakang, animasi mengambil/minum/makan, tutorial terarah, README diperbarui.
+Selesai: dev/src/room3d.js (gerak, 4 kamera, sensor, aksi benda), dev/src/guide.js (joystick, keyboard, tombol kamera, tutorial). Cache service worker dinaikkan ke dbalife-v3.
+Diuji di browser otomatis 1280px dan 375px (tanpa Firebase/AI asli). Sensor belum diuji di HP fisik.
+
+## Tahap 19 (25 Des 2026)
+Permintaan: karakter penjelas dengan text-to-speech dan animasi. Selesai: Kak Dini di tutorial + tombol Jelaskan di tugas (dev/src/guide.js). /api/proxy diisolasi (CSP sandbox) dan pengalihan diperiksa. Belum diuji dengan suara asli di HP dan proxy di Vercel.
+Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centang; rules Firebase menutup akses di luar dbsim; CRON_SECRET wajib diisi bila notifikasi dipakai.

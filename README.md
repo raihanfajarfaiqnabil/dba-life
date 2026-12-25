@@ -13,7 +13,7 @@
 │   ├── icon-192.png / 512   ikon aplikasi PWA
 │   └── assets/
 │       ├── css/app.css      desain UI/UX glassmorphism, HP roleplay, Perumahan 3D
-│       └── js/              modul terpisah: icons.js, engine.js, missions.js, room3d.js, world3d.js, phone.js, app.js, tambah.js
+│       └── js/              modul terpisah: icons.js, engine.js, missions.js, room3d.js, world3d.js, phone.js, app.js, guide.js, tambah.js
 ├── firebase/
 │   └── database.rules.json  disalin manual ke Firebase Console
 ├── api/                     fungsi serverless Vercel (key rahasia aman di server)
@@ -29,6 +29,35 @@
 ```
 Folder website bernama `docs` karena GitHub Pages hanya bisa membaca akar repository atau folder `/docs`.
 Setelah mengubah `dev/src/`, jalankan `python3 dev/build.py` untuk menyinkronkan file modular ke `docs/assets/` dan memperbarui `docs/index.html` & `docs/tambah.html`.
+
+## Kontrol, Kamera, Aksi, dan Tutorial (Tahap 18)
+
+| Fungsi | HP/Tablet | Laptop |
+|---|---|---|
+| Berjalan | joystick kiri bawah, atau ketuk lantai | `W A S D` atau panah, klik lantai |
+| Memakai benda | tombol biru yang muncul saat dekat, atau ketuk bendanya | tombol `E`, atau klik bendanya |
+| Ganti kamera (Bebas, Belakang, Depan, Mata) | tombol 🎥 | `C` |
+| Zoom | cubit dua jari, atau ＋/－ | scroll, atau ＋/－ |
+| Putar kamera (mode Bebas) | geser layar | seret mouse |
+| Sensor gerak | tombol 📳: miringkan untuk melihat-lihat, kocok untuk menari | tidak tersedia |
+
+Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kanan berarti belok.
+
+**Aksi beranimasi:** ambil dan minum kopi, makan roti (Rp8.000), minum air, baca buku, elus kucing, siram tanaman (dua terakhir setelah dibeli), tidur, peregangan.
+
+**Tutorial terpandu** muncul otomatis untuk pemain baru (10 langkah, dari bergerak sampai mengirim tugas pertama). Bisa dilewati, dan diulang lewat tombol ❓.
+
+**Perbaikan:** tangan dan kaki karakter tidak lagi menekuk ke belakang, posisi tidur menghadap ke atas, karakter tidak meloncat kembali ke kursi setelah berjalan, dan tombol bawah di HP menjadi satu baris yang bisa digeser.
+
+**Catatan:** sensor butuh HTTPS (Vercel sudah HTTPS) dan izin di iPhone. Kamar 3D tidak aktif pada Mode Ringan atau saat perangkat meminta gerakan dikurangi, sehingga joystick juga tidak muncul.
+
+## Kak Dini, pemandu bersuara (Tahap 19)
+- Menjelaskan setiap langkah tutorial dengan suara (Text-to-Speech Bahasa Indonesia), mulut bergerak, dan kalimat yang sedang dibaca disorot.
+- Tombol **👩‍🏫 Jelaskan** pada setiap tugas membacakan instruksi dan materinya.
+- Tombol 🔊/🔇 untuk suara dan ↻ untuk mengulang. Tanpa suara, sorotan teks tetap berjalan.
+- Suara memakai bawaan perangkat. Jika tidak ada suara Indonesia, pasang paket suara Bahasa Indonesia di pengaturan HP/komputer. Sebagian browser baru bersuara setelah layar disentuh.
+
+**Keamanan `/api/proxy`:** halaman luar kini diisolasi lewat header CSP `sandbox`, alamat IPv6 literal, nama internal, dan port khusus ditolak, serta setiap pengalihan diperiksa. Proxy masih bisa dipakai tanpa login dan tidak memeriksa hasil resolusi DNS.
 
 ## Riwayat Progres & Perubahan (Changelog)
 - **Tahap 0–1 — Keamanan & Backend AI Gemini**: Rules Firebase ketat (`firebase/database.rules.json`), endpoint serverless Vercel (`/api/health`, `/api/generate`, `/api/chat`) dengan `GEMINI_API_KEY` aman di Environment Variables Vercel, verifikasi Firebase ID token, cek admin `dbsim/admins`, dan kuota harian anti-reset.
@@ -56,7 +85,8 @@ Setelah mengubah `dev/src/`, jalankan `python3 dev/build.py` untuk menyinkronkan
   - **E-Wallet DANE (`dane`)**: tersedia di Laptop OS & Smartphone Roleplay — saldo sinkron, **Top Up Saldo** (VA/Minimarket/Debit), **Kirim Saldo**, **Bayar QRIS & Cashback Harian**, dan riwayat transaksi.
   - **Browser Chrome**: tambah pilihan **Mesin Pencari** (DuckDuckGo, Google, Bing, Wikipedia) & mode offline saat Wi-Fi mati.
   - **Perbaikan Layanan AI Gemini**: auto-discovery model via `ListModels`, fallback model otomatis, trim API key, dan diagnostik `/api/health?probe=1`.
-- **Tahap 18 — Fix Mesin Pencari & Proxy Web, Mode Privat/Incognito, Toko OS Laptop & HP, Fullscreen & Orientasi Layar**:
+- **Tahap 18–19 — Gerak Karakter 3D, 4 Mode Kamera, Sensor Gerak & Kak Dini Pemandu Bersuara**: karakter bisa berjalan dengan joystick/WASD, 4 sudut kamera, sensor gerak perangkat, animasi aksi (makan/minum/baca/siram/joget/elus), Kak Dini pemandu bersuara (TTS), dan isolasi keamanan CSP sandbox `/api/proxy`.
+- **Tahap 20 — Fix Mesin Pencari & Proxy Web, Mode Privat/Incognito, Toko OS Laptop & HP, Fullscreen & Orientasi Layar**:
   - **Fix Mesin Pencari & Proxy Web (`/api/proxy`)**: hasil pencarian Google, DuckDuckGo, Bing, dan Wikipedia sekarang diambil & dirender lewat server sehingga tidak lagi muncul error *"refused to connect"* (`X-Frame-Options`); link & form di dalam halaman situs otomatis diarahkan kembali melalui proxy, plus tombol **↗ Tab Asli**.
   - **Mode Privat / Incognito (`🕵️`)**: jelajah & cari bebas dengan tema privat tanpa riwayat browsing, bisa langsung dibuka dari Chrome maupun `☰ Menu`.
   - **Toko OS Laptop & Smartphone Baru (`Toko & Upgrade`)**: beli & ganti OS Laptop (**DBA Linux**, **Windows 11 Pro**, **macOS Sonoma**, **Kali Cyber OS**) yang langsung mengubah tampilan taskbar/window desktop, serta beli & ganti OS HP (**Android 15**, **iPhone 16 Pro iOS**, **ROG Cyber Phone**) yang langsung mengubah skin & UI HP roleplay.

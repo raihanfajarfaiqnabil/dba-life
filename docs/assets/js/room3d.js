@@ -5,6 +5,24 @@ const Room3D = (() => {
   let state = 'sit', stateT = 0, walkTarget = null;
   let charG, headG, torsoM, armL, armR, legL, legR, handCup, handPhone, deskCup, screenMat, winMat, sunLight, lampLight, wallBackM, wallLeftM, floorM, serverLeds = [], catG, zzzGroup, steamGroup;
   let props = {}, ray, mouse, clickables = [], stepAcc = 0;
+  // Gerak, kamera, sensor, dan aksi
+  let upperG, elbL, elbR, kneeL, kneeR, handItem, itemKind = '', tableItems = {};
+  let camMode = 'bebas', seated = true, job = null, last = 0, sway = { yaw: 0, pitch: 0 }, sensorOn = false, base = null;
+  const input = { x: 0, y: 0 }, keys = new Set();
+  const CHAIR = { x: 0.85, z: -1.18 };
+  const BLOCKS = [[-3.55, -1.75, -0.65, 2.15], [-0.6, 2.3, -2.7, -0.8], [2.5, 3.5, -2.55, -1.75], [2.85, 3.6, -0.75, 0.15], [-1.9, -1.05, -2.7, -2.0]];
+  // stand = tempat karakter berdiri, look = arah hadap, dur = lama animasi
+  const SPOTS = {
+    laptop: { stand: [0.85, -0.55], look: [0.85, -2], label: '💻 Duduk & buka laptop', act: 'laptop' },
+    coffee: { stand: [2.5, -0.3], look: [3.2, -0.3], label: '☕ Ambil kopi', act: 'coffee', dur: 4.2 },
+    eat:    { stand: [2.55, 0.15], look: [3.2, -0.1], label: '🥪 Makan roti', act: 'eat', dur: 4.6 },
+    water:  { stand: [2.55, -0.7], look: [3.2, -0.55], label: '💧 Minum air', act: 'water', dur: 3.8 },
+    read:   { stand: [-1.45, -1.5], look: [-1.45, -2.35], label: '📖 Ambil buku', act: 'read', dur: 5 },
+    petCat: { stand: [0.25, 1.6], look: [0.25, 1.05], label: '🐈 Elus kucing', act: 'petCat', dur: 2.6, need: 'cat' },
+    plant:  { stand: [-0.75, -1.85], look: [-0.95, -2.55], label: '🪴 Siram tanaman', act: 'plant', dur: 3, need: 'plant' },
+    sleep:  { stand: [-1.45, 0.75], look: [-2.65, 0.75], label: '🛏️ Tidur', act: 'sleep' },
+    outside:{ stand: [-3.2, -1.9], look: [-3.8, -1.9], label: '🚪 Keluar rumah', act: 'outside' }
+  };
   let yaw = 0.62, pitch = 0.44, dist = 8.4, dragging = false, dragMoved = false, px = 0, py = 0;
 
   const WALLS = { navy: [0x1e293b, 0x172033], cream: [0x474238, 0x3a352c], sage: [0x1c3631, 0x152925], cyber: [0x1b1035, 0x120a24], loft: [0x3d2b24, 0x2f201b] };
@@ -157,51 +175,67 @@ const Room3D = (() => {
     const hairM = mat(0x231712, { rough: 0.85 });
     const pantsM = mat(0x1e293b, { rough: 0.85 });
 
-    charG.add(box(0.54, 0.68, 0.3, torsoM, 0, 1.05, 0));
-
-    headG = new THREE.Group(); headG.position.set(0, 1.58, 0);
+    charG.rotation.order = 'YXZ';
+    upperG = new THREE.Group(); upperG.position.y = 0.72; charG.add(upperG);
+    upperG.add(box(0.54, 0.68, 0.3, torsoM, 0, 0.33, 0));
+    headG = new THREE.Group(); headG.position.set(0, 0.86, 0);
     headG.add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), skinM));
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairM);
-    hair.position.y = 0.03; headG.add(hair);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), hairM);
+    hair.position.set(0, 0.03, 0.01); hair.rotation.x = 0.3; headG.add(hair);
     const eyeM = new THREE.MeshBasicMaterial({ color: 0x111827 });
-    headG.add(box(0.045, 0.045, 0.03, eyeM, -0.08, 0.01, -0.22));
-    headG.add(box(0.045, 0.045, 0.03, eyeM, 0.08, 0.01, -0.22));
-    charG.add(headG);
+    headG.add(box(0.045, 0.045, 0.03, eyeM, -0.08, 0.01, -0.23));
+    headG.add(box(0.045, 0.045, 0.03, eyeM, 0.08, 0.01, -0.23));
+    headG.add(box(0.1, 0.02, 0.02, new THREE.MeshBasicMaterial({ color: 0x9f1239 }), 0, -0.09, -0.225));
+    upperG.add(headG);
 
-    armL = new THREE.Group(); armL.position.set(-0.34, 1.32, 0);
-    armL.add(box(0.14, 0.52, 0.14, torsoM, 0, -0.22, 0));
-    armL.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinM)).position.set(0, -0.5, 0);
-    charG.add(armL);
-
-    armR = new THREE.Group(); armR.position.set(0.34, 1.32, 0);
-    armR.add(box(0.14, 0.52, 0.14, torsoM, 0, -0.22, 0));
-    armR.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinM)).position.set(0, -0.5, 0);
-    // Cangkir kopi di tangan kanan
+    const arm = x => {
+      const sh = new THREE.Group(); sh.position.set(x, 0.6, 0);
+      sh.add(box(0.14, 0.28, 0.14, torsoM, 0, -0.12, 0));
+      const el = new THREE.Group(); el.position.y = -0.26;
+      el.add(box(0.11, 0.24, 0.11, skinM, 0, -0.11, 0));
+      el.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinM)).position.set(0, -0.25, 0);
+      sh.add(el); upperG.add(sh); return [sh, el];
+    };
+    [armL, elbL] = arm(-0.34); [armR, elbR] = arm(0.34);
     handCup = new THREE.Group();
     handCup.add(cyl(0.075, 0.065, 0.16, mat(0xffffff), 0, 0, 0));
     handCup.add(cyl(0.06, 0.06, 0.02, mat(0x3b1f0e), 0, 0.075, 0));
-    handCup.position.set(0, -0.52, -0.1);
-    handCup.visible = false;
-    armR.add(handCup);
-    // Smartphone 3D di tangan kanan (muncul saat Ambil HP!)
+    handCup.position.set(0, -0.27, -0.09); handCup.visible = false; elbR.add(handCup);
     handPhone = new THREE.Group();
     handPhone.add(box(0.11, 0.2, 0.02, mat(0x0f172a, { metal: 0.6 }), 0, 0, 0));
     handPhone.add(box(0.09, 0.17, 0.024, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), 0, 0, 0));
-    handPhone.position.set(-0.04, -0.52, -0.1);
-    handPhone.visible = false;
-    armR.add(handPhone);
-    charG.add(armR);
+    handPhone.position.set(-0.03, -0.3, -0.08); handPhone.visible = false; elbR.add(handPhone);
+    const bread = () => box(0.2, 0.08, 0.14, mat(0xd9a05b));
+    const glass = () => cyl(0.065, 0.055, 0.18, mat(0x7dd3fc, { transparent: true, opacity: 0.75 }));
+    const book = () => { const g = new THREE.Group(); g.add(box(0.3, 0.04, 0.22, mat(0xdc2626)), box(0.27, 0.02, 0.2, mat(0xffffff), 0, 0.03, 0)); return g; };
+    const can = () => { const g = new THREE.Group(); g.add(cyl(0.09, 0.09, 0.16, mat(0x22c55e)), box(0.03, 0.03, 0.2, mat(0x22c55e), 0, 0.02, -0.14)); return g; };
+    handItem = { eat: bread(), water: glass(), read: book(), plant: can() };
+    for (const m of Object.values(handItem)) { m.position.set(0, -0.28, -0.09); m.visible = false; elbR.add(m); }
 
-    legL = new THREE.Group(); legL.position.set(-0.14, 0.72, 0);
-    legL.add(box(0.18, 0.68, 0.18, pantsM, 0, -0.34, 0));
-    charG.add(legL);
-
-    legR = new THREE.Group(); legR.position.set(0.14, 0.72, 0);
-    legR.add(box(0.18, 0.68, 0.18, pantsM, 0, -0.34, 0));
-    charG.add(legR);
-
-    charG.position.set(0.85, 0.12, -1.18);
+    const leg = x => {
+      const hip = new THREE.Group(); hip.position.set(x, 0.72, 0);
+      hip.add(box(0.19, 0.36, 0.19, pantsM, 0, -0.17, 0));
+      const kn = new THREE.Group(); kn.position.y = -0.35;
+      kn.add(box(0.16, 0.34, 0.16, pantsM, 0, -0.16, 0), box(0.18, 0.09, 0.28, mat(0xf8fafc), 0, -0.33, -0.05));
+      hip.add(kn); charG.add(hip); return [hip, kn];
+    };
+    [legL, kneeL] = leg(-0.14); [legR, kneeR] = leg(0.14);
+    charG.position.set(CHAIR.x, -0.02, CHAIR.z);
     scene.add(charG);
+
+    // Meja camilan (kopi, roti, air) dan meja buku
+    const snack = new THREE.Group();
+    snack.add(box(0.7, 0.08, 0.95, mat(0x8b5e3c), 0, 0.82, 0), box(0.1, 0.8, 0.1, mat(0x334155), 0, 0.4, 0), box(0.5, 0.05, 0.6, mat(0x334155), 0, 0.03, 0));
+    tableItems.water = glass(); tableItems.water.position.set(0, 0.95, -0.28);
+    tableItems.eat = bread(); tableItems.eat.position.set(0, 0.9, 0.2);
+    snack.add(box(0.34, 0.02, 0.3, mat(0xffffff), 0, 0.87, 0.2), tableItems.water, tableItems.eat, cyl(0.08, 0.07, 0.17, mat(0xf87171), 0, 0.95, 0));
+    snack.position.set(3.2, 0, -0.3); scene.add(snack);
+    const stand = new THREE.Group();
+    stand.add(box(0.75, 0.08, 0.5, mat(0x8b5e3c), 0, 0.75, 0), box(0.1, 0.72, 0.1, mat(0x334155), 0, 0.37, 0));
+    tableItems.read = book(); tableItems.read.position.set(0, 0.82, 0); stand.add(tableItems.read);
+    stand.position.set(-1.48, 0, -2.35); scene.add(stand);
+    for (const [g, k] of [[snack, 'eat'], [stand, 'read']]) { g.traverse(o => { if (o.isMesh) o.userData.spot = k; }); clickables.push(g); }
+    tableItems.water.userData.spot = 'water';
 
     // Zzz saat tidur
     zzzGroup = new THREE.Group();
@@ -309,103 +343,235 @@ const Room3D = (() => {
     if (lampLight) lampLight.intensity = night ? 1.45 : 0.6;
   }
 
+  const free = (x, z) => x > -3.45 && x < 3.45 && z > -2.85 && z < 3.0 && !BLOCKS.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
+  const heading = (dx, dz) => Math.atan2(-dx, -dz);
+  function getUp() { if (!seated) return; seated = false; charG.position.set(CHAIR.x - 1.0, 0, -0.6); }
+
+  // Berjalan ke benda lalu memainkan animasinya
+  function perform(kind) {
+    const sp = SPOTS[kind]; if (!sp || !charG) return;
+    getUp();
+    job = { kind, sp, phase: 'go', t: 0 }; state = 'walk'; walkTarget = { x: sp.stand[0], z: sp.stand[1] };
+  }
   function setState(next, target) {
-    state = next; stateT = 0;
-    if (target) walkTarget = target;
+    if (!charG) return;
+    if (next === 'coffee') return perform('coffee');
+    job = null; state = next; stateT = 0;
+    if (target) { getUp(); walkTarget = target; }
+    if (next === 'sit' || next === 'type') { seated = true; }
+    if (next === 'sleep') seated = false;
+  }
+
+  const ease = (o, k, v, f = 0.18) => { o[k] += (v - o[k]) * f; };
+  const turn = (to, f = 0.2) => { let d = to - charG.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); charG.rotation.y += d * f; };
+
+  function move(dt, t) {
+    let x = input.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+    let y = input.y + (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+    const len = Math.hypot(x, y);
+    if (len < 0.15 || state === 'sleep') return false;
+    x /= Math.max(1, len); y /= Math.max(1, len);
+    getUp(); job = null;
+    let dx, dz;
+    if (camMode === 'belakang' || camMode === 'mata') {      // kendali karakter: maju/mundur + belok
+      charG.rotation.y -= x * 2.4 * dt;
+      dx = -Math.sin(charG.rotation.y) * y; dz = -Math.cos(charG.rotation.y) * y;
+    } else {                                                 // relatif terhadap layar
+      const a = camMode === 'depan' ? 0 : yaw;
+      dx = Math.cos(a) * x - Math.sin(a) * y; dz = -Math.sin(a) * x - Math.cos(a) * y;
+      if (Math.hypot(dx, dz) > 0.05) turn(heading(dx, dz), 0.25);
+    }
+    const sp = 2.1 * dt, nx = charG.position.x + dx * sp, nz = charG.position.z + dz * sp;
+    if (free(nx, charG.position.z)) charG.position.x = nx;
+    if (free(charG.position.x, nz)) charG.position.z = nz;
+    state = 'move';
+    return true;
+  }
+
+  function walkCycle(t) {
+    const sw = Math.sin(t * 9) * 0.6;
+    legL.rotation.x = sw; legR.rotation.x = -sw;
+    kneeL.rotation.x = -Math.max(0, -sw); kneeR.rotation.x = -Math.max(0, sw);
+    armL.rotation.set(-sw * 0.7, 0, -0.06); armR.rotation.set(sw * 0.7, 0, 0.06);
+    elbL.rotation.x = elbR.rotation.x = 0.25;
+    charG.position.y = Math.abs(Math.sin(t * 9)) * 0.04;
+    stepAcc += 0.016; if (stepAcc > 0.34) { stepAcc = 0; if (typeof beep === 'function') beep('step'); }
+  }
+  const relax = () => { for (const l of [legL, legR, kneeL, kneeR]) ease(l.rotation, 'x', 0); };
+  function idle(t) {
+    relax(); ease(charG.position, 'y', 0);
+    armL.rotation.set(Math.sin(t * 1.5) * 0.03, 0, -0.08); armR.rotation.set(Math.sin(t * 1.5) * 0.03, 0, 0.08);
+    elbL.rotation.x = elbR.rotation.x = 0.1;
+  }
+  function sitPose() {
+    ease(charG.position, 'x', CHAIR.x, 0.14); ease(charG.position, 'z', CHAIR.z, 0.14); ease(charG.position, 'y', -0.02);
+    turn(0);
+    legL.rotation.x = legR.rotation.x = 1.5; kneeL.rotation.x = kneeR.rotation.x = -1.5;
+  }
+
+  // Animasi memakai benda: 0-0.9 dtk ambil, tengah gunakan, akhir kembalikan
+  function useItem(t) {
+    const { kind, sp } = job, u = job.t, end = sp.dur, holding = u > 0.55 && u < end - 0.4;
+    turn(heading(sp.look[0] - sp.stand[0], sp.look[1] - sp.stand[1]));
+    idle(t);
+    const reach = Math.max(0, Math.sin(Math.min(1, u / 1.1) * Math.PI), Math.sin(Math.max(0, Math.min(1, (u - end + 0.9) / 0.9)) * Math.PI));
+    let bend = reach * (kind === 'petCat' ? 1.1 : 0.35), rx = 0.1 + reach * 1.2, ex = 0.15, head = -reach * 0.25;
+    if (holding && u > 1.1 && u < end - 0.9) {
+      const sip = (Math.sin((u - 1.1) * 3.4 - Math.PI / 2) + 1) / 2;
+      if (kind === 'coffee' || kind === 'water') { rx = 0.55 + sip * 0.55; ex = 1.0 + sip * 0.85; head = sip * 0.28; }
+      if (kind === 'eat') { rx = 0.5 + sip * 0.5; ex = 1.1 + sip * 0.9; head = Math.sin(u * 14) * 0.05; }
+      if (kind === 'read') { rx = 0.55; ex = 1.15; head = -0.38; armL.rotation.set(0.55, 0, 0.3); elbL.rotation.x = 1.15; }
+      if (kind === 'plant') { rx = 0.95 + Math.sin(u * 5) * 0.1; ex = 0.3; bend = 0.3; head = -0.3; }
+      if (kind === 'petCat') { rx = 1.2 + Math.sin(u * 9) * 0.25; bend = 1.1; head = -0.3; }
+    }
+    armR.rotation.set(rx, 0, 0.06); elbR.rotation.x = ex;
+    upperG.rotation.x = -bend; headG.rotation.x = head;
+    if (kind === 'petCat') { legL.rotation.x = legR.rotation.x = bend * 0.9; kneeL.rotation.x = kneeR.rotation.x = -bend * 1.6; charG.position.y = -bend * 0.22; }
+    if (holding) {
+      if (kind === 'coffee') { handCup.visible = true; deskCup.visible = false; }
+      else if (handItem[kind]) { handItem[kind].visible = true; if (tableItems[kind]) tableItems[kind].visible = false; }
+    }
+    if (u >= end) { job = null; state = 'stand'; stateT = 0; }
+  }
+
+  const lens = f => { if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); } };
+  function placeCamera() {
+    const k = 0.14, aspect = cam.aspect || 1, zoom = dist / 8.4;
+    const ry = charG.rotation.y, fx = -Math.sin(ry), fz = -Math.cos(ry), c = charG.position;
+    let pos, look;
+    if (camMode === 'belakang' || camMode === 'depan') {
+      const sign = camMode === 'depan' ? 1 : -1, d = 2.7 * zoom;
+      pos = new THREE.Vector3(Math.max(-3.6, Math.min(3.6, c.x + sign * fx * d)), 2.35, Math.max(-3.05, c.z + sign * fz * d));
+      look = new THREE.Vector3(c.x - sign * fx * 0.4, 1.15, c.z - sign * fz * 0.4);
+    } else if (camMode === 'mata') {
+      const h = seated ? 1.42 : 1.6, a = ry + sway.yaw;
+      pos = new THREE.Vector3(c.x + fx * 0.1, h, c.z + fz * 0.1);
+      look = new THREE.Vector3(pos.x - Math.sin(a), h - 0.72 - sway.pitch, pos.z - Math.cos(a));
+      lens(70); cam.position.copy(pos); cam.lookAt(look); headG.visible = false; return;
+    } else {
+      const d = dist * Math.max(1, 1.05 / aspect), a = yaw + sway.yaw, p = Math.max(0.15, Math.min(1.2, pitch + sway.pitch));
+      pos = new THREE.Vector3(Math.sin(a) * Math.cos(p) * d, Math.sin(p) * d + 1.1, Math.cos(a) * Math.cos(p) * d);
+      look = new THREE.Vector3(0, 1.0, -0.4);
+    }
+    headG.visible = true; lens(40);
+    cam.position.lerp(pos, k * 1.4); cam.lookAt(look);
   }
 
   function animate(now) {
     raf = requestAnimationFrame(animate);
-    if (!active || !renderer || !container?.isConnected) return;
-    const t = now * 0.001;
-    stateT += 0.016;
-
-    cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 1.1, Math.cos(yaw) * Math.cos(pitch) * dist);
-    cam.lookAt(0, 1.0, -0.5);
+    if (!active || !renderer || !container?.isConnected) { last = now; return; }
+    const t = now * 0.001, dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; stateT += dt;
 
     if (screenMat) screenMat.color.setHSL(0.55 + Math.sin(t * 2) * 0.02, 0.85, 0.56 + Math.sin(t * 7) * 0.04);
     serverLeds.forEach((l, i) => { l.visible = Math.sin(t * (4 + i * 2.3)) > -0.2; });
     if (props.rgb?.visible) props.rgb.material.color.setHSL((t * 0.12) % 1, 0.85, 0.62);
     if (catG?.visible) { catG.position.y = 0.03 + Math.abs(Math.sin(t * 2.2)) * 0.03; catG.rotation.y = Math.sin(t * 0.8) * 0.25; }
-    if (steamGroup) {
-      steamGroup.visible = deskCup.visible;
-      steamGroup.children.forEach((s, i) => { const p = (t * 0.5 + i * 0.25) % 1; s.position.y = p * 0.55; s.material.opacity = (1 - p) * 0.45; });
-    }
+    steamGroup.visible = true;
+    steamGroup.children.forEach((s, i) => { const p = (t * 0.5 + i * 0.25) % 1; s.position.y = p * 0.55; s.material.opacity = (1 - p) * 0.45; });
 
     handCup.visible = false; handPhone.visible = false; deskCup.visible = true; zzzGroup.visible = false;
-    charG.rotation.set(0, 0, 0);
-    headG.rotation.set(0, 0, 0);
+    Object.values(handItem).forEach(m => m.visible = false);
+    Object.values(tableItems).forEach(m => m.visible = true);
+    charG.rotation.x = charG.rotation.z = 0; headG.rotation.set(0, 0, 0); upperG.rotation.set(0, 0, 0);
 
-    if (state === 'sit' || state === 'type') {
-      charG.position.lerp(new THREE.Vector3(0.85, 0.12, -1.18), 0.14);
-      legL.rotation.x = -1.45; legR.rotation.x = -1.45;
-      const spd = state === 'type' ? 16 : 3.5, amp = state === 'type' ? 0.16 : 0.04;
-      armL.rotation.set(-1.15 + Math.sin(t * spd) * amp, 0, 0.08);
-      armR.rotation.set(-1.15 - Math.sin(t * spd) * amp, 0, -0.08);
-      headG.rotation.x = 0.12 + Math.sin(t * 1.6) * 0.04;
+    if (move(dt, t)) walkCycle(t);
+    else if (state === 'move') { state = 'stand'; stateT = 0; }
+    else if (state === 'walk' && walkTarget) {
+      const dx = walkTarget.x - charG.position.x, dz = walkTarget.z - charG.position.z, d = Math.hypot(dx, dz);
+      if (d < 0.1) {
+        stateT = 0;
+        if (!job) state = 'stand';
+        else if (job.kind === 'laptop') { job = null; seated = true; state = 'sit'; }
+        else if (job.sp.dur) { job.phase = 'use'; state = 'use'; }
+        else { job = null; state = 'stand'; }
+      } else {
+        const step = Math.min(d, 2.4 * dt);
+        charG.position.x += dx / d * step; charG.position.z += dz / d * step;
+        turn(heading(dx, dz), 0.3); walkCycle(t);
+      }
+    } else if (state === 'use' && job) { job.t += dt; useItem(t); }
+    else if (state === 'sit' || state === 'type') {
+      sitPose();
+      const spd = state === 'type' ? 16 : 3.5, amp = state === 'type' ? 0.16 : 0.03;
+      armL.rotation.set(0.55 + Math.sin(t * spd) * amp * 0.4, 0, 0.05); armR.rotation.set(0.55 - Math.sin(t * spd) * amp * 0.4, 0, -0.05);
+      elbL.rotation.x = 1.0 + Math.sin(t * spd) * amp; elbR.rotation.x = 1.0 - Math.sin(t * spd) * amp;
+      headG.rotation.x = -0.12 + Math.sin(t * 1.6) * 0.04;
       if (state === 'type' && stateT > 2) state = 'sit';
     } else if (state === 'phone') {
-      charG.position.lerp(new THREE.Vector3(0.85, 0.12, -1.18), 0.14);
-      legL.rotation.x = -1.45; legR.rotation.x = -1.45;
+      if (seated) sitPose(); else idle(t);
       handPhone.visible = true;
-      armR.rotation.set(-1.75 + Math.sin(t * 2.5) * 0.05, 0.15, -0.28);
-      armL.rotation.set(-0.9, 0, 0.12);
-      headG.rotation.set(0.18, -0.15, 0);
-    } else if (state === 'coffee') {
-      charG.position.lerp(new THREE.Vector3(0.85, 0.12, -1.18), 0.14);
-      legL.rotation.x = -1.45; legR.rotation.x = -1.45;
-      deskCup.visible = false; handCup.visible = true;
-      const sip = Math.sin(Math.min(1, stateT / 1.4) * Math.PI);
-      armR.rotation.set(-1.1 - sip * 1.05, 0, -0.25 - sip * 0.2);
-      armL.rotation.set(-0.9, 0, 0.1);
-      headG.rotation.x = -sip * 0.22;
-      if (stateT > 2.6) state = 'sit';
+      armR.rotation.set(0.5, 0, -0.1); elbR.rotation.x = 1.6 + Math.sin(t * 2.5) * 0.04;
+      headG.rotation.x = -0.3;
     } else if (state === 'stretch') {
-      charG.position.lerp(new THREE.Vector3(0.3, 0, 0.2), 0.12);
-      charG.rotation.y = Math.PI;
-      legL.rotation.x = 0; legR.rotation.x = 0;
-      const sway = Math.sin(t * 4) * 0.18;
-      armL.rotation.set(-2.9, 0, 0.35 + sway);
-      armR.rotation.set(-2.9, 0, -0.35 + sway);
-      headG.rotation.z = sway * 0.5;
-      if (stateT > 2.6) state = 'sit';
+      getUp(); relax(); ease(charG.position, 'y', 0);
+      const s = Math.sin(t * 4) * 0.18;
+      armL.rotation.set(0, 0, -2.85 + s); armR.rotation.set(0, 0, 2.85 + s); elbL.rotation.x = elbR.rotation.x = 0;
+      upperG.rotation.z = s * 0.6;
+      if (stateT > 2.8) { state = 'stand'; stateT = 0; }
     } else if (state === 'sleep') {
-      charG.position.lerp(new THREE.Vector3(-2.65, 0.78, 0.35), 0.12);
-      charG.rotation.set(-Math.PI / 2, 0, 0);
-      armL.rotation.set(-0.2, 0, 0.2); armR.rotation.set(-0.2, 0, -0.2);
-      legL.rotation.x = 0; legR.rotation.x = 0;
+      charG.position.set(-2.65, 0.82, 1.35); charG.rotation.set(Math.PI / 2, Math.PI, 0);
+      armL.rotation.set(0, 0, -0.15); armR.rotation.set(0, 0, 0.15); elbL.rotation.x = elbR.rotation.x = 0;
+      for (const l of [legL, legR, kneeL, kneeR]) l.rotation.x = 0;
       zzzGroup.visible = true;
       zzzGroup.children.forEach((z, i) => { const p = (t * 0.55 + i * 0.33) % 1; z.position.y = p * 1.1; z.rotation.y = t * 2; });
-    } else if (state === 'walk' && walkTarget) {
-      const dx = walkTarget.x - charG.position.x, dz = walkTarget.z - charG.position.z;
-      const d = Math.hypot(dx, dz);
-      if (d < 0.12) { state = 'stand'; stateT = 0; }
+    } else if (state === 'wave' || state === 'dance') {
+      getUp(); idle(t);
+      if (state === 'wave') { turn(heading(cam.position.x - charG.position.x, cam.position.z - charG.position.z)); armR.rotation.set(0, 0, 2.5 + Math.sin(t * 12) * 0.35); }
       else {
-        const step = Math.min(d, 0.05);
-        charG.position.x += (dx / d) * step; charG.position.z += (dz / d) * step;
-        charG.position.y = Math.abs(Math.sin(t * 10)) * 0.04;
-        charG.rotation.y = Math.atan2(-dx, -dz);
-        const sw = Math.sin(t * 10) * 0.55;
-        legL.rotation.x = sw; legR.rotation.x = -sw;
-        armL.rotation.x = -sw * 0.7; armR.rotation.x = sw * 0.7;
-        stepAcc += 0.016;
-        if (stepAcc > 0.34) { stepAcc = 0; if (typeof beep === 'function') beep('step'); }
+        charG.rotation.y += dt * 4; charG.position.y = Math.abs(Math.sin(t * 7)) * 0.14;
+        armL.rotation.set(0, 0, -1.8 - Math.sin(t * 7)); armR.rotation.set(0, 0, 1.8 - Math.sin(t * 7)); upperG.rotation.z = Math.sin(t * 7) * 0.18;
       }
-    } else if (state === 'stand' || state === 'wave') {
-      legL.rotation.x = 0; legR.rotation.x = 0;
-      charG.position.y = 0;
-      if (state === 'wave') {
-        charG.rotation.y = Math.PI;
-        armR.rotation.set(-2.6, 0, -0.4 + Math.sin(t * 12) * 0.35);
-        armL.rotation.set(0, 0, 0.1);
-        if (stateT > 2.2) state = 'sit';
-      } else {
-        armL.rotation.set(0, 0, 0.08); armR.rotation.set(0, 0, -0.08);
-        if (stateT > 4) state = 'sit';
-      }
+      if (stateT > 3) { state = 'stand'; stateT = 0; }
+    } else {
+      // diam di tempat: jangan teleport kembali ke kursi
+      if (state !== 'stand') { state = 'stand'; }
+      idle(t);
     }
+    // bangun dari kasur: berdiri di samping tempat tidur
+    if (state !== 'sleep' && !seated && charG.position.y > 0.5) charG.position.set(-1.45, 0, 0.75);
 
+    placeCamera();
     renderer.render(scene, cam);
+  }
+
+  // Benda terdekat yang bisa dipakai
+  function nearby() {
+    if (!active || !charG || state === 'sleep' || state === 'use' || state === 'walk') return null;
+    if (seated) return null;
+    let best = null, bd = 0.95;
+    for (const [k, sp] of Object.entries(SPOTS)) {
+      if (sp.need && !props[sp.need]?.visible) continue;
+      const d = Math.hypot(sp.stand[0] - charG.position.x, sp.stand[1] - charG.position.z);
+      if (d < bd) { bd = d; best = { key: k, label: sp.label, act: sp.act }; }
+    }
+    return best;
+  }
+
+  /* Sensor gerak HP: miringkan untuk melihat-lihat, kocok untuk melambai */
+  function onTilt(e) {
+    if (e.gamma == null) return;
+    const landscape = innerWidth > innerHeight;
+    const g = landscape ? e.beta : e.gamma, b = landscape ? e.gamma : e.beta;
+    base ||= { g, b };
+    const clamp = v => Math.max(-0.6, Math.min(0.6, v));
+    sway.yaw = clamp(-(g - base.g) / 60); sway.pitch = clamp((b - base.b) / 90);
+  }
+  let shakeAt = 0;
+  function onShake(e) {
+    const a = e.acceleration; if (!a || Math.hypot(a.x || 0, a.y || 0, a.z || 0) < 14 || Date.now() - shakeAt < 2500) return;
+    shakeAt = Date.now(); setState('dance');
+  }
+  async function sensor(on) {
+    sensorOn = false; base = null; sway.yaw = sway.pitch = 0;
+    removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onShake);
+    if (!on) return false;
+    try {
+      for (const E of [window.DeviceOrientationEvent, window.DeviceMotionEvent])
+        if (E?.requestPermission && await E.requestPermission() !== 'granted') return false;
+    } catch { return false; }
+    if (!window.DeviceOrientationEvent) return false;
+    addEventListener('deviceorientation', onTilt); addEventListener('devicemotion', onShake);
+    return (sensorOn = true);
   }
 
   function resize() {
@@ -416,34 +582,43 @@ const Room3D = (() => {
   }
 
   function bindInput(dom) {
-    dom.onpointerdown = e => { dragging = true; dragMoved = false; px = e.clientX; py = e.clientY; dom.setPointerCapture(e.pointerId); };
+    const pts = new Map(); let gap = 0;
+    dom.onpointerdown = e => { pts.set(e.pointerId, [e.clientX, e.clientY]); dragging = true; dragMoved = false; gap = 0; px = e.clientX; py = e.clientY; dom.setPointerCapture(e.pointerId); };
     dom.onpointermove = e => {
-      if (!dragging) return;
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (gap) zoom(dist * gap / g); gap = g; dragMoved = true; return;
+      }
       const dx = e.clientX - px, dy = e.clientY - py;
       if (Math.hypot(dx, dy) > 4) dragMoved = true;
-      yaw -= dx * 0.007; pitch = Math.max(0.18, Math.min(1.15, pitch + dy * 0.006));
+      if (camMode === 'bebas') { yaw -= dx * 0.007; pitch = Math.max(0.18, Math.min(1.15, pitch + dy * 0.006)); }
       px = e.clientX; py = e.clientY;
     };
+    dom.onpointercancel = e => { pts.delete(e.pointerId); dragging = false; };
     dom.onpointerup = e => {
-      dragging = false;
-      if (dragMoved) return;
+      pts.delete(e.pointerId); dragging = false;
+      if (dragMoved || pts.size) return;
       const r = dom.getBoundingClientRect();
       mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
       mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
       ray.setFromCamera(mouse, cam);
-      const hits = ray.intersectObjects(scene.children, true);
-      for (const h of hits) {
-        if (h.object.userData.act) { ACT[h.object.userData.act]?.(); return; }
-        if (h.object.userData.floor) {
-          const x = Math.max(-1.4, Math.min(2.6, h.point.x)), z = Math.max(-0.8, Math.min(2.4, h.point.z));
-          setState('walk', { x, z });
-          say('Jalan-jalan sebentar di kamar...');
+      for (const h of ray.intersectObjects(scene.children, true)) {
+        let o = h.object, shown = true; while (o) { shown &&= o.visible; o = o.parent; }
+        if (!shown) continue;
+        const d = h.object.userData;
+        if (d.spot) { ACT[SPOTS[d.spot].act]?.(); return; }
+        if (d.act) { ACT[d.act]?.(); return; }
+        if (d.floor) {
+          const x = Math.max(-1.6, Math.min(2.6, h.point.x)), z = Math.max(-0.6, Math.min(2.8, h.point.z));
+          if (free(x, z)) setState('walk', { x, z });
           return;
         }
       }
     };
-    dom.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(5.5, Math.min(12.5, dist + e.deltaY * 0.005)); }, { passive: false });
+    dom.addEventListener('wheel', e => { e.preventDefault(); zoom(dist + e.deltaY * 0.005); }, { passive: false });
   }
+  const zoom = v => { dist = Math.max(4.5, Math.min(12.5, v)); };
 
   async function mount(el) {
     container = el;
@@ -474,5 +649,14 @@ const Room3D = (() => {
 
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
-  return { mount, unmount, syncProps, updateDayNight, setState, isActive: () => active };
+  return {
+    mount, unmount, syncProps, updateDayNight, setState, perform, nearby, sensor,
+    isActive: () => active, state: () => job?.kind || state,
+    stick(x, y) { input.x = x; input.y = y; },
+    key(k, down) { down ? keys.add(k) : keys.delete(k); },
+    release() { keys.clear(); input.x = input.y = 0; },
+    zoomBy: f => zoom(dist * f),
+    cycleCamera() { const m = ['bebas', 'belakang', 'depan', 'mata']; camMode = m[(m.indexOf(camMode) + 1) % m.length]; return camMode; },
+    position: () => charG && { x: charG.position.x, z: charG.position.z, seated }
+  };
 })();

@@ -91,8 +91,16 @@ async function doSearch(engine, q, dark, priv) {
   </body></html>`;
 }
 
+// Tolak alamat IP literal IPv6, nama internal, dan port tak lazim
+const allowed = u => ['http:', 'https:'].includes(u.protocol) && !u.port && !u.username &&
+  u.hostname.includes('.') && !u.hostname.startsWith('[') && !/\.(local|internal|localhost)\.?$/i.test(u.hostname) && !BLOCKED_HOST.test(u.hostname);
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  // PENTING: halaman luar selalu diisolasi (origin terpisah), termasuk bila tautannya dibuka langsung,
+  // sehingga skripnya tidak bisa membaca sesi login aplikasi ini.
+  res.setHeader('Content-Security-Policy', 'sandbox allow-scripts allow-forms');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   if (req.method !== 'GET') return res.status(405).send('Method not allowed');
 
   const dark = req.query?.dark === '1';
@@ -111,7 +119,7 @@ module.exports = async (req, res) => {
   let u;
   try { u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); }
   catch { return res.status(400).send('URL tidak valid'); }
-  if (!['http:', 'https:'].includes(u.protocol) || BLOCKED_HOST.test(u.hostname))
+  if (!allowed(u))
     return res.status(403).send('Alamat ini diblokir demi keamanan');
 
   // Jika user mengetik langsung google.com / bing.com / duckduckgo.com dengan query, arahkan ke doSearch agar tidak diblokir
@@ -124,15 +132,23 @@ module.exports = async (req, res) => {
 
   try {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
-    const r = await fetch(u.href, {
-      signal: ctl.signal,
-      redirect: 'follow',
-      headers: {
-        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-        'accept': 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8',
-        'accept-language': 'id-ID,id;q=0.9,en;q=0.8'
-      }
-    });
+    // Ikuti pengalihan satu per satu agar setiap tujuan ikut diperiksa
+    let r;
+    for (let hop = 0; ; hop++) {
+      r = await fetch(u.href, {
+        signal: ctl.signal,
+        redirect: 'manual',
+        headers: {
+          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+          'accept': 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8',
+          'accept-language': 'id-ID,id;q=0.9,en;q=0.8'
+        }
+      });
+      const loc = r.status >= 300 && r.status < 400 && r.headers.get('location');
+      if (!loc) break;
+      u = new URL(loc, u);
+      if (hop >= 4 || !allowed(u)) { clearTimeout(t); return res.status(403).send('Pengalihan diblokir demi keamanan'); }
+    }
     clearTimeout(t);
     const ct = r.headers.get('content-type') || 'text/html; charset=utf-8';
     const text = (await r.text()).slice(0, 420000);
@@ -153,8 +169,8 @@ module.exports = async (req, res) => {
     html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + inject) : inject + html;
     res.setHeader('content-type', 'text/html; charset=utf-8');
     return res.status(200).send(html);
-  } catch (e) {
+  } catch {
     res.setHeader('content-type', 'text/html; charset=utf-8');
-    return res.status(502).send(`<body style="font-family:system-ui;background:#0f172a;color:#f8fafc;padding:24px"><h3>Tidak dapat memuat ${esc(u.hostname)}</h3><p style="color:#94a3b8">${esc(e.message)}</p><p><a href="${esc(u.href)}" target="_blank" rel="noopener" style="color:#38bdf8">Buka langsung di tab browser asli ↗</a></p></body>`);
+    return res.status(502).send(`<body style="font-family:system-ui;background:#0f172a;color:#f8fafc;padding:24px"><h3>Gagal memuat ${esc(u.hostname)}</h3><p style="color:#94a3b8">Situs tidak bisa dijangkau.</p><p><a href="${esc(u.href)}" target="_blank" rel="noopener" style="color:#38bdf8">Buka langsung di tab browser asli ↗</a></p></body>`);
   }
 };
