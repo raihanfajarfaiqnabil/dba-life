@@ -6,8 +6,9 @@ const World3D = (() => {
   let ray, mouse, yaw = 0, pitch = 0.48, dist = 11;
 
   const NPCS_OUT = [
-    { id: 'npc_sari', name: 'Sari (Tetangga)', color: '#e11d48', x: -5, z: 1.5, msg: 'Pagi! Lagi istirahat ngoding ya?' },
-    { id: 'npc_dimas', name: 'Pak Dimas (IT Lead)', color: '#059669', x: 5.5, z: -1.5, msg: 'Jangan lupa backup database hari ini!' }
+    { id: 'npc_sari', npcId: 'sari', name: 'Sari (Tetangga)', color: '#e11d48', x: -5, z: 1.5, msg: 'Pagi! Lagi istirahat ngoding ya?' },
+    { id: 'npc_dimas', npcId: 'dimas', name: 'Pak Dimas (IT Lead)', color: '#059669', x: 5.5, z: -0.2, msg: 'Jangan lupa absen di Kantor & backup DB!' },
+    { id: 'npc_nadia', npcId: 'nadia', name: 'Nadia', color: '#a855f7', x: 7.5, z: 8.5, msg: 'Yuk mampir ngopi bareng di Kafe DBA!' }
   ];
 
   function mat(c, r = 0.75) { return new THREE.MeshStandardMaterial({ color: c, roughness: r }); }
@@ -44,7 +45,7 @@ const World3D = (() => {
     return { g, aL, aR, lL, lR, lb };
   }
 
-  function makeHouse(x, z, wallColor, roofColor, title) {
+  function makeHouse(x, z, wallColor, roofColor, title, tag) {
     const h = new THREE.Group();
     h.add(box(4.8, 3.0, 4.2, mat(wallColor, 0.85), 0, 1.5, 0));
     const roof = new THREE.Mesh(new THREE.ConeGeometry(3.7, 1.8, 4), mat(roofColor, 0.8));
@@ -53,6 +54,7 @@ const World3D = (() => {
     h.add(box(1.1, 0.9, 0.12, new THREE.MeshBasicMaterial({ color: 0xbae6fd }), -1.4, 1.65, 2.12));
     h.add(box(1.1, 0.9, 0.12, new THREE.MeshBasicMaterial({ color: 0xbae6fd }), 1.4, 1.65, 2.12));
     if (title) { const lb = makeLabel(title); lb.sprite.position.set(0, 5.2, 0); h.add(lb.sprite); }
+    if (tag) h.traverse(o => { if (o.isMesh) o.userData.place = tag; });
     h.position.set(x, 0, z);
     return h;
   }
@@ -78,22 +80,18 @@ const World3D = (() => {
     const sun = new THREE.DirectionalLight(night ? 0x93c5fd : 0xfffbeb, night ? 0.5 : 1.0);
     sun.position.set(10, 18, 12); sun.castShadow = true; scene.add(sun);
 
-    // Rumput, jalan aspal, & trotoar
     const grass = box(44, 0.2, 34, mat(0x15803d, 0.95), 0, -0.1, 0); grass.userData.ground = true; scene.add(grass);
     const road = box(44, 0.04, 5.2, mat(0x1e293b, 0.9), 0, 0.02, 5.5); road.userData.ground = true; scene.add(road);
     for (let x = -18; x <= 18; x += 3.5) scene.add(box(1.8, 0.05, 0.16, mat(0xfbbf24), x, 0.03, 5.5));
     scene.add(box(44, 0.06, 1.5, mat(0x94a3b8, 0.85), 0, 0.03, 2.2));
 
-    // Deretan rumah di Perumahan DBA
-    const myHouse = makeHouse(0, -3.2, 0xe2e8f0, 0x0284c7, '🏠 Rumahmu');
-    myHouse.traverse(o => { if (o.isMesh) o.userData.enterHome = true; });
-    scene.add(myHouse);
-    scene.add(makeHouse(-8.5, -3.2, 0xfef3c7, 0xe11d48, 'Rumah Sari'));
-    scene.add(makeHouse(8.5, -3.2, 0xdcfce7, 0x059669, 'Rumah Pak Dimas'));
-    scene.add(makeHouse(-8.5, 11.5, 0xe0e7ff, 0x7c3aed, 'Kafe DBA'));
-    scene.add(makeHouse(8.5, 11.5, 0xf1f5f9, 0xd97706, 'Rumah Nadia'));
+    // Bangunan interaktif Perumahan DBA
+    scene.add(makeHouse(0, -3.2, 0xe2e8f0, 0x0284c7, '🏠 Rumahmu', 'home'));
+    scene.add(makeHouse(-8.5, -3.2, 0xfef3c7, 0xe11d48, 'Rumah Sari', 'sari'));
+    scene.add(makeHouse(8.5, -3.2, 0x0f172a, 0x0ea5e9, '🏢 Kantor & Server', 'office'));
+    scene.add(makeHouse(-8.5, 11.5, 0x451a03, 0xd97706, '☕ Kafe DBA', 'cafe'));
+    scene.add(makeHouse(8.5, 11.5, 0xf1f5f9, 0xa855f7, 'Rumah Nadia', 'nadia'));
 
-    // Pohon & lampu jalan
     [[-14, 1], [-4.2, -1], [4.2, -1], [14, 1], [-13, 9], [0, 10.5], [13, 9]].forEach(([x, z]) => scene.add(makeTree(x, z)));
     [-10, 0, 10].forEach(x => {
       scene.add(box(0.14, 3.6, 0.14, mat(0x334155), x, 1.8, 2.6));
@@ -101,26 +99,76 @@ const World3D = (() => {
       if (night) { const pl = new THREE.PointLight(0xfde68a, 1.1, 10); pl.position.set(x, 3.5, 2.6); scene.add(pl); }
     });
 
-    // Karakter pemain sendiri
     const av = makeAvatar(AVATARS[P.avatar] || AVATARS.sky, P.name, rank());
     meG = av.g; meLegL = av.lL; meLegR = av.lR; meArmL = av.aL; meArmR = av.aR;
     meG.position.set(myPos.x, 0, myPos.z);
     scene.add(meG);
 
-    // NPC Tetangga
     NPCS_OUT.forEach(n => {
       const a = makeAvatar(n.color, n.name, n.msg);
       a.g.position.set(n.x, 0, n.z);
-      a.g.userData.npc = n;
+      a.g.traverse(o => { o.userData.npcId = n.npcId; o.userData.npcName = n.name; });
       scene.add(a.g);
       others[n.id] = { ...a, x: n.x, z: n.z, isNpc: true, baseX: n.x };
     });
   }
 
+  function openCafe() {
+    const m = $('#modal');
+    const menu = [
+      ['Kopi Susu Gula Aren', 18000, 35, 20, '☕'],
+      ['Matcha Latte', 22000, 25, 35, '🍵'],
+      ['Croissant Hangat', 15000, 40, 10, '🥐']
+    ];
+    m.innerHTML = `<div class="mbox">
+      <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0">☕ Kafe DBA</h3><span class="tag ok">Rp${P.money.toLocaleString('id')}</span><button data-close>✕</button></div>
+      <div class="card"><b>Menu Kafe</b>
+        ${menu.map(([n, pr, en, fo, em], i) => `<div class="row" style="margin-top:8px"><span style="font-size:20px">${em}</span><div style="flex:1"><b>${n}</b><div class="mut" style="font-size:11.5px">+${en} Energi, +${fo} Fokus</div></div><button class="pri" data-cf="${i}">Rp${pr.toLocaleString('id')}</button></div>`).join('')}
+      </div>
+      <div class="card"><b>💼 Proyek Kilat Klien Kafe</b>
+        <p class="mut" style="font-size:12px;margin:4px 0 8px">Bantu klien di kafe menyelesaikan Tantangan Cepat SQL berbatas waktu (90 detik) untuk bonus gaji +Rp100.000 & +100 XP!</p>
+        <button class="pri" id="cfChallenge" style="width:100%">⚡ Mulai Tantangan Cepat SQL</button>
+      </div>
+    </div>`;
+    m.hidden = false;
+    const close = () => { m.hidden = true; };
+    $('[data-close]', m).onclick = close;
+    m.onclick = e => { if (e.target === m) close(); };
+    $$('[data-cf]', m).forEach(b => b.onclick = () => {
+      const [n, pr, en, fo] = menu[+b.dataset.cf];
+      if (P.money < pr) return toast('Uang belum cukup!', true);
+      P.money -= pr; tick(10, en, fo); beep('ok'); save(); toast(`Menikmati ${n}! Energi & fokus naik.`); openCafe();
+    });
+    $('#cfChallenge', m).onclick = () => { close(); exit(); startSpeedChallenge(); };
+  }
+
+  function openOffice() {
+    const m = $('#modal'), claimed = P.lastShiftDay === P.day;
+    m.innerHTML = `<div class="mbox">
+      <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0">🏢 Kantor & Gedung Server DBA</h3><button data-close>✕</button></div>
+      <div class="card"><b>📋 Absen Shift Harian (Hari ${P.day})</b>
+        <p class="mut" style="font-size:12px;margin:4px 0 8px">Cek server harian dan klaim tunjangan kehadiran +Rp75.000 setiap hari!</p>
+        <button class="pri" id="offShift" ${claimed ? 'disabled' : ''} style="width:100%">${claimed ? '✔ Sudah Absen Hari Ini' : '✔ Absen Shift (+Rp75.000)'}</button>
+      </div>
+      <div class="card"><b>⚡ Tantangan Cepat SQL (90 Detik)</b>
+        <p class="mut" style="font-size:12px;margin:4px 0 8px">Uji kecepatan query SQL-mu di ruang server kantor. Hadiah: +Rp100.000 & +100 XP!</p>
+        <button class="pri" id="offChallenge" style="width:100%">⚡ Mulai Tantangan Cepat</button>
+      </div>
+    </div>`;
+    m.hidden = false;
+    const close = () => { m.hidden = true; };
+    $('[data-close]', m).onclick = close;
+    m.onclick = e => { if (e.target === m) close(); };
+    $('#offShift', m).onclick = () => {
+      P.lastShiftDay = P.day; P.money += 75000; P.xp += 25; beep('ok'); save(); publishScore();
+      toast('Absen shift berhasil! +Rp75.000 & +25 XP'); openOffice();
+    };
+    $('#offChallenge', m).onclick = () => { close(); exit(); startSpeedChallenge(); };
+  }
+
   function syncRemoteAvatars() {
     if (!scene) return;
     const now = Date.now();
-    // Hapus pemain yang sudah keluar / idle > 2 menit
     Object.keys(others).forEach(id => {
       if (others[id].isNpc) return;
       const d = remoteData[id];
@@ -128,7 +176,6 @@ const World3D = (() => {
         scene.remove(others[id].g); delete others[id];
       }
     });
-    // Tambah / update pemain lain
     Object.entries(remoteData).forEach(([id, d]) => {
       if (!d || id === uid || now - (d.ts || 0) > 120000) return;
       if (!others[id]) {
@@ -148,7 +195,7 @@ const World3D = (() => {
       }
     });
     const cnt = Object.values(others).filter(o => !o.isNpc).length;
-    const el = $('#worldOnline'); if (el) el.textContent = `👥 ${cnt + 1} pemain di Perumahan`;
+    const el = $('#worldOnline'); if (el) el.textContent = `👥 ${cnt + 1} pemain`;
   }
 
   function pushPresence(force) {
@@ -190,7 +237,6 @@ const World3D = (() => {
       meG.position.y = 0;
     }
 
-    // Animasi NPC & pemain lain
     Object.values(others).forEach(o => {
       if (o.isNpc) {
         const nx = o.baseX + Math.sin(t * 0.6 + o.baseX) * 2.2;
@@ -232,16 +278,31 @@ const World3D = (() => {
       wrap.innerHTML = `<div id="worldCanvas"></div>
         <div class="world-top">
           <button class="pri" id="wHome">🏠 Masuk Rumah</button>
-          <span class="stat" id="worldOnline">👥 1 pemain di Perumahan</span>
-          <button id="wPhone">📱 Ambil HP</button>
+          <button id="wCafe">☕ Kafe DBA</button>
+          <button id="wOffice">🏢 Kantor</button>
+          <span class="stat" id="worldOnline">👥 1 pemain</span>
+          <button id="wPhone">📱 HP</button>
+        </div>
+        <div class="dpad" aria-label="Kontrol jalan">
+          <button data-k="KeyW" style="grid-column:2">▲</button>
+          <button data-k="KeyA" style="grid-row:2;grid-column:1">◀</button>
+          <button data-k="KeyS" style="grid-row:2;grid-column:2">▼</button>
+          <button data-k="KeyD" style="grid-row:2;grid-column:3">▶</button>
         </div>
         <form id="wChat" class="world-chat">
-          <input name="m" maxlength="100" placeholder="Kirim pesan ke pemain sekitar... (WASD / klik tanah untuk jalan)" autocomplete="off">
+          <input name="m" maxlength="100" placeholder="Chat ke pemain sekitar... (WASD / D-Pad / klik tanah)" autocomplete="off">
           <button class="pri">Kirim</button>
         </form>`;
       document.body.append(wrap);
       $('#wHome', wrap).onclick = exit;
+      $('#wCafe', wrap).onclick = openCafe;
+      $('#wOffice', wrap).onclick = openOffice;
       $('#wPhone', wrap).onclick = () => PhoneUI.toggle();
+      $$('.dpad [data-k]', wrap).forEach(b => {
+        const k = b.dataset.k;
+        b.onpointerdown = e => { e.preventDefault(); keys[k] = true; };
+        b.onpointerup = b.onpointerleave = b.onpointercancel = () => { keys[k] = false; };
+      });
       $('#wChat', wrap).onsubmit = e => {
         e.preventDefault();
         const t = e.target.m.value.trim(); e.target.m.value = ''; if (!t) return;
@@ -265,11 +326,11 @@ const World3D = (() => {
         mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
         ray.setFromCamera(mouse, cam);
         for (const h of ray.intersectObjects(scene.children, true)) {
-          if (h.object.userData.enterHome) { exit(); return; }
-          if (h.object.userData.playerId) {
-            toast(`Kamu menyapa ${h.object.userData.playerName}! Buka HP → Chat untuk tambah teman.`);
-            return;
-          }
+          if (h.object.userData.place === 'home') { exit(); return; }
+          if (h.object.userData.place === 'cafe') { openCafe(); return; }
+          if (h.object.userData.place === 'office') { openOffice(); return; }
+          if (h.object.userData.npcId) { activeChat = h.object.userData.npcId; socialTab = 'ai'; PhoneUI.show('chat'); return; }
+          if (h.object.userData.playerId) { toast(`Kamu menyapa ${h.object.userData.playerName}! Buka HP → Chat untuk tambah teman.`); return; }
           if (h.object.userData.ground) { target = { x: h.point.x, z: h.point.z }; return; }
         }
       };
@@ -288,7 +349,7 @@ const World3D = (() => {
     }
     if (!raf) raf = requestAnimationFrame(animate);
     beep('door');
-    toast('Selamat datang di Perumahan DBA! Klik tanah atau pakai WASD untuk jalan.');
+    toast('Selamat datang di Perumahan DBA! Mampir ke Kafe DBA atau Kantor untuk bonus.');
   }
 
   function exit() {
@@ -299,5 +360,5 @@ const World3D = (() => {
     room(); beep('door');
   }
 
-  return { enter, exit, isActive: () => active };
+  return { enter, exit, openCafe, openOffice, isActive: () => active };
 })();

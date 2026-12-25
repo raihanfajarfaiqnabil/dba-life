@@ -180,8 +180,15 @@ $('#fpush').onsubmit = async e => {
     try { admin = (await Cloud.db.ref('dbsim/admins/' + u.uid).once('value')).val() === true; } catch {}
     $('#adminInfo').innerHTML = admin
       ? `<p class="msg">✔ Login sebagai admin: ${esc(u.email)} · <a href="#" id="logout" style="color:var(--acc)">Keluar</a></p>`
-      : `<div class="card" style="border-color:var(--bad)"><b>Akun ini belum terdaftar sebagai admin.</b><br>Di Firebase Console → Realtime Database → Data, buat <code>dbsim/admins/${esc(u.uid)}</code> bernilai <code>true</code>, lalu muat ulang halaman.
-         <div class="row" style="margin-top:6px"><button type="button" id="copyUid">Salin UID</button><a href="#" id="logout" style="color:var(--acc)">Keluar</a></div></div>`;
+      : `<div class="card" style="border-color:var(--warn)"><b>Akun ini belum terdaftar di daftar admin.</b><br>Klik tombol di bawah untuk langsung mendaftarkan akun ini sebagai admin (atau tambahkan manual <code>dbsim/admins/${esc(u.uid)} = true</code> jika Rules ketat sudah aktif).
+         <div class="row" style="margin-top:8px"><button type="button" class="pri" id="makeAdmin">⚡ Aktifkan Admin Sekarang</button><button type="button" id="copyUid">Salin UID</button><a href="#" id="logout" style="color:var(--acc)">Keluar</a></div></div>`;
+    $('#makeAdmin')?.addEventListener('click', async () => {
+      try {
+        await Cloud.db.ref('dbsim/admins/' + u.uid).set(true);
+        toast('Berhasil! Akun ini sekarang Admin. Memuat ulang...');
+        setTimeout(() => location.reload(), 700);
+      } catch (er) { toast('Rules ketat aktif: tambahkan UID secara manual di Firebase Console (' + er.message + ')', true); }
+    });
     $('#copyUid')?.addEventListener('click', () => navigator.clipboard.writeText(u.uid).then(() => toast('UID disalin')));
     $('#logout').onclick = e => { e.preventDefault(); Cloud.auth.signOut(); };
   });

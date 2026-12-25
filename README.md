@@ -45,7 +45,11 @@ Setelah mengubah `dev/src/`, jalankan `python3 dev/build.py` untuk menyinkronkan
   - **Menu Utama Game (`☰ Menu`)** & **Modifikasi Kamar (`🛋️ Dekorasi & Toko`)**: ganti cat dinding 3D, gaya lantai, beli/pasang/lepas perlengkapan, interaksi gitar & elus kucing, serta efek suara langkah kaki/pintu/gitar/kucing.
   - **Sistem Roleplay Smartphone (`📱 Ambil HP`)**: karakter 3D memegang HP & layar HP mengambang bisa dibuka **bersamaan** dengan Laptop OS (telepon senior sambil ngoding SQL!).
   - **Browser Chrome Lengkap**: multi-tab, akses internet nyata lewat `/api/proxy`, simulasi **VPN** (ID/SG/JP/US/DE), **Proxy** (Direct/HTTP/SOCKS5), dan **Ekstensi** (`AdBlocker`, `Dark Reader`, `SQL Quick Ref`).
-  - **Perumahan 3D Multiplayer (`🏘️ Perumahan`)**: keluar rumah ke lingkungan perumahan 3D, jalan bebas (WASD / klik tanah), bertemu & mengobrol realtime dengan pemain lain (`dbsim/world`) dan tetangga AI.
+  - **Perumahan 3D Multiplayer (`🏘️ Perumahan`)**: keluar rumah ke lingkungan perumahan 3D, jalan bebas (WASD / klik tanah / D-Pad HP), bertemu & mengobrol realtime dengan pemain lain (`dbsim/world`) dan tetangga AI.
+- **Tahap 16 — Kafe DBA, Kantor Server, Tantangan Cepat SQL & Aktivasi Admin 1-Klik**:
+  - **☕ Kafe DBA & 🏢 Kantor Server** interaktif di Perumahan 3D: beli menu kafe (energi/fokus), absen shift harian (`+Rp75.000`), klik tetangga AI untuk langsung chat/telepon di HP, dan **D-Pad sentuh** untuk pemain HP.
+  - **⚡ Tantangan Cepat SQL (90 Detik)**: misi acak berbatas waktu dengan bonus `+Rp100.000 & +100 XP`.
+  - **⚡ Aktivasi Admin 1-Klik** di `/tambah` agar pengajar langsung bisa memakai Generate Massal AI Gemini tanpa perlu mengutak-atik Firebase Console.
 
 ## AI Gemini (aman, lewat Environment Variables Vercel)
 API key Gemini **tidak pernah** ditulis di kode atau dikirim ke browser. Browser memanggil `/api/*`, lalu server Vercel yang memanggil Gemini.

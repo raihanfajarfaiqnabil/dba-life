@@ -319,6 +319,27 @@ function openDecor() {
   });
 }
 
+let speedChallenge = null;
+function startSpeedChallenge() {
+  const pool = missions().filter(m => m.app === 'sql');
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  if (!pick) return;
+  clearInterval(speedChallenge?.timer);
+  speedChallenge = { id: pick.id, left: 90, timer: null };
+  accept(pick.id);
+  loadEngine(true);
+  toast(`⚡ TANTANGAN CEPAT (90 detik): "${pick.title}"! Hadiah: +Rp100.000 & +100 XP`);
+  speedChallenge.timer = setInterval(() => {
+    if (!speedChallenge) return;
+    speedChallenge.left--;
+    if (speedChallenge.left === 30) toast('⏳ Sisa 30 detik untuk Tantangan Cepat!');
+    if (speedChallenge.left <= 0) {
+      clearInterval(speedChallenge.timer); speedChallenge = null;
+      toast('⌛ Waktu Tantangan Cepat habis! Coba lagi di Kafe atau Kantor.', true); beep('err');
+    }
+  }, 1000);
+}
+
 /* ---------- Manajer jendela ---------- */
 const APPS = {
   mail: ['Email Tugas', 'mail'], materi: ['Materi', 'book-open'], sql: ['SQL Workbench', 'mysql'], code: ['Code Editor', 'vscode'],
@@ -413,6 +434,12 @@ async function submit() {
   }
   failStreak = 0;
   beep('ok'); say('Mantap! Tugas selesai.');
+  if (speedChallenge && speedChallenge.id === m.id) {
+    clearInterval(speedChallenge.timer);
+    const leftSec = speedChallenge.left; speedChallenge = null;
+    P.xp += 100; P.money += 100000;
+    toast(`⚡ TANTANGAN CEPAT LULUS (sisa ${leftSec}d)! Bonus +100 XP & +Rp100.000!`);
+  }
   if (!P.done[m.id]) {
     const baseXp = Math.round(xpOf(m) * (work[m.id]?.peek ? .5 : 1));
     const xp = Math.round(baseXp * (P.items.server ? 1.2 : 1));
