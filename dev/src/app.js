@@ -2,10 +2,12 @@ const ic = n => `<svg class="ic" viewBox="0 0 24 24">${ICONS.ui[n] || ''}</svg>`
 const logo = n => ICONS.logo[n] ? `<img src="${ICONS.logo[n]}" alt="">` : ic(n);
 
 /* ---------- Status pemain ---------- */
-const P = Object.assign({ name: 'DBA Junior', energy: 100, focus: 100, xp: 0, money: 50000, done: {}, items: {}, mute: false, wp: 0, day: 1, minutes: 480, cur: null }, store.get('dbsim_save', {}));
+const AVATARS = { sky: '#0284c7', emerald: '#059669', violet: '#7c3aed', rose: '#e11d48', amber: '#d97706' };
+const P = Object.assign({ name: 'DBA Junior', energy: 100, focus: 100, xp: 0, money: 50000, done: {}, items: {}, mute: false, wp: 0, day: 1, minutes: 480, cur: null, birthYear: null, avatar: 'sky' }, store.get('dbsim_save', {}));
 const work = store.get('dbsim_work', {});   // { idMisi: {db, backups, sql, code} }
 const RANKS = [[0,'Magang'],[300,'DBA Junior'],[900,'DBA'],[1800,'DBA Senior'],[3000,'Database Architect']];
 const rank = () => RANKS.filter(r => P.xp >= r[0]).pop()[1];
+const isAdult = () => typeof P.birthYear === 'number' && new Date().getFullYear() - P.birthYear >= 18;
 
 let cloudContent = { missions: {}, materi: {} };
 // Tugas hasil AI (gen) dibagi per pemain: tiap UID mendapat kombinasi berbeda (sekitar 60% dari bank soal).
@@ -48,6 +50,7 @@ function save() {
   const ok = store.set('dbsim_save', P) && store.set('dbsim_work', work);
   if (!ok) toast('Penyimpanan browser penuh, progres tidak tersimpan', true);
   hud();
+  queueCloudSave();
 }
 
 /* ---------- Suara (dibuat dengan WebAudio, aktif setelah sentuhan pertama) ---------- */
@@ -75,13 +78,15 @@ function toast(text, bad) {
 function hud() {
   const bar = (v, c) => `<div class="bar"><i style="width:${v}%;background:${c}"></i></div>`;
   const h = Math.floor(P.minutes / 60) % 24, mm = String(P.minutes % 60).padStart(2, '0');
+  const logged = authUser && !authUser.isAnonymous;
   $('#hud').innerHTML = `<button id="toggle" class="pri">${$('#os').style.display === 'block' ? ic('house') + ' Kamar' : ic('laptop') + ' Laptop'}</button>
-  <span class="stat"><b>${esc(P.name)}</b> <span class="tag">${rank()}</span></span>
+  <button id="acctBtn" class="pill" title="Profil & Akun"><span class="dot" style="background:${AVATARS[P.avatar] || AVATARS.sky}"></span><b>${esc(P.name)}</b>${logged ? '<span style="color:var(--ok)" title="Akun terdaftar">✓</span>' : ''} <span class="tag">${rank()}</span></button>
   <span class="stat" title="Energi">${ic('zap')}${bar(P.energy, P.energy < 25 ? 'var(--bad)' : 'var(--ok)')}</span>
   <span class="stat" title="Fokus">${ic('brain')}${bar(P.focus, 'var(--acc)')}</span>
   <span class="stat">${ic('star')}${P.xp} XP</span><span class="stat">${ic('wallet')}Rp${P.money.toLocaleString('id')}</span>
   <span class="stat">Hari ${P.day}, ${String(h).padStart(2,'0')}:${mm}</span>`;
   $('#toggle').onclick = () => showOS($('#os').style.display !== 'block');
+  $('#acctBtn').onclick = () => openAccount();
   const c = $('#clock'); if (c) c.textContent = `${String(h).padStart(2,'0')}:${mm}`;
 }
 function tick(min, energy = 0, focus = 0) {
@@ -105,7 +110,7 @@ function room() {
   <rect x="440" y="50" width="120" height="8" fill="#8b5e3c"/><rect x="452" y="20" width="14" height="30" fill="#f87171"/><rect x="468" y="14" width="12" height="36" fill="#38bdf8"/><rect x="482" y="24" width="16" height="26" fill="#fbbf24"/>
   <g fill="#e8eefc" font-size="12" text-anchor="middle"><rect x="240" y="30" width="120" height="62" rx="4" fill="#0f172a"/><text x="300" y="56">KEEP CALM</text><text x="300" y="76">&amp; BACKUP</text></g>
   <rect x="245" y="170" width="110" height="170" rx="30" fill="#334155"/>
-  <path d="M250 320q0-110 50-110t50 110z" fill="#0284c7"/>
+  <path d="M250 320q0-110 50-110t50 110z" fill="${AVATARS[P.avatar] || AVATARS.sky}"/>
   <g class="head"><circle cx="300" cy="172" r="42" fill="#f2c29b"/><path d="M257 170q-3-52 45-50t41 50q-18-30-48-28t-38 28" fill="#2b1d16"/><circle cx="286" cy="176" r="4" fill="#222"/><circle cx="314" cy="176" r="4" fill="#222"/><path d="M289 195q11 ${P.energy > 30 ? 9 : -5} 22 0" stroke="#222" stroke-width="3" fill="none"/></g>
   <text id="zzz" x="350" y="140" fill="#fff" font-size="28">Zzz</text>
   <rect x="60" y="315" width="480" height="18" rx="5" fill="#b7793f"/><rect x="85" y="333" width="16" height="87" fill="#8b5e3c"/><rect x="499" y="333" width="16" height="87" fill="#8b5e3c"/>
@@ -465,28 +470,162 @@ const RENDER = {
     $$('[data-rs]', el).forEach(b => b.onclick = () => confirm('Data saat ini akan ditimpa. Restore?') && go(`RESTORE DATABASE FROM '${b.dataset.rs}'`));
   },
   board(el) {
-    const rows = Object.values(scores).filter(s => typeof s?.xp === 'number').sort((a, b) => b.xp - a.xp).slice(0, 30);
+    const rows = Object.entries(scores).map(([id, s]) => ({ ...s, id })).filter(s => typeof s?.xp === 'number').sort((a, b) => b.xp - a.xp).slice(0, 30);
     el.innerHTML = `<div class="card"><b>${esc(P.name)}</b> · ${rank()}<div>${Object.keys(P.done).length} dari ${missions().length} misi selesai · ${P.xp} XP</div></div><p class="mut">${Cloud.online ? 'Peringkat realtime (Firebase)' : 'Mode lokal: hanya perangkat ini. Isi konfigurasi Firebase untuk peringkat online.'}</p>
-    <div class="res" style="max-height:none"><table class="t"><tr><th>#</th><th>Nama</th><th>Rank</th><th>Misi</th><th>XP</th></tr>${rows.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${esc(s.rank)}</td><td>${esc(s.done)}</td><td>${esc(s.xp)}</td></tr>`).join('')}</table></div>`;
+    <div class="res" style="max-height:none"><table class="t"><tr><th>#</th><th>Nama</th><th>Rank</th><th>Misi</th><th>XP</th></tr>${rows.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}${s.verified ? ' <span style="color:var(--ok)" title="Akun terdaftar">✓</span>' : ''}</td><td>${esc(s.rank)}</td><td>${esc(s.done)}</td><td>${esc(s.xp)}</td></tr>`).join('')}</table></div>`;
   },
   settings(el) {
-    el.innerHTML = `<div class="card"><label>Nama karakter<input class="n" maxlength="24" value="${esc(P.name)}"></label></div>
+    const logged = authUser && !authUser.isAnonymous;
+    el.innerHTML = `<div class="card row"><div style="flex:1"><b>${esc(P.name)}</b><div class="mut">${logged ? 'Login: ' + esc(authUser.email) : 'Mode tamu (opsional login untuk simpan ke cloud & tambah teman)'}</div></div><button class="pri" data-acct>${logged ? 'Kelola Akun' : 'Login / Daftar'}</button></div>
+    <div class="card"><label>Nama karakter<input class="n" maxlength="24" value="${esc(P.name)}"></label></div>
     <div class="card row">Wallpaper ${['Biru', 'Hijau', 'Ungu'].map((w, i) => `<button data-wp="${i}">${w}</button>`).join('')}<button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button></div>
     <div class="card"><a href="tambah.html" style="color:var(--acc)">Panel Pengajar (tambah materi dan praktik)</a></div>
     <div class="card"><button data-rst>Hapus semua progres</button></div>`;
-    $('.n', el).onchange = e => { P.name = e.target.value.trim() || 'DBA Junior'; save(); publishScore(); };
+    $('[data-acct]', el).onclick = () => openAccount();
+    $('.n', el).onchange = e => { P.name = e.target.value.trim() || 'DBA Junior'; save(); publishScore(); room(); };
     $$('[data-wp]', el).forEach(b => b.onclick = () => { P.wp = +b.dataset.wp; $('#os').className = 'wp' + P.wp; save(); });
     $('[data-mu]', el).onclick = () => { P.mute = !P.mute; save(); RENDER.settings(el); };
     $('[data-rst]', el).onclick = () => { if (!confirm('Yakin hapus semua progres?')) return; localStorage.removeItem('dbsim_save'); localStorage.removeItem('dbsim_work'); location.reload(); };
   }
 };
 
-/* ---------- Realtime ---------- */
-let scores = {}, uid = null;
+/* ---------- Akun, Profil & Cloud Sync ---------- */
+let scores = {}, uid = null, authUser = null, cloudTimer = null;
 function publishScore() {
   if (!uid) return;
-  Cloud.set('leaderboard', uid, { name: P.name.slice(0, 24), xp: P.xp, done: Object.keys(P.done).length, rank: rank() }).catch(e => console.warn(e.message));
+  const verified = !!(authUser && !authUser.isAnonymous);
+  Cloud.set('leaderboard', uid, { name: P.name.slice(0, 24), xp: P.xp, done: Object.keys(P.done).length, rank: rank(), avatar: P.avatar || 'sky', verified, ts: Date.now() }).catch(e => console.warn(e.message));
 }
+function queueCloudSave() {
+  if (!Cloud.online || !uid) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(syncCloud, 2000);
+}
+async function syncCloud() {
+  if (!Cloud.online || !uid) return;
+  try {
+    const saveStr = JSON.stringify(P);
+    let workStr = JSON.stringify(work);
+    if (workStr.length > 2900000) workStr = '{}';
+    const profile = { name: P.name.slice(0, 24), avatar: P.avatar || 'sky' };
+    if (typeof P.birthYear === 'number' && P.birthYear >= 1900 && P.birthYear <= 2030) profile.birthYear = P.birthYear;
+    await Cloud.db.ref('dbsim/users/' + uid).set({ save: saveStr.slice(0, 199000), work: workStr, profile, ts: Date.now() });
+  } catch (e) { console.warn('Cloud sync gagal:', e.message); }
+}
+async function loadCloud(targetUid) {
+  if (!Cloud.online || !targetUid) return false;
+  try {
+    const snap = await Cloud.db.ref('dbsim/users/' + targetUid).once('value');
+    const data = snap.val();
+    if (!data?.save) return false;
+    const remoteP = JSON.parse(data.save);
+    if ((remoteP.xp || 0) >= P.xp || Object.keys(remoteP.done || {}).length > Object.keys(P.done).length) {
+      Object.assign(P, remoteP);
+      if (data.work) {
+        const rw = JSON.parse(data.work);
+        Object.keys(work).forEach(k => delete work[k]);
+        Object.assign(work, rw);
+      }
+      store.set('dbsim_save', P); store.set('dbsim_work', work);
+      $('#os').className = 'wp' + (+P.wp || 0);
+      loadEngine(true); room(); hud(); refresh('mail', 'materi', 'review', 'board', 'settings');
+      return true;
+    }
+  } catch (e) { console.warn('Gagal muat cloud save:', e.message); }
+  return false;
+}
+
+function openAccount(tab = 'register') {
+  const m = $('#modal'), logged = authUser && !authUser.isAnonymous;
+  const errText = e => ({
+    'auth/email-already-in-use': 'Email sudah terdaftar. Pilih tab Masuk.',
+    'auth/weak-password': 'Password minimal 6 karakter.',
+    'auth/invalid-email': 'Format email tidak valid.',
+    'auth/invalid-credential': 'Email atau password salah.',
+    'auth/user-not-found': 'Akun tidak ditemukan.',
+    'auth/wrong-password': 'Password salah.',
+    'auth/operation-not-allowed': 'Email/Password belum diaktifkan di Firebase Console.'
+  }[e?.code] || e?.message || 'Gagal');
+
+  m.innerHTML = `<div class="mbox">
+    <div class="row" style="margin-bottom:10px"><h3 style="flex:1;margin:0">👤 Profil & Akun</h3><button data-close aria-label="Tutup">✕</button></div>
+    <div class="card">
+      <label>Nama karakter<input id="pName" maxlength="24" value="${esc(P.name)}"></label>
+      <label>Tahun lahir (opsional, untuk filter usia chat AI)<input id="pYear" type="number" min="1950" max="2020" placeholder="contoh: 2008" value="${P.birthYear || ''}"></label>
+      <div class="mut" style="font-size:12px;margin-bottom:8px">${P.birthYear ? (isAdult() ? 'Mode 18+: karakter pasangan sopan tersedia.' : 'Mode <18 tahun: karakter AI memakai mode sahabat ramah pelajar.') : 'Tanpa tahun lahir dianggap mode <18 tahun (ramah pelajar).'}</div>
+      <div style="font-size:13px">Warna baju / avatar</div>
+      <div class="swatches">${Object.entries(AVATARS).map(([k, c]) => `<button type="button" data-av="${k}" class="${P.avatar === k ? 'on' : ''}" style="background:${c}" aria-label="Warna ${k}"></button>`).join('')}</div>
+      <button class="pri" id="pSave">Simpan profil</button>
+    </div>
+    ${!Cloud.online ? '<div class="card mut">Mode offline/lokal. Hubungkan ke internet/Firebase untuk login email & sinkronisasi cloud.</div>' : logged ? `
+    <div class="card">
+      <div class="msg" style="margin-bottom:6px">✔ Masuk sebagai <b>${esc(authUser.email)}</b></div>
+      <div class="mut" style="font-size:12px;word-break:break-all;margin-bottom:8px">ID Teman (UID): <code>${esc(uid)}</code></div>
+      <div class="row"><button type="button" id="copyMyUid">Salin ID</button><button type="button" id="syncNow">Sinkronkan Cloud</button><button type="button" id="doLogout">Keluar</button></div>
+    </div>` : `
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <button type="button" data-tab="register" class="${tab === 'register' ? 'pri' : ''}" style="flex:1">Daftar (Simpan Progres)</button>
+        <button type="button" data-tab="login" class="${tab === 'login' ? 'pri' : ''}" style="flex:1">Masuk Akun Lama</button>
+      </div>
+      <p class="mut" style="font-size:12px;margin-bottom:8px">${tab === 'register' ? 'Opsional: ubah akun tamu ini jadi akun permanen tanpa kehilangan XP & misi.' : 'Masuk ke akun email yang sudah pernah didaftarkan untuk memuat progres.'}</p>
+      <form id="authForm">
+        <label>Email<input type="email" name="email" required autocomplete="email"></label>
+        <label>Password (min. 6 karakter)<input type="password" name="pw" required minlength="6" autocomplete="${tab === 'register' ? 'new-password' : 'current-password'}"></label>
+        <div class="row"><button class="pri" style="flex:1">${tab === 'register' ? 'Daftar & Simpan' : 'Masuk'}</button></div>
+        <div id="authErr" class="err" style="margin-top:6px;font-size:12.5px"></div>
+      </form>
+    </div>`}
+  </div>`;
+  m.hidden = false;
+  const close = () => { m.hidden = true; };
+  $('[data-close]', m).onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+  $$('[data-av]', m).forEach(b => b.onclick = () => {
+    P.avatar = b.dataset.av;
+    $$('[data-av]', m).forEach(x => x.classList.toggle('on', x === b));
+    hud(); room();
+  });
+  $('#pSave', m).onclick = async () => {
+    P.name = $('#pName', m).value.trim() || 'DBA Junior';
+    const y = parseInt($('#pYear', m).value);
+    P.birthYear = (y >= 1950 && y <= 2020) ? y : null;
+    save(); await syncCloud(); publishScore(); room(); refresh('settings', 'board');
+    toast('Profil disimpan'); openAccount(tab);
+  };
+  $$('[data-tab]', m).forEach(b => b.onclick = () => openAccount(b.dataset.tab));
+  $('#copyMyUid', m)?.addEventListener('click', () => navigator.clipboard.writeText(uid).then(() => toast('ID Teman disalin')));
+  $('#syncNow', m)?.addEventListener('click', async () => { await syncCloud(); publishScore(); toast('Progres tersinkron ke cloud'); });
+  $('#doLogout', m)?.addEventListener('click', async () => {
+    await syncCloud();
+    await Cloud.auth.signOut();
+    try { authUser = (await Cloud.auth.signInAnonymously()).user; uid = authUser.uid; } catch { authUser = null; }
+    hud(); refresh('settings', 'board'); toast('Keluar ke mode tamu'); openAccount('login');
+  });
+  $('#authForm', m)?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = e.target.email.value.trim(), pw = e.target.pw.value, errEl = $('#authErr', m);
+    errEl.textContent = '';
+    try {
+      if (tab === 'register') {
+        const cred = firebase.auth.EmailAuthProvider.credential(email, pw);
+        if (Cloud.auth.currentUser?.isAnonymous) authUser = (await Cloud.auth.currentUser.linkWithCredential(cred)).user;
+        else authUser = (await Cloud.auth.createUserWithEmailAndPassword(email, pw)).user;
+        uid = authUser.uid;
+        await syncCloud(); publishScore();
+        toast('Akun dibuat! Progresmu sekarang tersimpan di cloud.');
+      } else {
+        authUser = (await Cloud.auth.signInWithEmailAndPassword(email, pw)).user;
+        uid = authUser.uid;
+        const loaded = await loadCloud(uid);
+        publishScore();
+        toast(loaded ? 'Berhasil masuk! Progres cloud dimuat.' : 'Berhasil masuk!');
+      }
+      hud(); refresh('settings', 'board', 'mail', 'review'); close();
+    } catch (er) { errEl.textContent = errText(er); }
+  });
+}
+
 async function boot() {
   $('#os').className = 'wp' + (+P.wp || 0);
   try { await loadSQL(); loadEngine(); }
@@ -495,11 +634,16 @@ async function boot() {
   room(); hud(); say('Halo! Ketuk laptop, buka Email Tugas, dan mulai bekerja.');
   $$('[data-room]').forEach(b => b.onclick = () => ACT[b.dataset.room]());
   if (Cloud.online) {
-    try { uid = (await Cloud.auth.signInAnonymously()).user.uid; }
-    catch (e) { toast('Login anonim Firebase gagal: aktifkan di Authentication', true); }
+    try {
+      const existing = await new Promise(ok => { const off = Cloud.auth.onAuthStateChanged(u => { off(); ok(u); }); });
+      authUser = existing || (await Cloud.auth.signInAnonymously()).user;
+      uid = authUser.uid;
+      if (!authUser.isAnonymous) await loadCloud(uid);
+    } catch (e) { toast('Login anonim Firebase gagal: aktifkan di Authentication', true); }
   } else {
     uid = store.get('dbsim_uid') || 'lokal-' + Math.random().toString(36).slice(2, 9); store.set('dbsim_uid', uid);
   }
+  hud();
   let known = null;
   const changed = () => {
     const n = missions().length; if (known !== null && n > known) { toast('Ada tugas baru dari pengajar!'); beep('mail'); }
@@ -512,3 +656,4 @@ async function boot() {
 }
 addEventListener('pagehide', () => { if (engine) save(); });
 boot();
+
