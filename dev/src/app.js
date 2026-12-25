@@ -674,6 +674,13 @@ const RENDER = {
     el.innerHTML = `<div class="card row"><div style="flex:1"><b>${esc(P.name)}</b><div class="mut">${logged ? 'Login: ' + esc(authUser.email) : 'Mode tamu (opsional login untuk simpan ke cloud & tambah teman)'}</div></div><button class="pri" data-acct>${logged ? 'Kelola Akun' : 'Login / Daftar'}</button></div>
     <div class="card"><label>Nama karakter<input class="n" maxlength="24" value="${esc(P.name)}"></label></div>
     <div class="card row">Wallpaper ${['Biru', 'Hijau', 'Ungu'].map((w, i) => `<button data-wp="${i}">${w}</button>`).join('')}<button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button><button data-lite>${P.lite ? 'Grafis: 2D Ringan' : 'Grafis: 3D'}</button></div>
+    <div class="card"><b>🔔 Notifikasi Push & Install Aplikasi</b>
+      <div class="mut" style="font-size:12px;margin:4px 0 8px">Aktifkan notifikasi agar tetap diingatkan saat ada tugas baru atau misi yang belum selesai (termasuk saat di luar browser via FCM).</div>
+      <div class="row">
+        <button class="pri" data-notif>${('Notification' in window && Notification.permission === 'granted') ? '✔ Notifikasi Aktif (Tes)' : '🔔 Aktifkan Notifikasi'}</button>
+        <button data-inst>${Push.installEvent ? '📲 Install ke Perangkat' : '📲 Cara Install App'}</button>
+      </div>
+    </div>
     <div class="card"><a href="tambah.html" style="color:var(--acc)">Panel Pengajar (tambah materi dan praktik)</a></div>
     <div class="card"><button data-rst>Hapus semua progres</button></div>`;
     $('[data-acct]', el).onclick = () => openAccount();
@@ -681,6 +688,17 @@ const RENDER = {
     $$('[data-wp]', el).forEach(b => b.onclick = () => { P.wp = +b.dataset.wp; $('#os').className = 'wp' + P.wp; save(); });
     $('[data-mu]', el).onclick = () => { P.mute = !P.mute; save(); RENDER.settings(el); };
     $('[data-lite]', el).onclick = () => { P.lite = !P.lite; save(); RENDER.settings(el); toast(P.lite ? 'Mode 2D Ringan aktif' : 'Mode 3D aktif'); };
+    $('[data-notif]', el).onclick = async () => {
+      try {
+        const pending = missions().filter(m => !P.done[m.id]).length + dueReviews().length;
+        await Push.enable(uid, { pending, name: P.name });
+        P.notif = true; save(); RENDER.settings(el); toast('Notifikasi aktif!');
+      } catch (er) { toast(er.message, true); }
+    };
+    $('[data-inst]', el).onclick = async () => {
+      if (await Push.install()) return toast('Aplikasi DBA Life terpasang!');
+      toast('Di Chrome/Edge: klik ikon Install di address bar. Di HP/iOS: klik Bagikan / menu ⋮ lalu "Tambah ke Layar Utama".');
+    };
     $('[data-rst]', el).onclick = () => { if (!confirm('Yakin hapus semua progres?')) return; localStorage.removeItem('dbsim_save'); localStorage.removeItem('dbsim_work'); localStorage.removeItem('dbsim_aichat'); location.reload(); };
   }
 };
@@ -831,6 +849,7 @@ function openAccount(tab = 'register') {
 }
 
 async function boot() {
+  Push.initPWA();
   $('#os').className = 'wp' + (+P.wp || 0);
   try { await loadSQL(); loadEngine(); }
   catch (e) { $('#say').textContent = 'Gagal memuat mesin database. Periksa koneksi internet lalu muat ulang.'; console.error(e); return; }
@@ -844,6 +863,10 @@ async function boot() {
       uid = authUser.uid;
       if (!authUser.isAnonymous) await loadCloud(uid);
       watchSocial();
+      if (P.notif && 'Notification' in window && Notification.permission === 'granted') {
+        const pending = missions().filter(m => !P.done[m.id]).length + dueReviews().length;
+        Push.enable(uid, { pending, name: P.name }).catch(() => {});
+      }
     } catch (e) { toast('Login anonim Firebase gagal: aktifkan di Authentication', true); }
   } else {
     uid = store.get('dbsim_uid') || 'lokal-' + Math.random().toString(36).slice(2, 9); store.set('dbsim_uid', uid);
@@ -851,12 +874,29 @@ async function boot() {
   hud();
   let known = null;
   const changed = () => {
-    const n = missions().length; if (known !== null && n > known) { toast('Ada tugas baru dari pengajar!'); beep('mail'); }
-    known = n; refresh('mail', 'materi', 'review'); if ($('#os').style.display === 'block') desktop();
+    const n = missions().length, left = missions().filter(m => !P.done[m.id]).length + dueReviews().length;
+    if (known !== null && n > known) {
+      toast('Ada tugas baru dari pengajar!'); beep('mail');
+      Push.notifyLocal('Tugas Baru di DBA Life!', 'Pengajar baru saja menambahkan tugas/materi baru. Yuk kerjakan!');
+    }
+    known = n; Push.syncPending(uid, left, P.name);
+    refresh('mail', 'materi', 'review'); if ($('#os').style.display === 'block') desktop();
   };
   Cloud.watch('content/missions', v => { cloudContent.missions = v; loadEngine(); changed(); });
   Cloud.watch('content/materi', v => { cloudContent.materi = v; refresh('materi', 'review'); if ($('#os').style.display === 'block') desktop(); });
   Cloud.watch('leaderboard', v => { scores = v; refresh('board', 'social'); });
+  // Pengingat berkala (tiap 3 jam) jika ada tugas atau review yang belum dikerjakan
+  const remind = () => {
+    const left = missions().filter(m => !P.done[m.id]).length, due = dueReviews().length;
+    const last = store.get('dbsim_last_remind', 0);
+    if ((left || due) && Date.now() - last >= 3 * 3600 * 1000) {
+      store.set('dbsim_last_remind', Date.now());
+      Push.notifyLocal('Pengingat DBA Life', `Masih ada ${left} misi & ${due} review kuis yang menunggumu!`);
+    }
+  };
+  setTimeout(remind, 8000);
+  setInterval(remind, 30 * 60 * 1000);
+  addEventListener('pwa-ready', () => refresh('settings'));
   publishScore();
 }
 addEventListener('pagehide', () => { if (engine) save(); });

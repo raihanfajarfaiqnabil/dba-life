@@ -67,6 +67,80 @@ const AI = {
   }
 };
 
+/* ---------- Cloudinary Media Upload (unsigned preset) ---------- */
+const MEDIA = {
+  cloud: 'nwtv2889',
+  preset: 'evermore_upload',
+  async upload(file, folder = 'dbalife') {
+    if (!file) throw new Error('File kosong');
+    if (file.size > 6 * 1024 * 1024) throw new Error('Ukuran file maksimal 6 MB');
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', this.preset);
+    fd.append('folder', folder);
+    const r = await fetch(`https://api.cloudinary.com/v1_1/${this.cloud}/auto/upload`, { method: 'POST', body: fd });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.secure_url) throw new Error(d.error?.message || 'Upload Cloudinary gagal');
+    return { url: d.secure_url, type: d.resource_type || 'raw', format: d.format || '', bytes: d.bytes || file.size, name: file.name || (d.public_id || 'file') };
+  }
+};
+
+/* ---------- PWA Install & Firebase Cloud Messaging (Web Push) ---------- */
+const VAPID_KEY = 'BGVjBhEt4cddSHJFR9pK-9fDkMNmPCDXGdVu90wq9q80DajHEBdDuaDWAIjOHmTYsfyKoFfJzpRdLNeYTefrNDY';
+const Push = {
+  reg: null, token: null, installEvent: null,
+  initPWA() {
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.installEvent = e; dispatchEvent(new Event('pwa-ready')); });
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('/firebase-messaging-sw.js').then(r => { this.reg = r; }).catch(e => console.warn('SW:', e.message));
+    }
+  },
+  async install() {
+    if (this.installEvent) {
+      this.installEvent.prompt();
+      const res = await this.installEvent.userChoice;
+      this.installEvent = null; dispatchEvent(new Event('pwa-ready'));
+      return res.outcome === 'accepted';
+    }
+    return false;
+  },
+  notifyLocal(title, body) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+      if (this.reg?.showNotification) this.reg.showNotification(title, { body, icon: '/icon-192.png', badge: '/icon-192.png', tag: 'dbalife-local' });
+      else new Notification(title, { body, icon: '/icon-192.png' });
+    } catch {}
+  },
+  async enable(uid, meta = {}) {
+    if (!('Notification' in window)) throw new Error('Browser tidak mendukung notifikasi');
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') throw new Error('Izin notifikasi ditolak');
+    if (Cloud.online && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+      try {
+        if (!firebase.messaging) await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+        const reg = this.reg || await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+        this.reg = reg;
+        const msg = firebase.messaging();
+        msg.onMessage(p => {
+          const n = p.notification || {};
+          this.notifyLocal(n.title || 'DBA Life', n.body || 'Ada pembaruan baru!');
+        });
+        const tok = await msg.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+        if (tok && uid) {
+          this.token = tok;
+          await Cloud.db.ref('dbsim/pushTokens/' + uid).set({ token: tok, ts: Date.now(), pending: meta.pending || 0, name: String(meta.name || 'DBA').slice(0, 24) });
+        }
+      } catch (e) { console.warn('FCM token gagal (notif lokal tetap aktif):', e.message); }
+    }
+    this.notifyLocal('Notifikasi DBA Life Aktif!', 'Kamu akan diberi tahu saat ada tugas baru atau pengingat misi.');
+    return true;
+  },
+  syncPending(uid, pending, name) {
+    if (!Cloud.online || !uid || !this.token) return;
+    Cloud.db.ref('dbsim/pushTokens/' + uid).update({ pending, name: String(name || 'DBA').slice(0, 24), ts: Date.now() }).catch(() => {});
+  }
+};
+
 /* ---------- Mesin database: SQLite asli + perintah DBA simulasi ---------- */
 let SQL;
 async function loadSQL() {

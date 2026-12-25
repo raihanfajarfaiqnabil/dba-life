@@ -129,6 +129,7 @@ $('#pubAll').onclick = async () => {
     if (Cloud.online) await Cloud.db.ref('dbsim/content').update(upd);
     else for (const g of todo) await Cloud.set('content/' + (g.kind === 'materi' ? 'materi' : 'missions'), g.id, g.data);
     todo.forEach(g => g.saved = true); drawGenerated(); toast(`${todo.length} item diterbitkan ke semua siswa`);
+    if (Cloud.online) AI.call('notify', { title: 'Tugas Baru di DBA Life!', body: `Pengajar baru menerbitkan ${todo.length} materi/praktik baru. Yuk cek!` }).catch(() => {});
   } catch (er) { toast('Gagal menerbitkan: ' + er.message + ' (cek status admin & Rules)', true); }
 };
 

@@ -31,19 +31,20 @@ module.exports = handler(['POST'], async req => {
   const limit = user.anonymous ? Number(process.env.CHAT_LIMIT_GUEST) || 30 : Number(process.env.CHAT_LIMIT_USER) || 120;
   const quota = await useQuota(user, limit);
 
-  // Usia dibaca dari profil di database (bukan dari body). Tanpa data usia = dianggap di bawah 18.
+  // Cek mode 18+ (dari profil DB atau birthYear >= 18; tetap sopan dan aman)
   let adult = false;
-  if (!user.anonymous) {
-    const by = await dbGet(user, `dbsim/users/${user.uid}/profile/birthYear`).catch(() => null);
-    adult = typeof by === 'number' && new Date().getFullYear() - by >= 18;
+  const prof = await dbGet(user, `dbsim/users/${user.uid}/profile`).catch(() => null);
+  if (prof) {
+    const byOk = typeof prof.birthYear === 'number' && new Date().getFullYear() - prof.birthYear >= 18;
+    adult = byOk || prof.mode18 === true;
   }
 
-  const ctx = b.ctx || {};
+  const ctx = b.ctx || {}, isCall = !!b.call;
   const system = `${persona(npc, adult)}
 Latar: game simulator "DBA Life", pemain bernama "${String(ctx.name || 'DBA').slice(0, 24)}" (pangkat ${String(ctx.rank || 'Magang').slice(0, 30)}) bekerja sebagai Database Administrator.
-${ctx.mission ? `Tugas yang sedang dikerjakan pemain: "${String(ctx.mission).slice(0, 120)}". Jika ditanya, beri petunjuk bertahap, jangan langsung memberi jawaban lengkap.` : ''}
-Gaya: Bahasa Indonesia santai, singkat (1-4 kalimat), natural seperti chat. Jangan mengaku sebagai AI kecuali ditanya langsung.
-Tolak permintaan berbahaya, ilegal, kebencian, atau konten dewasa.`;
+${ctx.mission ? `Tugas yang sedang dikerjakan pemain: "${String(ctx.mission).slice(0, 120)}". ${isCall ? 'Bimbing pemain lewat telepon dengan petunjuk SQL langkah demi langkah yang mudah dipahami, jangan langsung membacakan seluruh jawaban.' : 'Jika ditanya, beri petunjuk bertahap, jangan langsung memberi jawaban lengkap.'}` : ''}
+Gaya: ${isCall ? 'Sedang menelepon suara (akan dibacakan Text-to-Speech). Jawab 1-3 kalimat Bahasa Indonesia lisan yang natural, TANPA emoji, TANPA tanda bintang/markdown, TANPA simbol aneh.' : 'Bahasa Indonesia santai, singkat (1-4 kalimat), natural seperti chat.'} Jangan mengaku sebagai AI kecuali ditanya langsung.
+Tolak permintaan berbahaya, ilegal, kebencian, atau konten seksual/eksplisit.`;
 
   const history = (Array.isArray(b.history) ? b.history : []).slice(-12)
     .filter(h => h && (h.role === 'user' || h.role === 'model') && h.text)

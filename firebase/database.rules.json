@@ -38,6 +38,8 @@
             "name": { ".validate": "newData.isString() && newData.val().length <= 24" },
             "birthYear": { ".validate": "newData.isNumber() && newData.val() >= 1900 && newData.val() <= 2030" },
             "avatar": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "photo": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "mode18": { ".validate": "newData.isBoolean()" },
             "$other": { ".validate": false }
           },
           "ts": { ".validate": "newData.isNumber()" },
@@ -91,6 +93,17 @@
             ".write": "auth != null && auth.uid === $uid && newData.exists()",
             ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
           }
+        }
+      },
+      "pushTokens": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          "token": { ".validate": "newData.isString() && newData.val().length <= 512" },
+          "ts": { ".validate": "newData.isNumber()" },
+          "pending": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "name": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "$other": { ".validate": false }
         }
       }
     }

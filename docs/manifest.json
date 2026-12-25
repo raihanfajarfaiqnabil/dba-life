@@ -1,0 +1,17 @@
+{
+  "name": "DBA Life: Database Administrator Simulator",
+  "short_name": "DBA Life",
+  "description": "Simulator Database Administrator 3D interaktif dengan SQL asli, OS laptop, AI Gemini, dan notifikasi realtime.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070c18",
+  "theme_color": "#070c18",
+  "lang": "id",
+  "categories": ["education", "games", "productivity"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
