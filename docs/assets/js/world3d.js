@@ -1,18 +1,33 @@
-/* ---------- Perumahan 3D Multiplayer (Keluar Rumah & Bertemu Pemain Lain) ---------- */
+/* ---------- Perumahan 3D Multiplayer (AAA WebGL PBR, Instanced Batching, Caustics Pond & Smooth Locomotion) ---------- */
 const World3D = (() => {
-  let active = false, transitioning = false, renderer, scene, cam, raf, container;
-  let meG, meTorsoM, meHairM, meLegL, meLegR, meArmL, meArmR, myPos = { x: 0, z: 2.4, rot: 0 }, target = null;
-  let worldAmb, worldSun, streetLights = [], rainLines = null, rainData = [];
+  let active = false, transitioning = false, renderer, scene, cam, pipeline, raf, container;
+  let meAv = null, meG = null, meTorsoM = null, meHairM = null;
+  let myPos = { x: 0, z: 2.4, rot: 0 }, target = null;
+  let playerVelX = 0, playerVelZ = 0, playerPrevSpeed = 0;
+
+  let worldHemi = null, worldSun = null, skyDome = null, skyTex = null, lastSkyMood = '';
+  let pondWater = null, particlePool = null;
+  let streetLights = [], windowGlowMats = [], rainLines = null, rainData = [];
   let companionCfg = null, companion = null, compIdx = 0;
-  let curWeather = 'cerah', lastAnim = 0;
+  let curWeather = 'cerah', lastAnim = 0, lastEnvState = '';
   const WEATHERS = ['cerah', 'mendung', 'hujan'];
-  let keys = {}, others = {}, remoteData = {}, worldRef = null, syncT = 0, stepT = 0, myMsg = '', myMsgUntil = 0;
-  let ray, mouse, yaw = 0, pitch = 0.48, dist = 11;
+
+  let keys = {}, others = {}, remoteData = {}, worldRef = null;
+  let syncT = 0, stepSoundCd = 0, leafEmitT = 0, fountainEmitT = 0, rainSplashT = 0;
+  let myMsg = '', myMsgUntil = 0;
+  let ray = null, mouse = null, yaw = 0, pitch = 0.46, dist = 11.2;
+
+  // Pre-allocated scratch vectors for zero-GC animate() loop
+  let camPosCur = null, camPosTgt = null, camLookCur = null, camLookTgt = null;
+  let sunOffX = 12, sunOffY = 20, sunOffZ = 11;
+
+  // Pond bounds (center 0, 12.2; outer rim ~[-2.9, 2.9] x [10.3, 14.1])
+  const POND = { cx: 0, cz: 12.2, halfW: 2.95, halfD: 1.95 };
 
   const NPCS_OUT = [
-    { id: 'npc_sari', npcId: 'sari', name: 'Sari (Tetangga)', color: '#e11d48', x: -5, z: 1.5, msg: 'Pagi! Lagi istirahat ngoding ya?' },
-    { id: 'npc_dimas', npcId: 'dimas', name: 'Pak Dimas (IT Lead)', color: '#059669', x: 5.5, z: -0.2, msg: 'Jangan lupa absen di Kantor & backup DB!' },
-    { id: 'npc_nadia', npcId: 'nadia', name: 'Nadia', color: '#a855f7', x: 7.5, z: 8.5, msg: 'Yuk mampir ngopi bareng di Kafe DBA!' }
+    { id: 'npc_sari', npcId: 'sari', name: 'Sari (Tetangga)', color: '#e11d48', hair: 0x3b2316, gender: 'female', x: -5, z: 1.5, msg: 'Pagi! Lagi istirahat ngoding ya?' },
+    { id: 'npc_dimas', npcId: 'dimas', name: 'Pak Dimas (IT Lead)', color: '#059669', hair: 0x1e1b18, gender: 'male', x: 5.5, z: -0.2, msg: 'Jangan lupa absen di Kantor & backup DB!' },
+    { id: 'npc_nadia', npcId: 'nadia', name: 'Nadia', color: '#a855f7', hair: 0x231712, gender: 'female', x: 7.5, z: 8.5, msg: 'Yuk mampir ngopi bareng di Kafe DBA!' }
   ];
 
   const DEFAULT_FRIENDS = [
@@ -21,6 +36,16 @@ const World3D = (() => {
     { id: 'raka', name: 'Raka', role: 'Sahabat Developer', gender: 'male', color: 0xd97706, hair: 0x1f1916 },
     { id: 'rina', name: 'Bu Rina', role: 'Senior Mentor DBA', gender: 'female', color: 0x0284c7, hair: 0x2b1d16 },
     { id: 'dimas', name: 'Pak Dimas', role: 'IT Lead & Server', gender: 'male', color: 0x334155, hair: 0x1e1b18 }
+  ];
+
+  // Tree coordinates framing the neighborhood and park plaza (clear of buildings, road, spawn & pond)
+  const TREE_SPOTS = [
+    [-14.8, 0.8, 1.05], [-13.2, -5.2, 1.18], [-4.3, -1.2, 0.96], [4.3, -1.2, 1.02],
+    [13.4, -5.0, 1.15], [14.8, 0.8, 1.08], [-15.2, 9.6, 1.12], [-13.4, 14.4, 1.22],
+    [-4.6, 14.6, 1.04], [4.6, 14.6, 1.08], [13.5, 14.2, 1.16], [15.2, 9.6, 1.05],
+    [-19.5, -2.5, 1.24], [-20.5, 9.2, 1.18], [19.8, -2.2, 1.22], [20.4, 9.5, 1.14],
+    [-8.5, -8.8, 1.25], [0.2, -9.2, 1.28], [8.8, -8.6, 1.20], [-11.5, 17.6, 1.3],
+    [0.0, 18.2, 1.26], [11.6, 17.5, 1.24]
   ];
 
   function safeEsc(s) {
@@ -40,14 +65,59 @@ const World3D = (() => {
     const next = normWeather(w);
     curWeather = next;
     if (typeof P !== 'undefined' && P) P.weather = next;
-    if (scene && window.THREE) updateWorldDayNight();
+    if (scene && window.THREE) updateWorldDayNight(true);
     return next;
   }
 
-  function mat(c, r = 0.75) { return new THREE.MeshStandardMaterial({ color: c, roughness: r }); }
-  function box(w, h, d, m, x = 0, y = 0, z = 0) {
+  function syncGfxBtn(mode) {
+    const el = typeof document !== 'undefined' ? document.querySelector('#wGfx span') : null;
+    if (el) el.textContent = mode === 'high' ? 'High' : 'Low';
+  }
+
+  function applyQuality(mode) {
+    const m = (mode === 'high' || mode === 'low') ? mode : (typeof Gfx3D !== 'undefined' ? Gfx3D.quality() : 'low');
+    const high = m === 'high';
+    syncGfxBtn(m);
+    if (!renderer || !scene) return m;
+    if (worldSun && worldSun.shadow) {
+      const sz = high ? 2048 : 1024;
+      if (worldSun.shadow.mapSize.x !== sz || worldSun.shadow.mapSize.y !== sz) {
+        worldSun.shadow.mapSize.set(sz, sz);
+        if (worldSun.shadow.map) {
+          worldSun.shadow.map.dispose();
+          worldSun.shadow.map = null;
+        }
+      }
+      worldSun.shadow.needsUpdate = true;
+    }
+    if (pondWater && pondWater.userData && pondWater.userData.applyQuality) {
+      pondWater.userData.applyQuality(m);
+    }
+    if (pipeline) {
+      pipeline.applyQuality(m);
+    } else {
+      const maxDpr = (typeof Gfx3D !== 'undefined' && Gfx3D.isMobile()) ? 1.5 : (high ? 2 : 1.5);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    }
+    return m;
+  }
+
+  if (typeof addEventListener === 'function') {
+    addEventListener('gfx-quality-change', e => applyQuality(e && e.detail));
+  }
+
+  function mat(c, r = 0.75, m = 0.08) {
+    return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  }
+  function box(w, h, d, m, x = 0, y = 0, z = 0, cast = true, recv = true) {
     const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; return o;
+    o.position.set(x, y, z);
+    o.castShadow = cast;
+    o.receiveShadow = recv;
+    return o;
+  }
+  function hexCss(n) {
+    return '#' + (n >>> 0).toString(16).padStart(6, '0');
   }
   function rrect(g, x, y, w, h, r) {
     g.beginPath();
@@ -57,6 +127,15 @@ const World3D = (() => {
     g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
     g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
     g.closePath();
+  }
+  function clampOutOfPond(pos) {
+    const dx = pos.x - POND.cx, dz = pos.z - POND.cz;
+    if (Math.abs(dx) < POND.halfW && Math.abs(dz) < POND.halfD) {
+      const ox = POND.halfW - Math.abs(dx);
+      const oz = POND.halfD - Math.abs(dz);
+      if (ox < oz) pos.x = POND.cx + (dx >= 0 ? POND.halfW : -POND.halfW);
+      else pos.z = POND.cz + (dz >= 0 ? POND.halfD : -POND.halfD);
+    }
   }
 
   /* ---------- Overlay Transisi Pintu / Fade Halus ---------- */
@@ -93,36 +172,238 @@ const World3D = (() => {
     g.fillText(String(text).slice(0, 18), 128, sub ? 34 : 44);
     if (sub) { g.fillStyle = '#93c5fd'; g.font = '15px system-ui'; g.fillText(String(sub).slice(0, 26), 128, 54); }
     const tex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    sp.scale.set(2.4, 0.68, 1); sp.position.set(0, 2.35, 0);
+    sp.scale.set(2.4, 0.68, 1); sp.position.set(0, 2.42, 0);
     return { sprite: sp, canvas: c, tex };
   }
 
+  function disposeLabel(lb) {
+    if (!lb) return;
+    try { lb.tex?.dispose?.(); } catch {}
+    try { lb.sprite?.material?.dispose?.(); } catch {}
+  }
+
+  /* ---------- Articulated Avatar Builder (Hips / Upper / Head+HairSpring / Limbs + Fresnel Rim + Contact Shadow) ---------- */
   function makeAvatar(color, name, sub = '', hairColor = 0x1e1410, gender = '') {
     const g = new THREE.Group();
-    const tm = mat(resolveCol(color, '#0284c7'), 0.7), sm = mat(0xf2c29b, 0.75), pm = mat(0x1e293b, 0.85);
-    const hm = mat(hairColor != null ? hairColor : 0x1e1410, 0.9);
-    g.add(box(0.52, 0.68, 0.28, tm, 0, 1.05, 0));
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 14), sm); head.position.y = 1.58; g.add(head);
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.245, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hm); hair.position.y = 1.61; g.add(hair);
-    if (gender === 'f' || gender === 'female' || gender === 'perempuan') {
-      g.add(box(0.44, 0.36, 0.14, hm, 0, 1.50, -0.13));
-      g.add(box(0.08, 0.28, 0.12, hm, -0.20, 1.51, -0.02));
-      g.add(box(0.08, 0.28, 0.12, hm, 0.20, 1.51, -0.02));
+
+    // Neutral light procedural textures tinted by material.color so outfit/hair changes stay crisp
+    const rimOpts = { color: 0x93c5fd, power: 3.1, intensity: 0.34 };
+    const tm = Gfx3D.makePBRMaterial('fabric', { color: 0xf4f6f9, tint: resolveCol(color, '#0284c7'), roughness: 0.86, metalness: 0.05, rim: rimOpts });
+    tm.name = 'av_fabric_rim';
+    const sm = Gfx3D.makePBRMaterial('skin', { color: 0xf5c8a2, roughness: 0.78, metalness: 0.02, rim: { color: 0xffe4c4, power: 3.4, intensity: 0.24 } });
+    sm.name = 'av_skin_rim';
+    const pm = Gfx3D.makePBRMaterial('fabric', { color: 0xf4f6f9, tint: 0x1e293b, roughness: 0.9, metalness: 0.05, rim: rimOpts });
+    pm.name = 'av_pants_rim';
+    const hm = Gfx3D.makePBRMaterial('fabric', { color: 0xf0f0f2, tint: hairColor != null ? hairColor : 0x1e1410, roughness: 0.88, metalness: 0.06, rim: { color: 0xcbd5e1, power: 3.6, intensity: 0.26 } });
+    hm.name = 'av_hair_rim';
+    const shoeM = mat(0x0f172a, 0.65, 0.12);
+    const soleM = mat(0xe2e8f0, 0.75, 0.05);
+    const eyeM = mat(0x0f172a, 0.25, 0.1);
+
+    // Grounded contact shadow stays pinned at y = 0.012
+    const cShadow = Gfx3D.contactShadow(0.95, 0.95, 0.54);
+    cShadow.position.y = 0.012;
+    cShadow.raycast = () => {};
+    g.add(cShadow);
+
+    // Hips root (base y = 0.78 -> bottom of shoes lands cleanly at y = 0.00)
+    const hipsG = new THREE.Group();
+    hipsG.position.y = 0.78;
+    g.add(hipsG);
+
+    hipsG.add(box(0.44, 0.16, 0.24, pm, 0, 0.02, 0));
+
+    // Upper body pivot
+    const upperG = new THREE.Group();
+    upperG.position.y = 0.08;
+    hipsG.add(upperG);
+
+    // Torso + subtle jacket/shirt collar
+    upperG.add(box(0.50, 0.58, 0.27, tm, 0, 0.29, 0));
+    upperG.add(box(0.24, 0.08, 0.28, soleM, 0, 0.56, 0.01));
+
+    // Head pivot + eyes + spring-bouncing hair
+    const headG = new THREE.Group();
+    headG.position.y = 0.64;
+    upperG.add(headG);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.12, 8), sm);
+    neck.position.y = 0.02; neck.castShadow = true; headG.add(neck);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.225, 16, 14), sm);
+    head.position.y = 0.21; head.castShadow = true; head.receiveShadow = true; headG.add(head);
+
+    const eyeGeo = new THREE.SphereGeometry(0.024, 8, 8);
+    const eyeL = new THREE.Mesh(eyeGeo, eyeM); eyeL.position.set(-0.075, 0.22, 0.198); headG.add(eyeL);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeM); eyeR.position.set(0.075, 0.22, 0.198); headG.add(eyeR);
+
+    const hairSpringG = new THREE.Group();
+    hairSpringG.position.y = 0.21;
+    headG.add(hairSpringG);
+
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.242, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.57), hm);
+    hairCap.position.y = 0.02; hairCap.castShadow = true; hairSpringG.add(hairCap);
+    const isFemale = gender === 'f' || gender === 'female' || gender === 'perempuan';
+    if (isFemale) {
+      hairSpringG.add(box(0.42, 0.38, 0.15, hm, 0, -0.09, -0.14));
+      hairSpringG.add(box(0.085, 0.28, 0.13, hm, -0.20, -0.07, -0.02));
+      hairSpringG.add(box(0.085, 0.28, 0.13, hm, 0.20, -0.07, -0.02));
+    } else {
+      hairSpringG.add(box(0.32, 0.08, 0.12, hm, 0, 0.14, 0.15));
     }
-    const aL = new THREE.Group(); aL.position.set(-0.34, 1.32, 0); aL.add(box(0.14, 0.5, 0.14, tm, 0, -0.22, 0)); g.add(aL);
-    const aR = new THREE.Group(); aR.position.set(0.34, 1.32, 0); aR.add(box(0.14, 0.5, 0.14, tm, 0, -0.22, 0)); g.add(aR);
-    const lL = new THREE.Group(); lL.position.set(-0.14, 0.72, 0); lL.add(box(0.17, 0.68, 0.17, pm, 0, -0.34, 0)); g.add(lL);
-    const lR = new THREE.Group(); lR.position.set(0.14, 0.72, 0); lR.add(box(0.17, 0.68, 0.17, pm, 0, -0.34, 0)); g.add(lR);
-    const lb = makeLabel(name, sub); g.add(lb.sprite);
-    return { g, tm, hm, aL, aR, lL, lR, lb };
+
+    // Articulated Arms (Shoulder -> Upper Arm -> Elbow -> Forearm + Hand)
+    function makeArm(side) {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.33, 0.54, 0);
+      arm.add(box(0.13, 0.27, 0.13, tm, 0, -0.13, 0));
+      const elb = new THREE.Group();
+      elb.position.set(0, -0.26, 0);
+      elb.add(box(0.115, 0.24, 0.115, sm, 0, -0.11, 0));
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 8), sm);
+      hand.position.y = -0.23; hand.castShadow = true; elb.add(hand);
+      arm.add(elb);
+      upperG.add(arm);
+      return { arm, elb };
+    }
+    const leftArm = makeArm(-1);
+    const rightArm = makeArm(1);
+
+    // Articulated Legs (Hip -> Thigh -> Knee -> Shin + Sneaker)
+    function makeLeg(side) {
+      const leg = new THREE.Group();
+      leg.position.set(side * 0.13, -0.02, 0);
+      leg.add(box(0.165, 0.38, 0.17, pm, 0, -0.19, 0));
+      const knee = new THREE.Group();
+      knee.position.set(0, -0.38, 0);
+      knee.add(box(0.145, 0.33, 0.15, pm, 0, -0.165, 0));
+      knee.add(box(0.155, 0.09, 0.24, shoeM, 0, -0.325, 0.035));
+      knee.add(box(0.16, 0.028, 0.25, soleM, 0, -0.366, 0.035));
+      leg.add(knee);
+      hipsG.add(leg);
+      return { leg, knee };
+    }
+    const leftLeg = makeLeg(-1);
+    const rightLeg = makeLeg(1);
+
+    const lb = makeLabel(name, sub);
+    g.add(lb.sprite);
+
+    return {
+      g, tm, hm, lb,
+      hipsG, upperG, headG, hairSpringG,
+      aL: leftArm.arm, aR: rightArm.arm, elbL: leftArm.elb, elbR: rightArm.elb,
+      lL: leftLeg.leg, lR: rightLeg.leg, kneeL: leftLeg.knee, kneeR: rightLeg.knee,
+      phase: Math.random() * Math.PI * 2,
+      seed: Math.random() * 10,
+      hairSpringY: new Gfx3D.Spring(0),
+      hairSpringTilt: new Gfx3D.Spring(0)
+    };
+  }
+
+  /* ---------- Anti-Sliding Articulated Locomotion Solver ---------- */
+  function updateAvatarLocomotion(av, dt, t, speed, turnVel, accel, isSprinting, onFootstep) {
+    if (!av || !av.hipsG) return;
+    const h = Math.min(0.05, Math.max(0.001, dt));
+    const walkRef = 4.4;
+    const moveRatio = Math.min(1.55, speed / walkRef);
+    const moving = speed > 0.08;
+
+    // Ground height lock on root
+    av.g.position.y = 0;
+
+    if (moving) {
+      const swingAmp = Math.min(0.84, 0.22 + moveRatio * (isSprinting ? 0.44 : 0.36));
+      // Lock angular stride progression to actual horizontal distance so feet never skate
+      const strideLen = Math.max(0.45, 2 * 0.76 * Math.sin(Math.min(1.1, swingAmp)));
+      const prevStep = Math.floor(av.phase / Math.PI);
+      av.phase += (speed * h * Math.PI) / strideLen;
+      const curStep = Math.floor(av.phase / Math.PI);
+      if (curStep !== prevStep && speed > 0.35 && onFootstep) {
+        onFootstep(curStep & 1 ? 1 : -1);
+      }
+
+      const sinL = Math.sin(av.phase);
+      const sinR = -sinL;
+      const cosL = Math.cos(av.phase);
+      const liftL = Math.max(0, cosL);
+      const liftR = Math.max(0, -cosL);
+      const kneeMax = isSprinting ? 1.12 : 0.66;
+
+      // Legs (negative X = forward swing, positive knee X = anatomical rear bend)
+      av.lL.rotation.x = Gfx3D.damp(av.lL.rotation.x, -sinL * swingAmp, 22, h);
+      av.lR.rotation.x = Gfx3D.damp(av.lR.rotation.x, -sinR * swingAmp, 22, h);
+      av.kneeL.rotation.x = Gfx3D.damp(av.kneeL.rotation.x, (liftL * kneeMax + Math.max(0, -sinL) * 0.16) * Math.min(1.15, moveRatio), 22, h);
+      av.kneeR.rotation.x = Gfx3D.damp(av.kneeR.rotation.x, (liftR * kneeMax + Math.max(0, -sinR) * 0.16) * Math.min(1.15, moveRatio), 22, h);
+
+      // Counter-swinging arms & elbow flexion (negative elbow X = anatomical forward bend)
+      const armAmp = swingAmp * (isSprinting ? 0.92 : 0.74);
+      av.aL.rotation.x = Gfx3D.damp(av.aL.rotation.x, sinL * armAmp, 20, h);
+      av.aR.rotation.x = Gfx3D.damp(av.aR.rotation.x, sinR * armAmp, 20, h);
+      av.aL.rotation.z = Gfx3D.damp(av.aL.rotation.z, 0.06 + moveRatio * 0.05, 14, h);
+      av.aR.rotation.z = Gfx3D.damp(av.aR.rotation.z, -(0.06 + moveRatio * 0.05), 14, h);
+      const baseElb = isSprinting ? 0.55 : 0.16;
+      const elbFlex = isSprinting ? 0.68 : 0.36;
+      av.elbL.rotation.x = Gfx3D.damp(av.elbL.rotation.x, -(baseElb + Math.max(0, -sinL) * elbFlex * Math.min(1.2, moveRatio)), 20, h);
+      av.elbR.rotation.x = Gfx3D.damp(av.elbR.rotation.x, -(baseElb + Math.max(0, -sinR) * elbFlex * Math.min(1.2, moveRatio)), 20, h);
+
+      // Hip vertical bounce + counter-rotation + turn banking + forward accel lean
+      const bounce = Math.abs(sinL) * (isSprinting ? 0.072 : 0.042) * Math.min(1.2, moveRatio);
+      const breath = Math.sin(t * 2.5 + av.seed) * 0.007;
+      av.hipsG.position.y = Gfx3D.damp(av.hipsG.position.y, 0.78 + bounce + breath, 20, h);
+      av.hipsG.rotation.y = Gfx3D.damp(av.hipsG.rotation.y, sinL * 0.11 * Math.min(1.2, moveRatio), 15, h);
+      av.upperG.rotation.y = Gfx3D.damp(av.upperG.rotation.y, -sinL * 0.19 * Math.min(1.2, moveRatio), 15, h);
+
+      const bankTgt = Math.max(-0.18, Math.min(0.18, -turnVel * Math.min(1, moveRatio) * 0.055));
+      av.hipsG.rotation.z = Gfx3D.damp(av.hipsG.rotation.z, bankTgt, 10, h);
+
+      const pitchTgt = (isSprinting ? 0.16 : 0.055) * Math.min(1.1, moveRatio) + Math.max(-0.05, Math.min(0.11, accel * 0.022));
+      av.upperG.rotation.x = Gfx3D.damp(av.upperG.rotation.x, pitchTgt, 10, h);
+      av.upperG.scale.y = 1 + Math.sin(t * 2.5 + av.seed) * 0.015;
+
+      av.headG.rotation.y = Gfx3D.damp(av.headG.rotation.y, Math.max(-0.26, Math.min(0.26, turnVel * 0.08)) + sinL * 0.05 * Math.min(1, moveRatio), 10, h);
+      av.headG.rotation.x = Gfx3D.damp(av.headG.rotation.x, -pitchTgt * 0.52, 10, h);
+
+      const hy = av.hairSpringY.step(-bounce * 0.85, h, 165, 11);
+      const ht = av.hairSpringTilt.step(-moveRatio * (isSprinting ? 0.15 : 0.065), h, 125, 10);
+      av.hairSpringG.position.y = 0.21 + Math.max(-0.04, Math.min(0.04, hy));
+      av.hairSpringG.rotation.x = Math.max(-0.22, Math.min(0.14, ht));
+    } else {
+      // Smooth idle settle + gentle breathing
+      const breath = Math.sin(t * 2.2 + av.seed);
+      av.lL.rotation.x = Gfx3D.damp(av.lL.rotation.x, 0, 12, h);
+      av.lR.rotation.x = Gfx3D.damp(av.lR.rotation.x, 0, 12, h);
+      av.kneeL.rotation.x = Gfx3D.damp(av.kneeL.rotation.x, 0, 12, h);
+      av.kneeR.rotation.x = Gfx3D.damp(av.kneeR.rotation.x, 0, 12, h);
+      av.aL.rotation.x = Gfx3D.damp(av.aL.rotation.x, breath * 0.025, 10, h);
+      av.aR.rotation.x = Gfx3D.damp(av.aR.rotation.x, -breath * 0.025, 10, h);
+      av.aL.rotation.z = Gfx3D.damp(av.aL.rotation.z, 0.05 + breath * 0.012, 10, h);
+      av.aR.rotation.z = Gfx3D.damp(av.aR.rotation.z, -(0.05 + breath * 0.012), 10, h);
+      av.elbL.rotation.x = Gfx3D.damp(av.elbL.rotation.x, -0.10, 10, h);
+      av.elbR.rotation.x = Gfx3D.damp(av.elbR.rotation.x, -0.10, 10, h);
+
+      av.hipsG.position.y = Gfx3D.damp(av.hipsG.position.y, 0.78 + breath * 0.009, 10, h);
+      av.hipsG.rotation.y = Gfx3D.damp(av.hipsG.rotation.y, 0, 10, h);
+      av.hipsG.rotation.z = Gfx3D.damp(av.hipsG.rotation.z, 0, 10, h);
+      av.upperG.rotation.x = Gfx3D.damp(av.upperG.rotation.x, 0, 10, h);
+      av.upperG.rotation.y = Gfx3D.damp(av.upperG.rotation.y, 0, 10, h);
+      av.upperG.scale.y = 1 + breath * 0.016;
+      av.headG.rotation.y = Gfx3D.damp(av.headG.rotation.y, Math.sin(t * 0.7 + av.seed) * 0.05, 6, h);
+      av.headG.rotation.x = Gfx3D.damp(av.headG.rotation.x, breath * 0.018, 8, h);
+
+      const hy = av.hairSpringY.step(0, h, 140, 12);
+      const ht = av.hairSpringTilt.step(0, h, 120, 12);
+      av.hairSpringG.position.y = 0.21 + Math.max(-0.03, Math.min(0.03, hy));
+      av.hairSpringG.rotation.x = Math.max(-0.14, Math.min(0.14, ht));
+    }
   }
 
   function removeCompanionMesh() {
     if (!companion) return;
     if (scene && companion.g) scene.remove(companion.g);
-    if (companion.lb?.tex) companion.lb.tex.dispose();
-    if (companion.lb?.sprite?.material) companion.lb.sprite.material.dispose();
+    disposeLabel(companion.lb);
     companion = null;
   }
 
@@ -130,13 +411,16 @@ const World3D = (() => {
     removeCompanionMesh();
     if (!companionCfg || !scene || !window.THREE) return;
     const av = makeAvatar(companionCfg.color, companionCfg.name, 'Menemani', companionCfg.hair, companionCfg.gender);
-    const sx = Math.max(-18, Math.min(18, myPos.x - Math.sin(myPos.rot || 0) * 1.4));
-    const sz = Math.max(-0.2, Math.min(14, myPos.z - Math.cos(myPos.rot || 0) * 1.4));
-    av.g.position.set(sx, 0, sz);
+    const pos = {
+      x: Math.max(-18, Math.min(18, myPos.x - Math.sin(myPos.rot || 0) * 1.45)),
+      z: Math.max(-0.2, Math.min(14, myPos.z - Math.cos(myPos.rot || 0) * 1.45))
+    };
+    clampOutOfPond(pos);
+    av.g.position.set(pos.x, 0, pos.z);
     av.g.rotation.y = myPos.rot || 0;
     av.g.traverse(o => { o.userData.companionName = companionCfg.name; });
     scene.add(av.g);
-    companion = { ...av, x: sx, z: sz, rot: myPos.rot || 0, name: companionCfg.name };
+    companion = { ...av, x: pos.x, z: pos.z, rot: myPos.rot || 0, prevSpeed: 0, name: companionCfg.name };
   }
 
   function setCompanion(opts) {
@@ -157,136 +441,678 @@ const World3D = (() => {
     return companionCfg;
   }
 
-  function makeHouse(x, z, wallColor, roofColor, title, tag) {
+  /* ---------- Bangunan PBR + Contact Shadow + Jendela Emissive HDR ---------- */
+  function makeHouse(x, z, opts) {
+    const {
+      wallPreset = 'plaster', wallColor = 0xe2e8f0, roofColor = 0x0284c7,
+      title = '', tag = '', rotY = 0, style = 'house'
+    } = opts;
     const h = new THREE.Group();
-    h.add(box(4.8, 3.0, 4.2, mat(wallColor, 0.85), 0, 1.5, 0));
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.7, 1.8, 4), mat(roofColor, 0.8));
-    roof.position.y = 3.9; roof.rotation.y = Math.PI / 4; roof.castShadow = true; h.add(roof);
-    // Pintu depan + gagang + teras kecil
-    h.add(box(1.12, 2.02, 0.10, mat(0x4a2c16), 0, 1.01, 2.11));
-    h.add(box(0.95, 1.9, 0.14, mat(0x7c4a26), 0, 0.95, 2.14));
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), mat(0xfbbf24, 0.3));
-    knob.position.set(0.32, 0.96, 2.23); h.add(knob);
-    h.add(box(1.5, 0.12, 0.65, mat(0x64748b, 0.85), 0, 0.06, 2.42));
-    h.add(box(1.1, 0.9, 0.12, new THREE.MeshBasicMaterial({ color: 0xbae6fd }), -1.4, 1.65, 2.12));
-    h.add(box(1.1, 0.9, 0.12, new THREE.MeshBasicMaterial({ color: 0xbae6fd }), 1.4, 1.65, 2.12));
+
+    const wallMat = Gfx3D.makePBRMaterial(wallPreset, { color: wallColor, repeatX: 2, repeatY: 2, roughness: wallPreset === 'metal' ? 0.45 : 0.88 });
+    const roofMat = Gfx3D.makePBRMaterial('metal', { color: roofColor, repeatX: 3, repeatY: 2, roughness: 0.42, metalness: 0.78 });
+    const brickPlinth = Gfx3D.makePBRMaterial('brick', { color: style === 'cafe' ? 0x7a3a26 : 0x64748b, repeatX: 3, repeatY: 1, roughness: 0.9 });
+    const woodMat = Gfx3D.makePBRMaterial('wood', { color: 0x7c4a26, repeatX: 1, repeatY: 1, roughness: 0.78 });
+    const darkWood = Gfx3D.makePBRMaterial('wood', { color: 0x452814, repeatX: 1, repeatY: 1, roughness: 0.84 });
+    const porchConcrete = Gfx3D.makePBRMaterial('concrete', { color: 0x94a3b8, repeatX: 2, repeatY: 1, roughness: 0.88 });
+    const brassMat = Gfx3D.makePBRMaterial('metal', { color: 0xfbbf24, roughness: 0.28, metalness: 0.9 });
+
+    // Grounded ambient occlusion shadow under building
+    const bShadow = Gfx3D.contactShadow(6.5, 5.8, 0.56);
+    bShadow.position.y = 0.013;
+    bShadow.raycast = () => {};
+    h.add(bShadow);
+
+    // Base plinth + main volume
+    h.add(box(5.0, 0.42, 4.4, brickPlinth, 0, 0.21, 0));
+    h.add(box(4.8, 2.75, 4.2, wallMat, 0, 1.79, 0));
+
+    if (style === 'office') {
+      // Modern tech & server headquarters roof + rooftop HVAC & dish
+      h.add(box(5.15, 0.32, 4.55, roofMat, 0, 3.30, 0));
+      h.add(box(4.9, 0.22, 4.3, Gfx3D.makePBRMaterial('concrete', { color: 0x334155 }), 0, 3.52, 0));
+      h.add(box(1.2, 0.55, 0.9, Gfx3D.makePBRMaterial('metal', { color: 0x64748b }), -1.3, 3.9, -0.6));
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.1, 8), roofMat);
+      mast.position.set(1.4, 4.15, -0.5); mast.castShadow = true; h.add(mast);
+      const dish = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), porchConcrete);
+      dish.position.set(1.4, 4.55, -0.35); dish.rotation.x = Math.PI * 0.65; h.add(dish);
+      // Canopy over office entrance
+      h.add(box(2.1, 0.12, 0.95, roofMat, 0, 2.38, 2.48));
+    } else {
+      // Standing-seam pitched roof + chimney
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.82, 1.85, 4), roofMat);
+      roof.position.y = 4.06; roof.rotation.y = Math.PI / 4; roof.castShadow = true; roof.receiveShadow = true; h.add(roof);
+      h.add(box(0.55, 1.05, 0.55, brickPlinth, 1.35, 3.85, -0.85));
+      if (style === 'cafe') {
+        // Cafe DBA front awning & timber beams
+        const awningMat = Gfx3D.makePBRMaterial('fabric', { color: 0xd97706, repeatX: 2, repeatY: 1, roughness: 0.85 });
+        const awn = box(4.4, 0.12, 1.15, awningMat, 0, 2.42, 2.58);
+        awn.rotation.x = 0.22;
+        h.add(awn);
+        h.add(box(0.11, 2.32, 0.11, darkWood, -2.05, 1.16, 3.05));
+        h.add(box(0.11, 2.32, 0.11, darkWood, 2.05, 1.16, 3.05));
+      }
+    }
+
+    // Front door, frame, handle & concrete porch step
+    h.add(box(1.16, 2.06, 0.12, darkWood, 0, 1.05, 2.11));
+    h.add(box(0.96, 1.92, 0.15, style === 'office' ? roofMat : woodMat, 0, 0.98, 2.14));
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), brassMat);
+    knob.position.set(0.32, 0.98, 2.24); h.add(knob);
+    h.add(box(1.75, 0.14, 0.78, porchConcrete, 0, 0.07, 2.46));
+
+    // HDR emissive glowing windows (warm amber for homes/cafe, cool tech cyan for Server Office)
+    const isOffice = style === 'office';
+    const isCafe = style === 'cafe';
+    const glowColor = isOffice ? 0x38bdf8 : (isCafe ? 0xffb84d : 0xffd27d);
+    const winMat = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      roughness: 0.14,
+      metalness: 0.45,
+      emissive: glowColor,
+      emissiveIntensity: 0.12,
+      envMapIntensity: 1.35
+    });
+    windowGlowMats.push({ mat: winMat, glowColor, isOffice, isCafe });
+
+    // Left & right front windows with frames + mullions
+    [-1.42, 1.42].forEach(wx => {
+      h.add(box(1.26, 1.04, 0.10, darkWood, wx, 1.78, 2.10, false, true));
+      h.add(box(1.10, 0.88, 0.12, winMat, wx, 1.78, 2.13, false, false));
+      h.add(box(0.05, 0.90, 0.14, darkWood, wx, 1.78, 2.14, false, false));
+      h.add(box(1.12, 0.05, 0.14, darkWood, wx, 1.78, 2.14, false, false));
+      h.add(box(1.32, 0.08, 0.22, porchConcrete, wx, 1.25, 2.18, true, true));
+    });
+    // Side accent windows for richer 3D silhouette
+    [-2.42, 2.42].forEach(sx => {
+      h.add(box(0.10, 0.92, 1.12, darkWood, sx, 1.82, 0, false, true));
+      h.add(box(0.13, 0.76, 0.96, winMat, sx, 1.82, 0, false, false));
+    });
+    // Warm porch sconce globe above front door
+    const porchGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), winMat);
+    porchGlobe.position.set(0, 2.24, 2.22);
+    h.add(porchGlobe);
+
     if (title) {
       const lb = makeLabel(title);
-      lb.sprite.position.set(0, 5.2, 0);
+      lb.sprite.position.set(0, style === 'office' ? 5.15 : 5.35, 0);
       if (tag) lb.sprite.userData.place = tag;
       h.add(lb.sprite);
     }
-    if (tag) h.traverse(o => { if (o.isMesh || o.isSprite) o.userData.place = tag; });
+    if (tag) {
+      h.traverse(o => {
+        if ((o.isMesh || o.isSprite) && o !== bShadow) o.userData.place = tag;
+      });
+    }
     h.position.set(x, 0, z);
+    h.rotation.y = rotY;
     return h;
   }
 
-  function makeTree(x, z) {
-    const t = new THREE.Group();
-    t.add(box(0.32, 1.4, 0.32, mat(0x78350f), 0, 0.7, 0));
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.2, 7), mat(0x16a34a, 0.85));
-    crown.position.y = 2.3; crown.castShadow = true; t.add(crown);
-    t.position.set(x, 0, z);
-    return t;
+  /* ---------- Instanced Outdoor Props (Trees, Grass Tufts, Boulders, Hedges, Streetlamps, Road Markings) ---------- */
+  function buildInstancedProps() {
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+
+    // 1. Instanced Trees: Trunks + Dual-Tier Swaying Crowns (SSS + WindSway) + Batched Contact Shadows
+    const tCount = TREE_SPOTS.length;
+    const barkMat = Gfx3D.makePBRMaterial('bark', { color: 0x5c3d28, repeatX: 1, repeatY: 2, roughness: 0.94 });
+    const foliageMat = Gfx3D.makePBRMaterial('foliage', {
+      color: 0x2f8145, repeatX: 2, repeatY: 2, roughness: 0.84,
+      sss: { color: 0x86efac, scale: 0.34 },
+      wind: { amp: 0.055, speed: 1.85 }
+    });
+    foliageMat.name = 'world_tree_foliage_sss_wind';
+
+    const trunkMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.24, 1.55, 7), barkMat, tCount);
+    const crownLow = new THREE.InstancedMesh(new THREE.ConeGeometry(1.22, 1.85, 8), foliageMat, tCount);
+    const crownTop = new THREE.InstancedMesh(new THREE.ConeGeometry(0.86, 1.55, 8), foliageMat, tCount);
+    const shadowRef = Gfx3D.contactShadow(1, 1, 0.44);
+    const treeShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.8, 2.8), shadowRef.material, tCount);
+
+    trunkMesh.castShadow = trunkMesh.receiveShadow = true;
+    crownLow.castShadow = crownLow.receiveShadow = true;
+    crownTop.castShadow = crownTop.receiveShadow = true;
+    treeShadows.renderOrder = 1;
+    treeShadows.raycast = () => {};
+
+    const leafPalette = [0xffffff, 0xe8f9e4, 0xd8f3dc, 0xf2fce8, 0xcbecc8];
+    for (let i = 0; i < tCount; i++) {
+      const [tx, tz, sc] = TREE_SPOTS[i];
+      const ry = (i * 1.618) % (Math.PI * 2);
+
+      dummy.position.set(tx, 0.76 * sc, tz);
+      dummy.rotation.set(0, ry, 0);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      trunkMesh.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(tx, 2.08 * sc, tz);
+      dummy.rotation.set(0, ry, 0);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      crownLow.setMatrixAt(i, dummy.matrix);
+      crownLow.setColorAt(i, col.setHex(leafPalette[i % leafPalette.length]));
+
+      dummy.position.set(tx, 3.08 * sc, tz);
+      dummy.rotation.set(0, ry + 0.4, 0);
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      crownTop.setMatrixAt(i, dummy.matrix);
+      crownTop.setColorAt(i, col.setHex(leafPalette[(i + 2) % leafPalette.length]));
+
+      dummy.position.set(tx, 0.011, tz);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.set(sc, sc, 1);
+      dummy.updateMatrix();
+      treeShadows.setMatrixAt(i, dummy.matrix);
+    }
+    [trunkMesh, crownLow, crownTop, treeShadows].forEach(im => {
+      im.instanceMatrix.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.frustumCulled = false;
+      scene.add(im);
+    });
+
+    // 2. Instanced Swaying Grass Tufts along park, road verges & yards
+    const tuftSpots = [];
+    for (let i = 0; i < 128; i++) {
+      // Deterministic scatter around lawns & park borders (avoiding road, sidewalks, houses & pond)
+      const s1 = Math.sin(i * 12.9898) * 43758.5453;
+      const s2 = Math.sin(i * 78.233 + 1.7) * 43758.5453;
+      const u = s1 - Math.floor(s1);
+      const v = s2 - Math.floor(s2);
+      const gx = -22 + u * 44;
+      const gz = -7 + v * 25;
+      // Exclude road + sidewalks (z 1.1..9.9)
+      if (gz > 1.0 && gz < 9.95) continue;
+      // Exclude pond terrace (-3.9..3.9, 9.6..14.8)
+      if (Math.abs(gx) < 3.9 && gz > 9.5 && gz < 14.9) continue;
+      // Exclude house footprints
+      if (gz > -5.8 && gz < -0.5 && (Math.abs(gx) < 3.0 || Math.abs(gx + 8.5) < 3.0 || Math.abs(gx - 8.5) < 3.0)) continue;
+      if (gz > 9.0 && gz < 14.2 && (Math.abs(gx + 8.5) < 3.0 || Math.abs(gx - 8.5) < 3.0)) continue;
+      tuftSpots.push([gx, gz, 0.75 + (i % 5) * 0.14, u * Math.PI * 2]);
+    }
+    // Add neat tufts bordering the park pond terrace & road shoulders
+    [-4.3, -4.1, 4.1, 4.3, -5.2, 5.2, -12.2, 12.2].forEach((gx, idx) => {
+      tuftSpots.push([gx, 10.6 + (idx % 3) * 1.3, 1.05, idx * 0.9]);
+      tuftSpots.push([gx, 1.02, 0.88, idx * 1.1]);
+    });
+
+    const tuftMat = Gfx3D.makePBRMaterial('grass', {
+      color: 0x3e8e44, roughness: 0.88,
+      sss: { color: 0xa3e635, scale: 0.25 },
+      wind: { amp: 0.085, speed: 2.35 }
+    });
+    tuftMat.name = 'world_grass_tuft_wind';
+    const tuftMesh = new THREE.InstancedMesh(new THREE.ConeGeometry(0.14, 0.38, 4), tuftMat, tuftSpots.length);
+    tuftMesh.receiveShadow = true;
+    tuftMesh.raycast = () => {};
+    for (let i = 0; i < tuftSpots.length; i++) {
+      const [gx, gz, sc, ry] = tuftSpots[i];
+      dummy.position.set(gx, 0.17 * sc, gz);
+      dummy.rotation.set(0.08 * Math.sin(i), ry, 0.08 * Math.cos(i));
+      dummy.scale.set(sc, sc, sc);
+      dummy.updateMatrix();
+      tuftMesh.setMatrixAt(i, dummy.matrix);
+      tuftMesh.setColorAt(i, col.setHex(leafPalette[i % leafPalette.length]));
+    }
+    tuftMesh.instanceMatrix.needsUpdate = true;
+    if (tuftMesh.instanceColor) tuftMesh.instanceColor.needsUpdate = true;
+    tuftMesh.frustumCulled = false;
+    scene.add(tuftMesh);
+
+    // 3. Instanced Park Boulders (around pond rim, garden edges & trees)
+    const boulderSpots = [
+      [-3.25, 10.45, 0.72, 0.45, 0.62], [3.25, 10.45, 0.68, 0.44, 0.6],
+      [-3.3, 13.95, 0.78, 0.52, 0.65], [3.3, 13.95, 0.75, 0.48, 0.64],
+      [-3.55, 12.1, 0.52, 0.36, 0.48], [3.55, 12.2, 0.55, 0.38, 0.5],
+      [-4.9, 14.3, 0.65, 0.42, 0.58], [4.9, 14.2, 0.6, 0.4, 0.55],
+      [-13.8, 1.3, 0.66, 0.44, 0.62], [13.9, 1.2, 0.64, 0.4, 0.58],
+      [-4.8, -1.6, 0.48, 0.32, 0.44], [4.8, -1.6, 0.5, 0.34, 0.46],
+      [-12.2, 9.6, 0.55, 0.38, 0.5], [12.3, 9.7, 0.58, 0.36, 0.52],
+      [-2.8, 14.55, 0.44, 0.28, 0.4], [2.75, 14.55, 0.46, 0.3, 0.42]
+    ];
+    const boulderMat = Gfx3D.makePBRMaterial('slate', { color: 0x6f7c8e, roughness: 0.9, metalness: 0.06 });
+    const boulderMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.55, 1), boulderMat, boulderSpots.length);
+    boulderMesh.castShadow = boulderMesh.receiveShadow = true;
+    const stonePalette = [0xffffff, 0xe2e8f0, 0xd4dde8, 0xf1f5f9];
+    for (let i = 0; i < boulderSpots.length; i++) {
+      const [bx, bz, sx, sy, sz] = boulderSpots[i];
+      dummy.position.set(bx, sy * 0.36, bz);
+      dummy.rotation.set(i * 0.4, i * 1.1, i * 0.25);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      boulderMesh.setMatrixAt(i, dummy.matrix);
+      boulderMesh.setColorAt(i, col.setHex(stonePalette[i % stonePalette.length]));
+    }
+    boulderMesh.instanceMatrix.needsUpdate = true;
+    if (boulderMesh.instanceColor) boulderMesh.instanceColor.needsUpdate = true;
+    boulderMesh.frustumCulled = false;
+    scene.add(boulderMesh);
+
+    // 4. Instanced Trimmed Garden Hedges framing yards and park plaza
+    const hedgeSpots = [
+      // Yard dividers north row
+      [-5.6, -2.5, 0, 1.3], [-5.6, -4.1, 0, 1.3], [-2.9, -2.5, 0, 1.3], [-2.9, -4.1, 0, 1.3],
+      [2.9, -2.5, 0, 1.3], [2.9, -4.1, 0, 1.3], [5.6, -2.5, 0, 1.3], [5.6, -4.1, 0, 1.3],
+      // Front yard hedges
+      [-11.8, -0.8, Math.PI / 2, 1.2], [11.8, -0.8, Math.PI / 2, 1.2],
+      [-10.4, 0.6, Math.PI / 2, 1.35], [-6.6, 0.6, Math.PI / 2, 1.35],
+      [-1.9, 0.6, Math.PI / 2, 1.15], [1.9, 0.6, Math.PI / 2, 1.15],
+      // South park framing hedges
+      [-5.2, 10.1, Math.PI / 2, 1.4], [5.2, 10.1, Math.PI / 2, 1.4],
+      [-5.2, 13.6, 0, 1.4], [5.2, 13.6, 0, 1.4],
+      [-1.8, 15.2, Math.PI / 2, 1.5], [0, 15.2, Math.PI / 2, 1.5], [1.8, 15.2, Math.PI / 2, 1.5]
+    ];
+    const hedgeMat = Gfx3D.makePBRMaterial('foliage', {
+      color: 0x246b36, repeatX: 2, repeatY: 1, roughness: 0.9,
+      sss: { color: 0x86efac, scale: 0.22 }
+    });
+    hedgeMat.name = 'world_hedge_sss';
+    const hedgeMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.54, 0.68, 1.25), hedgeMat, hedgeSpots.length);
+    hedgeMesh.castShadow = hedgeMesh.receiveShadow = true;
+    for (let i = 0; i < hedgeSpots.length; i++) {
+      const [hx, hz, ry, len] = hedgeSpots[i];
+      dummy.position.set(hx, 0.34, hz);
+      dummy.rotation.set(0, ry, 0);
+      dummy.scale.set(1, 1, len);
+      dummy.updateMatrix();
+      hedgeMesh.setMatrixAt(i, dummy.matrix);
+      hedgeMesh.setColorAt(i, col.setHex(leafPalette[i % leafPalette.length]));
+    }
+    hedgeMesh.instanceMatrix.needsUpdate = true;
+    if (hedgeMesh.instanceColor) hedgeMesh.instanceColor.needsUpdate = true;
+    hedgeMesh.frustumCulled = false;
+    scene.add(hedgeMesh);
+
+    // 5. Instanced Crisp Road Lane Dashes & Crosswalk Stripes
+    const dashXs = [];
+    for (let x = -28; x <= 28; x += 3.5) {
+      if (Math.abs(x) < 2.2) continue; // Keep center crosswalk clean
+      dashXs.push(x);
+    }
+    const dashMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1.85, 0.02, 0.17),
+      mat(0xfacc15, 0.62, 0.04),
+      dashXs.length
+    );
+    dashMesh.receiveShadow = true;
+    dashMesh.raycast = () => {};
+    dashXs.forEach((x, i) => {
+      dummy.position.set(x, 0.042, 5.5);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      dashMesh.setMatrixAt(i, dummy.matrix);
+    });
+    dashMesh.instanceMatrix.needsUpdate = true;
+    dashMesh.frustumCulled = false;
+    scene.add(dashMesh);
+
+    // Pedestrian crosswalk connecting Rumahmu sidewalk to Park Pond
+    const cwCount = 7;
+    const cwMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(2.4, 0.02, 0.38),
+      mat(0xf1f5f9, 0.72, 0.03),
+      cwCount
+    );
+    cwMesh.receiveShadow = true;
+    cwMesh.raycast = () => {};
+    for (let i = 0; i < cwCount; i++) {
+      dummy.position.set(0, 0.042, 3.4 + i * 0.7);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      cwMesh.setMatrixAt(i, dummy.matrix);
+    }
+    cwMesh.instanceMatrix.needsUpdate = true;
+    cwMesh.frustumCulled = false;
+    scene.add(cwMesh);
+
+    // 6. Instanced Streetlamp Poles, Bases, Arms & Caps + Individual HDR Globes & Tuned r160 PointLights
+    streetLights = [];
+    const lampDefs = [
+      [-11.5, 2.75, 1], [-3.5, 2.75, 1], [4.5, 2.75, 1], [12.5, 2.75, 1],
+      [-6.0, 8.35, -1], [6.0, 8.35, -1]
+    ];
+    const poleMat = Gfx3D.makePBRMaterial('metal', { color: 0x334155, roughness: 0.42, metalness: 0.85 });
+    const baseMat = Gfx3D.makePBRMaterial('metal', { color: 0x1e293b, roughness: 0.55, metalness: 0.78 });
+
+    const lampBases = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.26, 0.32), baseMat, lampDefs.length);
+    const lampPoles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.055, 0.075, 3.75, 8), poleMat, lampDefs.length);
+    const lampArms = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.09, 0.72), poleMat, lampDefs.length);
+    const lampCaps = new THREE.InstancedMesh(new THREE.ConeGeometry(0.28, 0.16, 8), baseMat, lampDefs.length);
+    [lampBases, lampPoles, lampArms, lampCaps].forEach(im => {
+      im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
+    });
+
+    const globeGeo = new THREE.SphereGeometry(0.21, 12, 10);
+    lampDefs.forEach(([x, z, dir], i) => {
+      dummy.position.set(x, 0.13, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+      lampBases.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, 1.98, z); dummy.updateMatrix();
+      lampPoles.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, 3.78, z + dir * 0.33); dummy.updateMatrix();
+      lampArms.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(x, 3.86, z + dir * 0.64); dummy.updateMatrix();
+      lampCaps.setMatrixAt(i, dummy.matrix);
+
+      const globeMat = new THREE.MeshStandardMaterial({
+        color: 0xcbd5e1,
+        emissive: 0xffe082,
+        emissiveIntensity: 0,
+        roughness: 0.2
+      });
+      const bulb = new THREE.Mesh(globeGeo, globeMat);
+      bulb.position.set(x, 3.65, z + dir * 0.64);
+      scene.add(bulb);
+
+      // Tuned for Three.js r160 physical decay
+      const pl = new THREE.PointLight(0xfde68a, 0, 14, 1.5);
+      pl.decay = 1.5;
+      pl.position.set(x, 3.35, z + dir * 0.64);
+      scene.add(pl);
+
+      streetLights.push({ pl, globeMat });
+    });
+    [lampBases, lampPoles, lampArms, lampCaps].forEach(im => {
+      im.instanceMatrix.needsUpdate = true;
+      scene.add(im);
+    });
   }
 
-  function updateWorldDayNight() {
-    if (!scene) return;
+  /* ---------- Kolam Taman Dangkal dengan Water Caustics & Planar Reflection ---------- */
+  function buildParkPond() {
+    const cx = POND.cx, cz = POND.cz;
+    const w = 5.1, d = 3.1;
+
+    // Stone plaza terrace surrounding the pond (walkable)
+    const plazaMat = Gfx3D.makePBRMaterial('concrete', { color: 0x9aa6b5, repeatX: 4, repeatY: 3, roughness: 0.86 });
+    const plaza = box(7.8, 0.05, 5.2, plazaMat, cx, 0.025, cz, false, true);
+    plaza.userData.ground = true;
+    scene.add(plaza);
+
+    // Dark recessed basin interior liner
+    const linerMat = mat(0x0d2b3b, 0.9, 0.05);
+    scene.add(box(w + 0.16, 0.22, 0.12, linerMat, cx, 0.11, cz - d / 2 - 0.04, false, true));
+    scene.add(box(w + 0.16, 0.22, 0.12, linerMat, cx, 0.11, cz + d / 2 + 0.04, false, true));
+    scene.add(box(0.12, 0.22, d + 0.16, linerMat, cx - w / 2 - 0.04, 0.11, cz, false, true));
+    scene.add(box(0.12, 0.22, d + 0.16, linerMat, cx + w / 2 + 0.04, 0.11, cz, false, true));
+
+    // Animated shallow-water caustics pond bed
+    const pondBed = new THREE.Mesh(new THREE.PlaneGeometry(w, d), Gfx3D.createCausticsMat());
+    pondBed.rotation.x = -Math.PI / 2;
+    pondBed.position.set(cx, 0.06, cz);
+    pondBed.receiveShadow = true;
+    pondBed.raycast = () => {};
+    scene.add(pondBed);
+
+    // Reflective water surface (High = live planar Reflector over caustics; Low = glossy envMap IBL)
+    pondWater = Gfx3D.createReflectiveSurface(w, d, {
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.62,
+      reflectOpacity: 0.56,
+      reflectColor: 0x7fb4d8
+    });
+    pondWater.rotation.x = -Math.PI / 2;
+    pondWater.position.set(cx, 0.21, cz);
+    pondWater.traverse(o => { o.raycast = () => {}; });
+    scene.add(pondWater);
+
+    // Instanced stone rim curbing around the pond perimeter
+    const rimStones = [];
+    const stepX = 0.72, stepZ = 0.70;
+    for (let rx = -w / 2 - 0.15; rx <= w / 2 + 0.16; rx += stepX) {
+      rimStones.push([cx + rx, cz - d / 2 - 0.18, 0.68, 0.29, 0.36]);
+      rimStones.push([cx + rx, cz + d / 2 + 0.18, 0.68, 0.29, 0.36]);
+    }
+    for (let rz = -d / 2 + 0.25; rz <= d / 2 - 0.24; rz += stepZ) {
+      rimStones.push([cx - w / 2 - 0.18, cz + rz, 0.36, 0.29, 0.66]);
+      rimStones.push([cx + w / 2 + 0.18, cz + rz, 0.36, 0.29, 0.66]);
+    }
+    const rimMat = Gfx3D.makePBRMaterial('concrete', { color: 0x7c8899, roughness: 0.84, metalness: 0.05 });
+    const rimMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), rimMat, rimStones.length);
+    rimMesh.castShadow = rimMesh.receiveShadow = true;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < rimStones.length; i++) {
+      const [rx, rz, sx, sy, sz] = rimStones[i];
+      dummy.position.set(rx, sy * 0.5, rz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      rimMesh.setMatrixAt(i, dummy.matrix);
+    }
+    rimMesh.instanceMatrix.needsUpdate = true;
+    rimMesh.frustumCulled = false;
+    scene.add(rimMesh);
+
+    // Center decorative stone fountain pedestal inside the pond
+    const stonePedMat = Gfx3D.makePBRMaterial('marble', { color: 0x94a3b8, roughness: 0.42, metalness: 0.1 });
+    const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.32, 12), stonePedMat);
+    pedBase.position.set(cx, 0.20, cz); pedBase.castShadow = true; pedBase.receiveShadow = true; scene.add(pedBase);
+    const pedCol = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.46, 10), stonePedMat);
+    pedCol.position.set(cx, 0.52, cz); pedCol.castShadow = true; scene.add(pedCol);
+    const pedBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.18, 0.14, 12), stonePedMat);
+    pedBowl.position.set(cx, 0.74, cz); pedBowl.castShadow = true; scene.add(pedBowl);
+
+    // Two cozy park benches flanking the pond
+    const benchWood = Gfx3D.makePBRMaterial('wood', { color: 0x8a5a36, roughness: 0.8 });
+    const benchIron = Gfx3D.makePBRMaterial('metal', { color: 0x1e293b, roughness: 0.48, metalness: 0.85 });
+    [[-4.25, cz, Math.PI / 2], [4.25, cz, -Math.PI / 2]].forEach(([bx, bz, ry]) => {
+      const b = new THREE.Group();
+      b.add(box(1.45, 0.08, 0.46, benchWood, 0, 0.44, 0));
+      const back = box(1.45, 0.38, 0.07, benchWood, 0, 0.72, -0.22);
+      back.rotation.x = -0.18; b.add(back);
+      b.add(box(0.08, 0.44, 0.42, benchIron, -0.58, 0.22, 0));
+      b.add(box(0.08, 0.44, 0.42, benchIron, 0.58, 0.22, 0));
+      b.position.set(bx, 0, bz);
+      b.rotation.y = ry;
+      scene.add(b);
+    });
+  }
+
+  /* ---------- Sky Dome Horizon Blend & Day/Night/Weather IBL ---------- */
+  function syncSkyDome(env, mood) {
+    if (!skyDome || lastSkyMood === mood) return;
+    lastSkyMood = mood;
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 256;
+    const g = c.getContext('2d');
+    const fogCss = hexCss(env.fog);
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0.0, env.top);
+    gr.addColorStop(0.32, env.mid);
+    gr.addColorStop(0.47, fogCss);
+    gr.addColorStop(0.56, fogCss);
+    gr.addColorStop(1.0, env.gnd);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 256);
+
+    const nextTex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) nextTex.colorSpace = THREE.SRGBColorSpace;
+    skyDome.material.map = nextTex;
+    skyDome.material.needsUpdate = true;
+    if (skyTex) skyTex.dispose();
+    skyTex = nextTex;
+  }
+
+  function updateWorldDayNight(force = false) {
+    if (!scene || !renderer) return;
     const m = ((typeof P !== 'undefined' && P && typeof P.minutes === 'number') ? P.minutes : 480) % 1440;
     const w = getWeather();
-    const night = m >= 1140 || m < 360, dusk = (m >= 1020 && m < 1140) || (m >= 360 && m < 450);
-    const skyHex = w === 'hujan'
-      ? (night ? 0x040711 : dusk ? 0x333c4d : 0x475569)
-      : w === 'mendung'
-        ? (night ? 0x050914 : dusk ? 0x525266 : 0x64748b)
-        : (night ? 0x070d1e : dusk ? 0xfb923c : 0x38bdf8);
-    const fogHex = w === 'hujan'
-      ? (night ? 0x050814 : dusk ? 0x3f4a5e : 0x64748b)
-      : w === 'mendung'
-        ? (night ? 0x060a16 : dusk ? 0x646478 : 0x94a3b8)
-        : (night ? 0x070d1e : dusk ? 0xfdba74 : 0x7dd3fc);
-    scene.background.setHex(skyHex);
-    scene.fog.color.setHex(fogHex);
-    scene.fog.near = w === 'hujan' ? 10 : w === 'mendung' ? 14 : 18;
-    scene.fog.far = w === 'hujan' ? 32 : w === 'mendung' ? 38 : 46;
-    if (worldAmb) {
-      worldAmb.intensity = w === 'hujan'
-        ? (night ? 0.34 : dusk ? 0.42 : 0.48)
-        : w === 'mendung'
-          ? (night ? 0.38 : dusk ? 0.48 : 0.58)
-          : (night ? 0.45 : dusk ? 0.58 : 0.72);
+    const night = m >= 1140 || m < 360;
+    const dusk = (m >= 1020 && m < 1140) || (m >= 360 && m < 450);
+    const mood = w === 'hujan'
+      ? 'rain'
+      : (w === 'mendung'
+        ? (night ? 'night' : 'overcast')
+        : (night ? 'night' : (dusk ? 'dusk' : 'day')));
+    const stateKey = `${mood}|${w}|${night ? 1 : 0}|${dusk ? 1 : 0}`;
+    if (!force && stateKey === lastEnvState) return;
+    lastEnvState = stateKey;
+
+    const env = Gfx3D.buildEnv(renderer, mood, 'world');
+    if (env.envMap) scene.environment = env.envMap;
+
+    // Darken rain slightly at night while preserving rainy IBL mood
+    const fogHex = (w === 'hujan' && night) ? 0x0c1424 : env.fog;
+    const fogD = env.fogD;
+    scene.background = new THREE.Color(fogHex);
+    scene.fog = new THREE.FogExp2(fogHex, fogD);
+    syncSkyDome({ ...env, fog: fogHex }, stateKey);
+
+    if (worldHemi) {
+      worldHemi.color.setHex(env.hSky);
+      worldHemi.groundColor.setHex(env.hGnd);
+      worldHemi.intensity = (w === 'hujan' && night) ? env.hI * 0.65 : env.hI;
     }
     if (worldSun) {
-      worldSun.intensity = w === 'hujan'
-        ? (night ? 0.28 : dusk ? 0.35 : 0.40)
-        : w === 'mendung'
-          ? (night ? 0.35 : dusk ? 0.48 : 0.58)
-          : (night ? 0.5 : dusk ? 0.75 : 1.0);
-      worldSun.color.setHex(
-        w === 'hujan' ? 0x94a3b8 : w === 'mendung' ? 0xcbd5e1 : (night ? 0x93c5fd : dusk ? 0xfdba74 : 0xfffbeb)
-      );
+      worldSun.color.setHex(env.sun);
+      worldSun.intensity = (w === 'hujan' && night) ? env.sunI * 0.55 : env.sunI;
+      if (dusk) { sunOffX = 16; sunOffY = 12; sunOffZ = 10; }
+      else if (night) { sunOffX = -10; sunOffY = 18; sunOffZ = 12; }
+      else { sunOffX = 12; sunOffY = 20; sunOffZ = 11; }
     }
-    // Lampu jalan otomatis menyala saat senja/malam (P.minutes >= 1020 || < 360) atau hujan deras
+
+    // Streetlamps & glowing windows turn on with HDR emission (> 1.08 bloom threshold) at dusk/night/rain
     const lampsOn = (m >= 1020 || m < 360) || w === 'hujan';
     streetLights.forEach(({ pl, globeMat }) => {
       if (lampsOn) {
-        pl.intensity = night ? 1.45 : (w === 'hujan' ? 1.05 : 0.9);
-        globeMat.emissiveIntensity = night ? 1.4 : 1.0;
+        pl.intensity = night ? 6.5 : (w === 'hujan' ? 6.5 : 5.8);
+        globeMat.emissiveIntensity = night ? 2.75 : (w === 'hujan' ? 2.35 : 2.15);
         globeMat.color.setHex(0xfffbeb);
+        if (globeMat.toneMapped !== false) { globeMat.toneMapped = false; globeMat.needsUpdate = true; }
       } else {
         pl.intensity = 0;
         globeMat.emissiveIntensity = 0;
         globeMat.color.setHex(0xcbd5e1);
+        if (globeMat.toneMapped !== true) { globeMat.toneMapped = true; globeMat.needsUpdate = true; }
       }
     });
+
+    windowGlowMats.forEach(({ mat: wm, glowColor, isOffice, isCafe }) => {
+      if (lampsOn) {
+        wm.color.setHex(glowColor);
+        wm.emissive.setHex(glowColor);
+        wm.emissiveIntensity = night ? (isOffice ? 2.55 : 2.4) : (isCafe ? 2.2 : 2.05);
+        if (wm.toneMapped !== false) { wm.toneMapped = false; wm.needsUpdate = true; }
+      } else {
+        wm.color.setHex(isOffice ? 0x38bdf8 : 0x7dd3fc);
+        wm.emissive.setHex(0x1e3a5f);
+        wm.emissiveIntensity = 0.08;
+        if (wm.toneMapped !== true) { wm.toneMapped = true; wm.needsUpdate = true; }
+      }
+    });
+
     if (rainLines) rainLines.visible = w === 'hujan';
   }
 
   function buildWorld() {
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x38bdf8);
-    scene.fog = new THREE.Fog(0x7dd3fc, 18, 46);
-    cam = new THREE.PerspectiveCamera(45, 1, 0.1, 80);
-    ray = new THREE.Raycaster(); mouse = new THREE.Vector2();
+    scene.background = new THREE.Color(0xbfd9f2);
+    scene.fog = new THREE.FogExp2(0xbfd9f2, 0.011);
 
-    worldAmb = new THREE.AmbientLight(0xdbeafe, 0.72);
-    scene.add(worldAmb);
-    worldSun = new THREE.DirectionalLight(0xfffbeb, 1.0);
-    worldSun.position.set(10, 18, 12); worldSun.castShadow = true; scene.add(worldSun);
+    cam = new THREE.PerspectiveCamera(46, 1, 0.1, 150);
+    ray = new THREE.Raycaster();
+    mouse = new THREE.Vector2();
+    camPosCur = new THREE.Vector3();
+    camPosTgt = new THREE.Vector3();
+    camLookCur = new THREE.Vector3();
+    camLookTgt = new THREE.Vector3();
 
-    const grass = box(44, 0.2, 34, mat(0x15803d, 0.95), 0, -0.1, 0); grass.userData.ground = true; scene.add(grass);
-    const road = box(44, 0.04, 5.2, mat(0x1e293b, 0.9), 0, 0.02, 5.5); road.userData.ground = true; scene.add(road);
-    for (let x = -18; x <= 18; x += 3.5) scene.add(box(1.8, 0.05, 0.16, mat(0xfbbf24), x, 0.03, 5.5));
-    const walkPath = box(44, 0.06, 1.5, mat(0x94a3b8, 0.85), 0, 0.03, 2.2); walkPath.userData.ground = true; scene.add(walkPath);
-
-    // Bangunan interaktif Perumahan DBA
-    scene.add(makeHouse(0, -3.2, 0xe2e8f0, 0x0284c7, 'Rumahmu', 'home'));
-    scene.add(makeHouse(-8.5, -3.2, 0xfef3c7, 0xe11d48, 'Rumah Sari', 'sari'));
-    scene.add(makeHouse(8.5, -3.2, 0x0f172a, 0x0ea5e9, 'Kantor & Server', 'office'));
-    scene.add(makeHouse(-8.5, 11.5, 0x451a03, 0xd97706, 'Kafe DBA', 'cafe'));
-    scene.add(makeHouse(8.5, 11.5, 0xf1f5f9, 0xa855f7, 'Rumah Nadia', 'nadia'));
-
-    [[-14, 1], [-4.2, -1], [4.2, -1], [14, 1], [-13, 9], [0, 10.5], [13, 9]].forEach(([x, z]) => scene.add(makeTree(x, z)));
-
-    // Lampu jalan di sepanjang tepi jalan dengan bola lampu emissive + PointLight
-    streetLights = [];
-    const poleMat = mat(0x334155, 0.55), baseMat = mat(0x1e293b, 0.65);
-    [[-11.5, 2.75, 1], [-3.5, 2.75, 1], [4.5, 2.75, 1], [12.5, 2.75, 1], [-6, 8.35, -1], [6, 8.35, -1]].forEach(([x, z, dir]) => {
-      const lp = new THREE.Group();
-      lp.add(box(0.30, 0.24, 0.30, baseMat, 0, 0.12, 0));
-      lp.add(box(0.12, 3.7, 0.12, poleMat, 0, 1.95, 0));
-      lp.add(box(0.10, 0.10, 0.68, poleMat, 0, 3.76, dir * 0.32));
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.15, 8), baseMat);
-      cap.position.set(0, 3.84, dir * 0.62); lp.add(cap);
-      const globeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, emissive: 0xfef08a, emissiveIntensity: 0, roughness: 0.25 });
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), globeMat);
-      bulb.position.set(0, 3.64, dir * 0.62); lp.add(bulb);
-      const pl = new THREE.PointLight(0xfde68a, 0, 13);
-      pl.position.set(0, 3.35, dir * 0.62); lp.add(pl);
-      lp.position.set(x, 0, z);
-      scene.add(lp);
-      streetLights.push({ pl, globeMat });
+    // Post-processing pipeline (ACESFilmic + SRGB + SSAOPass + UnrealBloomPass threshold 1.08)
+    pipeline = Gfx3D.createPipeline(renderer, scene, cam, {
+      exposure: 1.04,
+      bloomStrength: 0.34,
+      bloomRadius: 0.45,
+      bloomThreshold: 1.08,
+      ssaoRadius: 0.75
     });
+
+    // Subtle procedural sky dome whose horizon band seamlessly matches scene.fog
+    skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(125, 24, 14),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    skyDome.raycast = () => {};
+    scene.add(skyDome);
+
+    // Hemisphere + tight player-following DirectionalLight shadows
+    worldHemi = new THREE.HemisphereLight(0xbad9ff, 0x475569, 0.85);
+    scene.add(worldHemi);
+
+    worldSun = new THREE.DirectionalLight(0xfff5e4, 2.35);
+    worldSun.position.set(sunOffX, sunOffY, sunOffZ);
+    worldSun.castShadow = true;
+    const initMapSz = Gfx3D.quality() === 'high' ? 2048 : 1024;
+    worldSun.shadow.mapSize.set(initMapSz, initMapSz);
+    worldSun.shadow.bias = -0.0005;
+    worldSun.shadow.normalBias = 0.03;
+    worldSun.shadow.camera.left = -15;
+    worldSun.shadow.camera.right = 15;
+    worldSun.shadow.camera.top = 15;
+    worldSun.shadow.camera.bottom = -15;
+    worldSun.shadow.camera.near = 1;
+    worldSun.shadow.camera.far = 52;
+    worldSun.shadow.camera.updateProjectionMatrix();
+    scene.add(worldSun);
+    scene.add(worldSun.target);
+
+    // Grass terrain (repeat 16x16, high anisotropy) + distant meadow skirt fading seamlessly into horizon fog
+    const grassMat = Gfx3D.makePBRMaterial('grass', { color: 0x3b7b43, repeatX: 16, repeatY: 16, aniso: 8, roughness: 0.94, metalness: 0.04 });
+    const grass = box(68, 0.2, 68, grassMat, 0, -0.1, 4, false, true);
+    grass.userData.ground = true;
+    scene.add(grass);
+
+    const skirtMat = Gfx3D.makePBRMaterial('grass', { color: 0x397540, repeatX: 32, repeatY: 32, aniso: 4, roughness: 0.96, metalness: 0.02 });
+    const skirt = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), skirtMat);
+    skirt.rotation.x = -Math.PI / 2;
+    skirt.position.set(0, -0.02, 4);
+    skirt.raycast = () => {};
+    scene.add(skirt);
+
+    // Asphalt road (repeat 12x2) + concrete curbs + north & south concrete sidewalks (repeat 10x1)
+    const roadMat = Gfx3D.makePBRMaterial('asphalt', { color: 0x262d38, repeatX: 12, repeatY: 2, aniso: 8, roughness: 0.92, metalness: 0.06 });
+    const road = box(68, 0.04, 5.2, roadMat, 0, 0.02, 5.5, false, true);
+    road.userData.ground = true;
+    scene.add(road);
+
+    const sidewalkMat = Gfx3D.makePBRMaterial('concrete', { color: 0x94a3b8, repeatX: 10, repeatY: 1, aniso: 8, roughness: 0.88, metalness: 0.04 });
+    const walkNorth = box(68, 0.06, 1.6, sidewalkMat, 0, 0.03, 2.05, false, true);
+    walkNorth.userData.ground = true;
+    scene.add(walkNorth);
+
+    const walkSouth = box(68, 0.06, 1.45, sidewalkMat, 0, 0.03, 8.9, false, true);
+    walkSouth.userData.ground = true;
+    scene.add(walkSouth);
+
+    // Raised road curbs
+    const curbMat = Gfx3D.makePBRMaterial('concrete', { color: 0x7b8798, repeatX: 16, repeatY: 1, roughness: 0.9 });
+    scene.add(box(68, 0.09, 0.16, curbMat, 0, 0.045, 2.88, false, true));
+    scene.add(box(68, 0.09, 0.16, curbMat, 0, 0.045, 8.12, false, true));
+
+    // Bangunan interaktif Perumahan DBA (PBR plaster, brick, wood, metal roofs + HDR windows)
+    windowGlowMats = [];
+    scene.add(makeHouse(0, -3.2, { wallPreset: 'plaster', wallColor: 0xe2e8f0, roofColor: 0x0284c7, title: 'Rumahmu', tag: 'home', rotY: 0, style: 'house' }));
+    scene.add(makeHouse(-8.5, -3.2, { wallPreset: 'plaster', wallColor: 0xfef3c7, roofColor: 0xbe123c, title: 'Rumah Sari', tag: 'sari', rotY: 0, style: 'house' }));
+    scene.add(makeHouse(8.5, -3.2, { wallPreset: 'metal', wallColor: 0x1e293b, roofColor: 0x0ea5e9, title: 'Kantor & Server', tag: 'office', rotY: 0, style: 'office' }));
+    scene.add(makeHouse(-8.5, 11.5, { wallPreset: 'wood', wallColor: 0x5c341d, roofColor: 0xd97706, title: 'Kafe DBA', tag: 'cafe', rotY: Math.PI, style: 'cafe' }));
+    scene.add(makeHouse(8.5, 11.5, { wallPreset: 'plaster', wallColor: 0xf1f5f9, roofColor: 0x7e22ce, title: 'Rumah Nadia', tag: 'nadia', rotY: Math.PI, style: 'house' }));
+
+    // Scenic stone-rimmed Shallow Park Pond with animated caustics & planar reflection
+    buildParkPond();
+
+    // Instanced trees, grass tufts, boulders, hedges, road markings & streetlamps
+    buildInstancedProps();
+
+    // Pooled particle engine (footstep dust, rain ground splashes, fountain mist, drifting leaves)
+    particlePool = Gfx3D.createParticlePool(scene, 140, { opacity: 0.68 });
+    if (particlePool?.mesh) particlePool.mesh.raycast = () => {};
 
     // Partikel hujan 3D seluruh area perumahan (LineSegments 1 draw call)
     const rainCount = 420;
@@ -306,23 +1132,31 @@ const World3D = (() => {
     rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
     rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xcbe8ff, transparent: true, opacity: 0.58 }));
     rainLines.visible = false;
+    rainLines.raycast = () => {};
     scene.add(rainLines);
 
-    const av = makeAvatar(AVATARS[P.avatar] || AVATARS.sky, P.name, rank(), P.hairColor || 0x1e1410);
-    meG = av.g; meTorsoM = av.tm; meHairM = av.hm; meLegL = av.lL; meLegR = av.lR; meArmL = av.aL; meArmR = av.aR;
+    // Player articulated avatar
+    const pName = (typeof P !== 'undefined' && P?.name) ? P.name : 'DBA';
+    const pRank = typeof rank === 'function' ? rank() : '';
+    const pCol = (typeof AVATARS !== 'undefined' && typeof P !== 'undefined') ? (AVATARS[P.avatar] || AVATARS.sky) : '#0284c7';
+    const pHair = (typeof P !== 'undefined' && P?.hairColor) ? P.hairColor : 0x1e1410;
+    const pGender = (typeof P !== 'undefined' && P?.gender) ? P.gender : '';
+    meAv = makeAvatar(pCol, pName, pRank, pHair, pGender);
+    meG = meAv.g; meTorsoM = meAv.tm; meHairM = meAv.hm;
     meG.position.set(myPos.x, 0, myPos.z);
     scene.add(meG);
 
+    // AI Neighbors
     NPCS_OUT.forEach(n => {
-      const a = makeAvatar(n.color, n.name, n.msg);
+      const a = makeAvatar(n.color, n.name, n.msg, n.hair, n.gender);
       a.g.position.set(n.x, 0, n.z);
       a.g.traverse(o => { o.userData.npcId = n.npcId; o.userData.npcName = n.name; });
       scene.add(a.g);
-      others[n.id] = { ...a, x: n.x, z: n.z, isNpc: true, baseX: n.x };
+      others[n.id] = { ...a, x: n.x, z: n.z, rot: 0, isNpc: true, baseX: n.x };
     });
 
     if (companionCfg) spawnCompanion();
-    updateWorldDayNight();
+    updateWorldDayNight(true);
   }
 
   function getFriendPool() {
@@ -448,22 +1282,25 @@ const World3D = (() => {
       if (others[id].isNpc) return;
       const d = remoteData[id];
       if (!d || id === uid || now - (d.ts || 0) > 120000) {
-        scene.remove(others[id].g); delete others[id];
+        scene.remove(others[id].g);
+        disposeLabel(others[id].lb);
+        delete others[id];
       }
     });
     Object.entries(remoteData).forEach(([id, d]) => {
       if (!d || id === uid || now - (d.ts || 0) > 120000) return;
       if (!others[id]) {
-        const av = makeAvatar(AVATARS[d.avatar] || '#38bdf8', d.name || 'DBA', d.msg || d.rank || '');
+        const av = makeAvatar(AVATARS[d.avatar] || '#38bdf8', d.name || 'DBA', d.msg || d.rank || '', d.hair || 0x1e1410, d.gender || '');
         av.g.position.set(d.x || 0, 0, d.z || 4);
         av.g.traverse(o => { o.userData.playerId = id; o.userData.playerName = d.name || 'DBA'; });
         scene.add(av.g);
-        others[id] = { ...av, tx: d.x || 0, tz: d.z || 4, msg: d.msg || '' };
+        others[id] = { ...av, tx: d.x || 0, tz: d.z || 4, rot: d.rot || 0, msg: d.msg || '' };
       } else {
         others[id].tx = d.x || 0; others[id].tz = d.z || 4;
         if (others[id].msg !== (d.msg || '')) {
           others[id].msg = d.msg || '';
           others[id].g.remove(others[id].lb.sprite);
+          disposeLabel(others[id].lb);
           others[id].lb = makeLabel(d.name || 'DBA', d.msg || d.rank || '');
           others[id].g.add(others[id].lb.sprite);
         }
@@ -474,7 +1311,7 @@ const World3D = (() => {
   }
 
   function pushPresence(force) {
-    if (!Cloud.online || !uid || !active) return;
+    if (typeof Cloud === 'undefined' || !Cloud.online || typeof uid === 'undefined' || !uid || !active) return;
     const msg = Date.now() < myMsgUntil ? myMsg : '';
     if (!force && syncT < 0.4) return;
     syncT = 0;
@@ -484,63 +1321,234 @@ const World3D = (() => {
     }).catch(() => {});
   }
 
+  function emitFootDust(x, z, rot, side, sprinting) {
+    if (!particlePool) return;
+    const fx = x + Math.cos(rot) * side * 0.14;
+    const fz = z - Math.sin(rot) * side * 0.14;
+    const isRain = curWeather === 'hujan';
+    const onPaved = (z > 1.2 && z < 9.65) || (Math.abs(x) < 3.9 && z > 9.6 && z < 14.8);
+    const colHex = isRain ? 0xbae6fd : (onPaved ? 0xcbd5e1 : 0xa3be7c);
+    const count = sprinting ? 3 : 2;
+    for (let i = 0; i < count; i++) {
+      particlePool.emit(
+        fx + (Math.random() - 0.5) * 0.12,
+        0.04,
+        fz + (Math.random() - 0.5) * 0.12,
+        (Math.random() - 0.5) * (isRain ? 1.1 : 0.65),
+        (isRain ? 1.15 : 0.45) + Math.random() * 0.45,
+        (Math.random() - 0.5) * (isRain ? 1.1 : 0.65),
+        isRain ? 0.34 : 0.48,
+        sprinting ? 0.9 : 0.65,
+        0.08,
+        colHex,
+        isRain ? -4.8 : -0.75
+      );
+    }
+  }
+
+  /* ---------- Main 60 FPS Zero-GC Animation Loop ---------- */
   function animate(now) {
     raf = requestAnimationFrame(animate);
-    if (!active || !renderer) { lastAnim = now; return; }
-    const t = now * 0.001, dt = Math.min(0.05, (now - (lastAnim || now)) / 1000); lastAnim = now;
-    syncT += dt || 0.016;
-    if (typeof P !== 'undefined' && P && WEATHERS.includes(P.weather) && P.weather !== curWeather) setWeather(P.weather);
+    if (!active || !renderer || document.hidden) { lastAnim = now; return; }
+    const t = now * 0.001;
+    const dt = Math.min(0.05, Math.max(0.001, (now - (lastAnim || now)) / 1000));
+    lastAnim = now;
+    syncT += dt;
+    stepSoundCd = Math.max(0, stepSoundCd - dt);
 
-    let vx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
-    let vz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
-    if (vx || vz) { target = null; const len = Math.hypot(vx, vz); vx /= len; vz /= len; }
-    else if (target) {
-      const dx = target.x - myPos.x, dz = target.z - myPos.z, d = Math.hypot(dx, dz);
-      if (d < 0.2) target = null; else { vx = dx / d; vz = dz / d; }
-    }
-
-    if (vx || vz) {
-      myPos.x = Math.max(-18, Math.min(18, myPos.x + vx * 0.09));
-      myPos.z = Math.max(-0.2, Math.min(14, myPos.z + vz * 0.09));
-      myPos.rot = Math.atan2(vx, vz);
-      meG.position.set(myPos.x, Math.abs(Math.sin(t * 10)) * 0.05, myPos.z);
-      meG.rotation.y = myPos.rot;
-      const sw = Math.sin(t * 10) * 0.6;
-      meLegL.rotation.x = sw; meLegR.rotation.x = -sw; meArmL.rotation.x = -sw * 0.7; meArmR.rotation.x = sw * 0.7;
-      stepT += 0.016; if (stepT > 0.34) { stepT = 0; if (typeof beep === 'function') beep('step'); }
-      pushPresence(false);
+    // Sync weather & time-of-day live
+    if (typeof P !== 'undefined' && P && WEATHERS.includes(P.weather) && P.weather !== curWeather) {
+      setWeather(P.weather);
     } else {
-      meLegL.rotation.x = meLegR.rotation.x = meArmL.rotation.x = meArmR.rotation.x = 0;
-      meG.position.y = 0;
+      updateWorldDayNight(false);
     }
 
-    // Companion berjalan mengikuti di belakang pemain (~1.4m) dengan siklus jalan halus
+    // Tick custom shaders (water caustics + wind swaying trees & grass tufts)
+    Gfx3D.tickShaders(t);
+
+    // Movement input (camera-yaw relative when orbiting, identical to world axes at yaw = 0)
+    const ix = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+    const iz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+    const shiftHeld = !!(keys.ShiftLeft || keys.ShiftRight);
+    let dirX = 0, dirZ = 0;
+
+    if (ix || iz) {
+      target = null;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      dirX = ix * cy + iz * sy;
+      dirZ = -ix * sy + iz * cy;
+      const len = Math.hypot(dirX, dirZ) || 1;
+      dirX /= len; dirZ /= len;
+    } else if (target) {
+      const dx = target.x - myPos.x, dz = target.z - myPos.z, d = Math.hypot(dx, dz);
+      if (d < 0.24) target = null;
+      else { dirX = dx / d; dirZ = dz / d; }
+    }
+
+    const wantMove = !!(dirX || dirZ);
+    const targetSpeed = wantMove ? (shiftHeld ? 7.4 : 4.5) : 0;
+    playerVelX = Gfx3D.damp(playerVelX, dirX * targetSpeed, wantMove ? 13 : 15, dt);
+    playerVelZ = Gfx3D.damp(playerVelZ, dirZ * targetSpeed, wantMove ? 13 : 15, dt);
+
+    const prevX = myPos.x, prevZ = myPos.z, prevRot = myPos.rot;
+    myPos.x = Math.max(-18.2, Math.min(18.2, myPos.x + playerVelX * dt));
+    myPos.z = Math.max(-0.2, Math.min(14.3, myPos.z + playerVelZ * dt));
+    clampOutOfPond(myPos);
+
+    const actualDx = myPos.x - prevX, actualDz = myPos.z - prevZ;
+    const actualSpeed = Math.hypot(actualDx, actualDz) / dt;
+    const accel = (actualSpeed - playerPrevSpeed) / dt;
+    playerPrevSpeed = actualSpeed;
+
+    let turnVel = 0;
+    if (actualSpeed > 0.14) {
+      const desiredRot = Math.atan2(actualDx, actualDz);
+      myPos.rot = Gfx3D.dampAngle(myPos.rot, desiredRot, 14, dt);
+      let dr = myPos.rot - prevRot;
+      dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+      turnVel = dr / dt;
+      pushPresence(false);
+    }
+
+    const isSprinting = shiftHeld && actualSpeed > 4.9;
+    meG.position.set(myPos.x, 0, myPos.z);
+    meG.rotation.y = myPos.rot;
+    updateAvatarLocomotion(meAv, dt, t, actualSpeed, turnVel, accel, isSprinting, side => {
+      emitFootDust(myPos.x, myPos.z, myPos.rot, side, isSprinting);
+      if (stepSoundCd <= 0) {
+        stepSoundCd = isSprinting ? 0.24 : 0.34;
+        if (typeof beep === 'function') beep('step');
+      }
+    });
+
+    // Tight player-following shadow frustum
+    if (worldSun) {
+      worldSun.target.position.set(myPos.x, 0, myPos.z);
+      worldSun.position.set(myPos.x + sunOffX, sunOffY, myPos.z + sunOffZ);
+      worldSun.target.updateMatrixWorld();
+    }
+
+    // Companion articulated follow (~1.45m behind player, sprints if player sprints)
     if (companion && companion.g) {
-      const tx = Math.max(-18.2, Math.min(18.2, myPos.x - Math.sin(myPos.rot) * 1.4));
-      const tz = Math.max(-0.4, Math.min(14.2, myPos.z - Math.cos(myPos.rot) * 1.4));
+      const tx = Math.max(-18.2, Math.min(18.2, myPos.x - Math.sin(myPos.rot) * 1.45));
+      const tz = Math.max(-0.3, Math.min(14.2, myPos.z - Math.cos(myPos.rot) * 1.45));
       const dx = tx - companion.x, dz = tz - companion.z, d = Math.hypot(dx, dz);
-      if (d > 0.14) {
-        const scale = dt > 0 ? Math.min(2, dt / 0.016) : 1;
-        const step = Math.min(d, Math.max(0.055, Math.min(0.11, d * 0.09)) * scale);
+      const cPrevX = companion.x, cPrevZ = companion.z, cPrevRot = companion.rot;
+      if (d > 0.18) {
+        const cSpd = Math.min(7.6, Math.max(2.6, d * 3.4));
+        const step = Math.min(d, cSpd * dt);
         companion.x += (dx / d) * step;
         companion.z += (dz / d) * step;
-        const desired = Math.atan2(dx, dz);
-        let dr = desired - companion.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-        companion.rot += dr * 0.22;
-        companion.g.position.set(companion.x, Math.abs(Math.sin(t * 10)) * 0.045, companion.z);
-        companion.g.rotation.y = companion.rot;
-        const sw = Math.sin(t * 10) * 0.56;
-        companion.lL.rotation.x = sw; companion.lR.rotation.x = -sw;
-        companion.aL.rotation.x = -sw * 0.65; companion.aR.rotation.x = sw * 0.65;
+        clampOutOfPond(companion);
+        companion.rot = Gfx3D.dampAngle(companion.rot, Math.atan2(dx, dz), 11, dt);
       } else {
-        companion.lL.rotation.x *= 0.8; companion.lR.rotation.x *= 0.8;
-        companion.aL.rotation.x *= 0.8; companion.aR.rotation.x *= 0.8;
-        companion.g.position.set(companion.x, 0, companion.z);
         const faceP = Math.atan2(myPos.x - companion.x, myPos.z - companion.z);
-        let dr = faceP - companion.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
-        companion.rot += dr * 0.1;
-        companion.g.rotation.y = companion.rot;
+        companion.rot = Gfx3D.dampAngle(companion.rot, faceP, 6, dt);
       }
+      const cActualSpeed = Math.hypot(companion.x - cPrevX, companion.z - cPrevZ) / dt;
+      const cAccel = (cActualSpeed - (companion.prevSpeed || 0)) / dt;
+      companion.prevSpeed = cActualSpeed;
+      let cdr = companion.rot - cPrevRot;
+      cdr = Math.atan2(Math.sin(cdr), Math.cos(cdr));
+      companion.g.position.set(companion.x, 0, companion.z);
+      companion.g.rotation.y = companion.rot;
+      updateAvatarLocomotion(companion, dt, t, cActualSpeed, cdr / dt, cAccel, cActualSpeed > 5.0, side => {
+        if (cActualSpeed > 3.2) emitFootDust(companion.x, companion.z, companion.rot, side, cActualSpeed > 5.0);
+      });
+    }
+
+    // AI Neighbors & Remote Multiplayer Avatars (for..in avoids Object.values array GC)
+    for (const key in others) {
+      const o = others[key];
+      if (!o || !o.g) continue;
+      if (o.isNpc) {
+        const nx = o.baseX + Math.sin(t * 0.55 + o.baseX) * 2.2;
+        const dx = nx - o.g.position.x;
+        const spd = Math.abs(dx) / dt;
+        const prevR = o.rot || 0;
+        const desiredR = dx >= 0 ? Math.PI / 2 : -Math.PI / 2;
+        o.rot = Gfx3D.dampAngle(prevR, desiredR, 8, dt);
+        let dr = o.rot - prevR; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+        o.g.position.x = nx;
+        o.g.rotation.y = o.rot;
+        updateAvatarLocomotion(o, dt, t, spd, dr / dt, 0, false, null);
+      } else if (o.tx !== undefined) {
+        const rx = Gfx3D.damp(o.g.position.x, o.tx, 7.5, dt);
+        const rz = Gfx3D.damp(o.g.position.z, o.tz, 7.5, dt);
+        const dx = rx - o.g.position.x, dz = rz - o.g.position.z;
+        const spd = Math.hypot(dx, dz) / dt;
+        const prevR = o.rot || o.g.rotation.y || 0;
+        if (spd > 0.12) o.rot = Gfx3D.dampAngle(prevR, Math.atan2(dx, dz), 10, dt);
+        let dr = (o.rot || 0) - prevR; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+        o.g.position.set(rx, 0, rz);
+        o.g.rotation.y = o.rot || 0;
+        updateAvatarLocomotion(o, dt, t, spd, dr / dt, 0, spd > 5.2, null);
+      }
+    }
+
+    // Ambient Pooled Particles: Pond fountain droplets, rain ground splashes, drifting leaves
+    if (particlePool) {
+      fountainEmitT += dt;
+      if (fountainEmitT >= 0.11) {
+        fountainEmitT = 0;
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 0.45 + Math.random() * 0.45;
+        particlePool.emit(
+          POND.cx + Math.cos(ang) * 0.08,
+          0.82,
+          POND.cz + Math.sin(ang) * 0.08,
+          Math.cos(ang) * spd,
+          1.2 + Math.random() * 0.45,
+          Math.sin(ang) * spd,
+          0.55,
+          0.62,
+          0.22,
+          0xbae6fd,
+          -4.6
+        );
+      }
+
+      if (curWeather === 'hujan') {
+        rainSplashT += dt;
+        if (rainSplashT >= 0.032) {
+          rainSplashT = 0;
+          for (let k = 0; k < 2; k++) {
+            const sx = myPos.x + (Math.random() - 0.5) * 20;
+            const sz = myPos.z + (Math.random() - 0.5) * 16;
+            particlePool.emit(
+              sx, 0.05, sz,
+              (Math.random() - 0.5) * 0.85,
+              0.95 + Math.random() * 0.6,
+              (Math.random() - 0.5) * 0.85,
+              0.30,
+              0.55,
+              0.08,
+              0xcbe8ff,
+              -5.8
+            );
+          }
+        }
+      } else {
+        leafEmitT += dt;
+        if (leafEmitT >= 0.34) {
+          leafEmitT = 0;
+          const sp = TREE_SPOTS[Math.floor(Math.random() * TREE_SPOTS.length)];
+          particlePool.emit(
+            sp[0] + (Math.random() - 0.5) * 1.4,
+            2.6 + Math.random() * 1.2,
+            sp[1] + (Math.random() - 0.5) * 1.4,
+            0.35 + Math.random() * 0.45,
+            -0.25,
+            (Math.random() - 0.5) * 0.4,
+            2.8,
+            0.78,
+            0.42,
+            Math.random() > 0.25 ? 0x86efac : 0xfde047,
+            -0.18
+          );
+        }
+      }
+      particlePool.update(dt);
     }
 
     // Animasi partikel hujan 3D di seluruh perumahan
@@ -549,7 +1557,7 @@ const World3D = (() => {
       const arr = posAttr.array;
       for (let i = 0; i < rainData.length; i++) {
         const d = rainData[i];
-        d.y -= d.spd * (dt || 0.016);
+        d.y -= d.spd * dt;
         if (d.y < 0.2) d.y = 14 + Math.random() * 2.5;
         const idx = i * 6;
         arr[idx] = d.x; arr[idx + 1] = d.y; arr[idx + 2] = d.z;
@@ -558,56 +1566,87 @@ const World3D = (() => {
       posAttr.needsUpdate = true;
     }
 
-    Object.values(others).forEach(o => {
-      if (o.isNpc) {
-        const nx = o.baseX + Math.sin(t * 0.6 + o.baseX) * 2.2;
-        o.g.rotation.y = nx > o.g.position.x ? Math.PI / 2 : -Math.PI / 2;
-        o.g.position.x = nx;
-        const sw = Math.sin(t * 6) * 0.4; o.lL.rotation.x = sw; o.lR.rotation.x = -sw;
-      } else if (o.tx !== undefined) {
-        const dx = o.tx - o.g.position.x, dz = o.tz - o.g.position.z;
-        if (Math.hypot(dx, dz) > 0.08) {
-          o.g.position.x += dx * 0.12; o.g.position.z += dz * 0.12;
-          o.g.rotation.y = Math.atan2(dx, dz);
-          const sw = Math.sin(t * 9) * 0.5; o.lL.rotation.x = sw; o.lR.rotation.x = -sw;
-        } else { o.lL.rotation.x = o.lR.rotation.x = 0; }
-      }
-    });
+    // Spring-damped Camera Juice + subtle Sprint FOV (46 -> 52), zero Vector3 allocations
+    const lookAheadX = playerVelX * 0.13;
+    const lookAheadZ = playerVelZ * 0.13;
+    const horizDist = Math.cos(pitch) * dist;
+    const vertDist = Math.sin(pitch) * dist + 1.55;
+    camPosTgt.set(
+      myPos.x + lookAheadX * 0.45 + Math.sin(yaw) * horizDist,
+      vertDist,
+      myPos.z + lookAheadZ * 0.45 + Math.cos(yaw) * horizDist
+    );
+    camLookTgt.set(myPos.x + lookAheadX, 1.15, myPos.z + lookAheadZ);
 
-    cam.position.set(myPos.x + Math.sin(yaw) * dist, Math.sin(pitch) * dist + 1.5, myPos.z + Math.cos(yaw) * dist);
-    cam.lookAt(myPos.x, 1.1, myPos.z);
-    renderer.render(scene, cam);
+    camPosCur.x = Gfx3D.damp(camPosCur.x, camPosTgt.x, 8.5, dt);
+    camPosCur.y = Gfx3D.damp(camPosCur.y, camPosTgt.y, 8.5, dt);
+    camPosCur.z = Gfx3D.damp(camPosCur.z, camPosTgt.z, 8.5, dt);
+    camLookCur.x = Gfx3D.damp(camLookCur.x, camLookTgt.x, 11, dt);
+    camLookCur.y = Gfx3D.damp(camLookCur.y, camLookTgt.y, 11, dt);
+    camLookCur.z = Gfx3D.damp(camLookCur.z, camLookTgt.z, 11, dt);
+
+    cam.position.copy(camPosCur);
+    cam.lookAt(camLookCur);
+
+    const targetFov = isSprinting ? 52 : 46;
+    const nextFov = Gfx3D.damp(cam.fov, targetFov, 7, dt);
+    if (Math.abs(nextFov - cam.fov) > 0.01) {
+      cam.fov = nextFov;
+      cam.updateProjectionMatrix();
+    }
+
+    if (pipeline) pipeline.render();
+    else renderer.render(scene, cam);
+  }
+
+  function snapCamera() {
+    if (!camPosCur || !camLookCur || !cam) return;
+    const horizDist = Math.cos(pitch) * dist;
+    const vertDist = Math.sin(pitch) * dist + 1.55;
+    camPosCur.set(myPos.x + Math.sin(yaw) * horizDist, vertDist, myPos.z + Math.cos(yaw) * horizDist);
+    camLookCur.set(myPos.x, 1.15, myPos.z);
+    cam.position.copy(camPosCur);
+    cam.lookAt(camLookCur);
   }
 
   function resize() {
-    if (!renderer || !container) return;
+    if (!renderer || !container || !cam) return;
     const w = container.clientWidth || 600, h = container.clientHeight || 400;
-    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    if (pipeline) pipeline.resize(w, h);
+    else renderer.setSize(w, h, false);
   }
 
   async function enter() {
     if (active || transitioning) return;
     transitioning = true;
-    if (!window.THREE) {
-      try { await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'); }
-      catch { transitioning = false; toast('Perumahan 3D membutuhkan koneksi internet (Three.js)', true); return; }
+    try {
+      if (typeof Gfx3D === 'undefined') throw new Error('Gfx3D missing');
+      await Gfx3D.load();
+    } catch {
+      transitioning = false;
+      toast('Perumahan 3D membutuhkan koneksi internet (Three.js)', true);
+      return;
     }
     showFade('fa-door-open', 'Keluar ke Perumahan DBA...');
-    beep('door');
+    if (typeof beep === 'function') beep('door');
     await new Promise(r => setTimeout(r, 170));
 
-    Room3D.unmount();
+    if (typeof Room3D !== 'undefined' && Room3D.unmount) Room3D.unmount();
     $('#os').style.display = 'none';
     $('#room').style.display = 'none';
     let wrap = $('#world');
     if (!wrap) {
       wrap = document.createElement('section'); wrap.id = 'world';
+      const initQ = Gfx3D.quality() === 'high' ? 'High' : 'Low';
       wrap.innerHTML = `<div id="worldCanvas"></div>
         <div class="world-top">
           <button class="pri" id="wHome"><i class="fa-solid fa-house"></i> Masuk Rumah</button>
           <button id="wCafe"><i class="fa-solid fa-mug-hot"></i> Kafe DBA</button>
           <button id="wOffice"><i class="fa-solid fa-building"></i> Kantor</button>
           <span class="stat" id="worldOnline"><i class="fa-solid fa-users"></i> 1 pemain</span>
+          <button id="wGfx" title="Ubah Kualitas Grafis 3D (Low 60fps / High Bloom+AO+Refleksi)"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>${initQ}</span></button>
           <button id="wPhone"><i class="fa-solid fa-mobile-screen-button"></i> HP</button>
         </div>
         <div class="dpad" aria-label="Kontrol jalan">
@@ -617,7 +1656,7 @@ const World3D = (() => {
           <button data-k="KeyD" style="grid-row:2;grid-column:3" aria-label="Kanan"><i class="fa-solid fa-chevron-right"></i></button>
         </div>
         <form id="wChat" class="world-chat">
-          <input name="m" maxlength="100" placeholder="Chat ke pemain sekitar... (WASD / D-Pad / klik tanah)" autocomplete="off">
+          <input name="m" maxlength="100" placeholder="Chat ke pemain sekitar... (WASD + Shift lari / D-Pad / klik tanah)" autocomplete="off">
           <button class="pri"><i class="fa-solid fa-paper-plane"></i> Kirim</button>
         </form>`;
       document.body.append(wrap);
@@ -625,6 +1664,13 @@ const World3D = (() => {
       $('#wCafe', wrap).onclick = openCafe;
       $('#wOffice', wrap).onclick = openOffice;
       $('#wPhone', wrap).onclick = () => PhoneUI.toggle();
+      $('#wGfx', wrap).onclick = () => {
+        const m = Gfx3D.toggleQuality();
+        if (typeof save === 'function') save();
+        toast(m === 'high'
+          ? 'Grafis 3D: HIGH (Shadow 2048, SSAO, Bloom HDR & Refleksi Kolam)'
+          : 'Grafis 3D: LOW (Prioritas 60 FPS)');
+      };
       $$('.dpad [data-k]', wrap).forEach(b => {
         const k = b.dataset.k;
         b.onpointerdown = e => { e.preventDefault(); keys[k] = true; };
@@ -641,9 +1687,11 @@ const World3D = (() => {
     wrap.style.display = 'block';
     container = $('#worldCanvas', wrap);
     if (!renderer) {
-      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-      renderer.shadowMap.enabled = true;
+      renderer = new THREE.WebGLRenderer({
+        antialias: Gfx3D.quality() === 'low',
+        alpha: false,
+        powerPreference: Gfx3D.isMobile() ? 'low-power' : 'high-performance'
+      });
       buildWorld();
       container.append(renderer.domElement);
       renderer.domElement.className = 'c3d';
@@ -653,7 +1701,7 @@ const World3D = (() => {
         if (!wDrag) return;
         const dx = e.clientX - wx, dy = e.clientY - wy;
         if (Math.hypot(dx, dy) > 5) wMoved = true;
-        if (wMoved) { yaw -= dx * 0.006; pitch = Math.max(0.22, Math.min(1.05, pitch + dy * 0.005)); }
+        if (wMoved) { yaw -= dx * 0.006; pitch = Math.max(0.20, Math.min(1.05, pitch + dy * 0.005)); }
         wx = e.clientX; wy = e.clientY;
       };
       renderer.domElement.onpointercancel = () => { wDrag = false; };
@@ -674,24 +1722,33 @@ const World3D = (() => {
           if (h.object.userData.ground) { target = { x: h.point.x, z: h.point.z }; return; }
         }
       };
+      renderer.domElement.addEventListener('wheel', e => {
+        e.preventDefault();
+        dist = Math.max(6.5, Math.min(18, dist + e.deltaY * 0.008));
+      }, { passive: false });
       addEventListener('resize', resize);
+      addEventListener('blur', () => { keys = {}; });
       addEventListener('keydown', e => { if (active && !e.target.closest('input,textarea')) keys[e.code] = true; });
       addEventListener('keyup', e => { keys[e.code] = false; });
     } else {
-      updateWorldDayNight();
-      if (meTorsoM) meTorsoM.color.set(AVATARS[P.avatar] || AVATARS.sky);
+      updateWorldDayNight(true);
+      if (meTorsoM && typeof AVATARS !== 'undefined') meTorsoM.color.set(AVATARS[P.avatar] || AVATARS.sky);
       if (meHairM && P.hairColor) { try { meHairM.color.set(P.hairColor); } catch {} }
       if (companionCfg && !companion) spawnCompanion();
     }
     myPos = { x: 0, z: 2.4, rot: 0 };
+    playerVelX = 0; playerVelZ = 0; playerPrevSpeed = 0;
     if (meG) { meG.position.set(myPos.x, 0, myPos.z); meG.rotation.y = 0; }
     if (companion && companion.g) {
-      companion.x = -1.1; companion.z = 3.2; companion.rot = 0;
+      companion.x = -1.1; companion.z = 3.2; companion.rot = 0; companion.prevSpeed = 0;
       companion.g.position.set(companion.x, 0, companion.z); companion.g.rotation.y = 0;
     }
     target = null; lastAnim = 0;
-    active = true; resize();
-    if (Cloud.online && uid) {
+    active = true;
+    resize();
+    applyQuality(Gfx3D.quality());
+    snapCamera();
+    if (typeof Cloud !== 'undefined' && Cloud.online && typeof uid !== 'undefined' && uid) {
       Cloud.db.ref('dbsim/world/' + uid).onDisconnect().remove().catch(() => {});
       pushPresence(true);
       if (!worldRef) {
@@ -708,8 +1765,11 @@ const World3D = (() => {
     if (transitioning) return;
     transitioning = true;
     active = false; keys = {}; target = null;
-    if (Cloud.online && uid) Cloud.db.ref('dbsim/world/' + uid).remove().catch(() => {});
-    beep('door');
+    playerVelX = 0; playerVelZ = 0; playerPrevSpeed = 0;
+    if (typeof Cloud !== 'undefined' && Cloud.online && typeof uid !== 'undefined' && uid) {
+      Cloud.db.ref('dbsim/world/' + uid).remove().catch(() => {});
+    }
+    if (typeof beep === 'function') beep('door');
     showFade('fa-house-chimney', 'Masuk ke Kamar...');
     setTimeout(() => {
       const wrap = $('#world'); if (wrap) wrap.style.display = 'none';
@@ -721,5 +1781,5 @@ const World3D = (() => {
     }, 220);
   }
 
-  return { enter, exit, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion };
+  return { enter, exit, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion, applyQuality };
 })();

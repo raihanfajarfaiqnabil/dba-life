@@ -17,6 +17,7 @@
       <button data-cam="out" title="Perkecil" aria-label="Perkecil"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
     </div>
     <button data-cam="sensor" title="Sensor gerak HP" aria-pressed="false"><i class="fa-solid fa-compass"></i> <span>Sensor</span></button>
+    <button data-cam="gfx" title="Kualitas Grafis 3D (Low 60fps / High Bloom+AO)"><i class="fa-solid fa-sparkles"></i> <span>${typeof Gfx3D !== 'undefined' && Gfx3D.quality() === 'high' ? 'High' : 'Low'}</span></button>
     <button data-cam="autovoice" title="AI Pemantau Layar (Auto-Voice)" aria-pressed="${P.autoVoice !== false}"><i class="fa-solid fa-headset"></i> <span>AI Voice</span></button>
     <button data-cam="help" title="Tutorial"><i class="fa-solid fa-circle-question"></i> <span>Bantuan</span></button>
   </div>`, roomEl);
@@ -36,6 +37,17 @@
   $('[data-cam=in]').onclick = () => Room3D.zoomBy(0.85);
   $('[data-cam=out]').onclick = () => Room3D.zoomBy(1.18);
   $('[data-cam=help]').onclick = () => Tutorial.start();
+  const syncGfxBtn = m => {
+    const b = $('[data-cam=gfx] span');
+    if (b) b.textContent = m === 'high' ? 'High' : 'Low';
+  };
+  $('[data-cam=gfx]').onclick = () => {
+    if (typeof Gfx3D === 'undefined') return;
+    const m = Gfx3D.toggleQuality();
+    save(); syncGfxBtn(m);
+    toast(m === 'high' ? 'Grafis 3D: HIGH (Shadow 2048, SSAO, Bloom HDR & Refleksi)' : 'Grafis 3D: LOW (Prioritas 60 FPS)');
+  };
+  addEventListener('gfx-quality-change', e => syncGfxBtn(e.detail));
   $('[data-cam=autovoice]').onclick = e => {
     P.autoVoice = P.autoVoice === false;
     e.currentTarget.setAttribute('aria-pressed', P.autoVoice);
@@ -72,11 +84,11 @@
   stick.onpointermove = e => { if (e.pointerId === pid) moveStick(e); };
   stick.onpointerup = stick.onpointercancel = drop;
 
-  const MOVE = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+  const MOVE = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'];
   addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (!roomVisible() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
-    if (MOVE.includes(k)) { e.preventDefault(); Room3D.key(k, true); }
+    if (MOVE.includes(k)) { if (k !== 'shift') e.preventDefault(); Room3D.key(k, true); }
     if (k === 'e') use();
     if (k === 'c') cycle();
   });

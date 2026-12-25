@@ -349,6 +349,7 @@ function hud() {
   const wIco = { cerah: 'fa-sun', mendung: 'fa-cloud', hujan: 'fa-cloud-rain' }[P.weather || 'cerah'] || 'fa-sun';
   const wCol = { cerah: '#fbbf24', mendung: '#94a3b8', hujan: '#38bdf8' }[P.weather || 'cerah'] || '#fbbf24';
   const billDue = typeof CareerSys !== 'undefined' ? (CareerSys.getBillTotal?.() || 0) : 0;
+  const gfxQ = typeof Gfx3D !== 'undefined' ? Gfx3D.quality() : 'low';
   $('#hud').innerHTML = `<button id="menuBtn" title="Menu Utama"><i class="fa-solid fa-bars"></i></button>
   <button id="toggle" class="pri">${$('#os').style.display === 'block' ? '<i class="fa-solid fa-house"></i> Kamar' : '<i class="fa-solid fa-laptop-code"></i> Laptop'}</button>
   <button id="hpBtn" title="Ambil / Simpan HP (bisa sambil buka Laptop)"><i class="fa-solid fa-mobile-screen-button"></i> HP</button>
@@ -360,6 +361,7 @@ function hud() {
   <span class="stat" title="Pengalaman"><i class="fa-solid fa-star" style="color:#fbbf24"></i>${P.xp} XP</span>
   <span class="stat" title="Saldo DANE"><i class="fa-solid fa-wallet" style="color:var(--acc2)"></i>Rp${P.money.toLocaleString('id')}</span>
   ${billDue > 0 ? `<button id="hudBill" class="tray-btn" style="border-color:var(--warn);color:var(--warn)" title="Ada tagihan belum dibayar"><i class="fa-solid fa-file-invoice-dollar"></i> Tagihan</button>` : ''}
+  <button id="hudGfx" class="tray-btn" title="Kualitas Grafis 3D (${gfxQ.toUpperCase()} · klik untuk ganti Low/High)"><i class="fa-solid fa-wand-magic-sparkles" style="color:${gfxQ === 'high' ? 'var(--acc)' : 'var(--ok)'}"></i> ${gfxQ === 'high' ? 'HD' : '60fps'}</button>
   <button id="hudWeather" class="tray-btn" title="Ganti Cuaca (${P.weather || 'cerah'})"><i class="fa-solid ${wIco}" style="color:${wCol}"></i></button>
   <button id="hudWifi" class="tray-btn" title="Pengaturan Wi-Fi & IP"><i class="fa-solid fa-wifi" style="color:${wifiOn ? 'var(--ok)' : 'var(--bad)'}"></i> ${wifiOn ? 'Wi-Fi' : 'Offline'}</button>
   <span class="stat" title="Waktu WFH"><i class="fa-regular fa-clock"></i>H${P.day} ${fmtClock(P.minutes)}</span>
@@ -370,6 +372,12 @@ function hud() {
   $('#fsBtn').onclick = () => toggleFullscreen();
   $('#acctBtn').onclick = () => openAccount();
   $('#hudBill')?.addEventListener('click', () => launch('bills'));
+  $('#hudGfx').onclick = () => {
+    if (typeof Gfx3D === 'undefined') return;
+    const m = Gfx3D.toggleQuality();
+    save(); hud();
+    toast(m === 'high' ? 'Grafis 3D: HIGH (Shadow 2048, SSAO, Bloom HDR & Refleksi)' : 'Grafis 3D: LOW (Prioritas 60 FPS)');
+  };
   $('#hudWeather').onclick = () => {
     const seq = ['cerah', 'mendung', 'hujan'];
     const nx = seq[(seq.indexOf(P.weather || 'cerah') + 1) % seq.length];
@@ -686,7 +694,8 @@ function openMenu() {
         </div>
       </div>
       <div class="row">
-        <button id="mStory" style="flex:1"><i class="fa-solid fa-film"></i> Cerita Intro</button>
+        <button id="mStory" style="flex:1"><i class="fa-solid fa-film"></i> Cerita</button>
+        <button id="mGfx" style="flex:1"><i class="fa-solid fa-wand-magic-sparkles"></i> ${typeof Gfx3D !== 'undefined' && Gfx3D.quality() === 'high' ? 'Grafis: High' : 'Grafis: Low'}</button>
         <button id="m3d" style="flex:1"><i class="fa-solid fa-cube"></i> ${P.lite ? '2D Ringan' : '3D Aktif'}</button>
         <button id="mBgm" style="flex:1"><i class="fa-solid fa-music"></i> ${BGM.isOn() ? 'Lo-Fi: On' : 'Lo-Fi: Off'}</button>
       </div>
@@ -725,6 +734,7 @@ function openMenu() {
   $('#mFs', m).onclick = () => { toggleFullscreen(); setTimeout(openMenu, 200); };
   $$('[data-ori]', m).forEach(b => b.onclick = () => { applyOrientation(b.dataset.ori); save(); openMenu(); toast(`Orientasi: ${b.dataset.ori}`); });
   $('#mStory', m).onclick = () => { close(); window.StoryIntro?.start(); };
+  $('#mGfx', m).onclick = () => { if (typeof Gfx3D !== 'undefined') { const q = Gfx3D.toggleQuality(); save(); hud(); openMenu(); toast(q === 'high' ? 'Grafis 3D: HIGH (Bloom + SSAO + Shadow 2048)' : 'Grafis 3D: LOW (60 FPS Mobile)'); } };
   $('#m3d', m).onclick = () => { P.lite = !P.lite; save(); room(); openMenu(); };
   $('#mBgm', m).onclick = () => { BGM.toggle(); P.bgm = BGM.isOn(); save(); openMenu(); };
   $('#mProf', m).onclick = () => openAccount();
@@ -1876,6 +1886,11 @@ const RENDER = {
         ${P.customWp ? '<button data-clrwp>Reset Wallpaper</button>' : ''}
       </div>
       <div class="row" style="margin-top:8px">
+        <button data-gfx="low" class="${typeof Gfx3D !== 'undefined' && Gfx3D.quality() === 'low' ? 'pri' : ''}"><i class="fa-solid fa-gauge-high"></i> 3D Low (60 FPS Mobile)</button>
+        <button data-gfx="high" class="${typeof Gfx3D !== 'undefined' && Gfx3D.quality() === 'high' ? 'pri' : ''}"><i class="fa-solid fa-wand-magic-sparkles"></i> 3D High (Bloom + SSAO + Refleksi)</button>
+      </div>
+      <div class="mut" style="font-size:11.5px;margin-top:4px">Low: shadow 1024, contact shadow, refleksi EnvMap (otomatis di HP). High: shadow 2048, SSAO, UnrealBloom HDR (&gt;1.0) &amp; planar reflection.</div>
+      <div class="row" style="margin-top:8px">
         <button data-lite><i class="fa-solid fa-cube"></i> ${P.lite ? 'Grafis: 2D Ringan' : 'Grafis: 3D'}</button>
         <button data-files><i class="fa-solid fa-folder-open"></i> File Explorer</button>
         <button id="setStory"><i class="fa-solid fa-film"></i> Tonton Cerita Intro</button>
@@ -1903,6 +1918,12 @@ const RENDER = {
     $('#chkAutoV', el).onchange = e => { P.autoVoice = e.target.checked; save(); taskbar(); toast(P.autoVoice ? 'AI Pemantau Layar aktif' : 'AI Pemantau Layar dimatikan'); };
     $('#chkAmb', el).onchange = e => { P.ambient = e.target.checked; AmbientAudio.sync(); save(); toast(P.ambient ? 'Suara Ambient Kamar aktif' : 'Suara Ambient dimatikan'); };
     $('#setStory', el).onclick = () => window.StoryIntro?.start();
+    $$('[data-gfx]', el).forEach(b => b.onclick = () => {
+      if (typeof Gfx3D === 'undefined') return;
+      const m = Gfx3D.setQuality(b.dataset.gfx);
+      save(); hud(); RENDER.settings(el);
+      toast(m === 'high' ? 'Grafis 3D: HIGH (Shadow 2048, SSAO, Bloom HDR & Refleksi)' : 'Grafis 3D: LOW (Prioritas 60 FPS)');
+    });
     $$('[data-wp]', el).forEach(b => b.onclick = () => { P.wp = +b.dataset.wp; P.customWp = ''; applyWallpaper(); save(); RENDER.settings(el); });
     $('[data-clrwp]', el)?.addEventListener('click', () => { P.customWp = ''; applyWallpaper(); save(); RENDER.settings(el); toast('Wallpaper direset'); });
     $('#wpUp', el).onchange = async e => {

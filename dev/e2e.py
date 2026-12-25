@@ -3,6 +3,7 @@ import re, pathlib, http.server, threading, functools
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent / 'docs'
 V = pathlib.Path('/tmp/vend/node_modules/sql.js/dist')
+THREE_DIR = pathlib.Path('/tmp/vend/node_modules/three')
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8765), functools.partial(Q, directory=str(ROOT)))
@@ -13,12 +14,21 @@ def cdn(route):
     route.fulfill(path=str(V / name), content_type='application/wasm' if name.endswith('wasm') else 'application/javascript',
                   headers={'Access-Control-Allow-Origin': '*'})
 
+def three_cdn(route):
+    rel = route.request.url.split('three@0.160.0/', 1)[-1].split('?')[0]
+    p = THREE_DIR / rel
+    if p.exists():
+        route.fulfill(path=str(p), content_type='application/javascript', headers={'Access-Control-Allow-Origin': '*'})
+    else:
+        route.abort()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     errors = []
     def page(w, h, touch=False):
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch)
         c.route('https://cdnjs.cloudflare.com/ajax/libs/sql.js/**', cdn)
+        c.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**', three_cdn)
         c.route(re.compile(r'font-awesome|gstatic|firebase(io|database)|googleapis|ytimg|youtube'), lambda r: r.abort())  # isolasi offline E2E
         pg = c.new_page()
         pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -28,6 +38,10 @@ with sync_playwright() as p:
         return pg
 
     pg = page(1280, 800)
+    pg.wait_for_timeout(1200)
+    pg.evaluate("document.querySelector('#storyOverlay [data-sskip]')?.click(); document.querySelector('#tutCard [data-skip]')?.click()")
+    pg.evaluate("Gfx3D.setQuality('high'); Gfx3D.setQuality('low'); Gfx3D.setQuality('high')")
+    pg.wait_for_timeout(600)
     pg.screenshot(path='/tmp/s1.png')
     ids = pg.evaluate('MISSIONS.map(m=>m.id)')
     failed = []
@@ -59,8 +73,15 @@ with sync_playwright() as p:
     t = pg.locator('.term input'); t.fill('mysql -e "SELECT nama FROM produk LIMIT 2"'); t.press('Enter')
     assert 'Keyboard' in pg.locator('.term').inner_text()
 
+    pg.evaluate("P.minutes = 600; World3D.enter()"); pg.wait_for_timeout(1600)
+    pg.evaluate("Gfx3D.setQuality('low'); Gfx3D.setQuality('high')")
+    pg.wait_for_timeout(500)
+    pg.screenshot(path='/tmp/s_world.png')
+    pg.evaluate("World3D.exit()"); pg.wait_for_timeout(400)
+    pg.evaluate("Room3D.unmount()")
+
     m = page(375, 740, True)
-    m.wait_for_selector('#storyOverlay', timeout=5000)
+    m.wait_for_selector('#storyOverlay', timeout=15000)
     m.screenshot(path='/tmp/m0_story.png')
     m.click('#storyOverlay [data-sskip]')
     m.evaluate("document.querySelector('#tutCard [data-skip]')?.click()")
@@ -69,6 +90,7 @@ with sync_playwright() as p:
     m.evaluate("accept('m2')"); m.wait_for_timeout(200); m.screenshot(path='/tmp/m3.png')
     m.evaluate("launch('erd')"); m.screenshot(path='/tmp/m4.png')
     print('lebar halaman HP:', m.evaluate('document.documentElement.scrollWidth'))
+    m.context.close()
 
     # panel pengajar -> muncul realtime di tab simulator pada browser yang sama
     t = pg.context.new_page(); t.on('pageerror', lambda e: errors.append(str(e)))
