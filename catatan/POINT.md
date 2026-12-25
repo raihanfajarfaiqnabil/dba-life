@@ -33,10 +33,14 @@ ship-web-games, test-playable-web-games, design-glass-game-hud, build-game-audio
 - [x] Profil & Akun opsional (nama, tahun lahir, warna avatar, daftar/login Email+Password, link akun tamu tanpa hilang progres, cloud save sync)
 - [x] Aplikasi **Teman & Chat** (5 karakter AI Gemini dengan filter usia <18 sahabat / 18+ pasangan sopan + tambah teman & chat realtime antar pengguna)
 - [x] Aplikasi **Toko & Upgrade** (7 item upgrade dengan efek XP/gaji/energi/fokus + tampil di kamar 3D/2D)
+- [x] **PWA Installable** (`manifest.json`, `icon-192.png`, `icon-512.png`, `firebase-messaging-sw.js`) + **Web Push FCM** (`api/notify.js`, registrasi token `dbsim/pushTokens`, pengingat berkala tiap 3 jam)
+- [x] **Cloudinary Upload** (`nwtv2889` / `evermore_upload`) + aplikasi **File Explorer** (upload gambar/dokumen, pasang wallpaper kustom, foto profil, buat/edit skrip SQL)
+- [x] **Mode Telepon** (`phone`): telepon suara dengan senior/teman/pasangan memakai Text-to-Speech sesuai gender + input suara mikrofon + telepon masuk otomatis jika kesulitan misi
+- [x] **Centang Mode 18+ & Easter Egg** di Pengaturan (tema Cyberpunk 18+, mode pasangan sopan, perintah rahasia Terminal `matrix`, `hack`, `secret`, `sudo`)
 - [x] Rules Firebase ketat (`firebase/database.rules.json`) + `README.md` diperbarui
-- [x] Diuji di browser otomatis: 29/29 misi lulus, semua 15 aplikasi & panel pengajar lulus, layar 1280px dan 375px, 0 error JS
-- [ ] Pengguna: isi `GEMINI_API_KEY` di Vercel Environment Variables + Redeploy
-- [ ] Pengguna: pasang `firebase/database.rules.json` di Firebase Console, aktifkan Anonymous + Email/Password, dan buat `dbsim/admins/<UID> = true`
+- [x] Diuji di browser otomatis: 29/29 misi lulus, semua 17 aplikasi & panel pengajar lulus, layar 1280px dan 375px, 0 error JS
+- [x] Pengguna: `GEMINI_API_KEY` aktif di Vercel (`/api/health` → `"gemini": true`)
+- [ ] Pengguna: pasang `firebase/database.rules.json` terbaru di Firebase Console + buat `dbsim/admins/<UID> = true` (dan opsional `FIREBASE_SERVICE_ACCOUNT` di Vercel untuk push background luar browser)
 
 ## Struktur repository
 docs/ (website), api/ (serverless Vercel untuk Gemini), firebase/, catatan/, dev/ (src, build.py, tes), vercel.json dan README.md di akar.

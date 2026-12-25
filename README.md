@@ -34,6 +34,8 @@ API key Gemini **tidak pernah** ditulis di kode atau dikirim ke browser. Browser
 | `GEMINI_MODEL` | default `gemini-2.5-flash` | tidak |
 | `ADMIN_DAILY_LIMIT` | batas generate per admin per hari (default 60) | tidak |
 | `CHAT_LIMIT_GUEST` / `CHAT_LIMIT_USER` | batas chat per hari tamu / akun (default 30 / 120) | tidak |
+| `FIREBASE_SERVICE_ACCOUNT` | isi JSON Service Account Firebase (untuk kirim Web Push FCM saat pengguna di luar browser via `/api/notify`) | tidak |
+| `CRON_SECRET` | token rahasia opsional untuk memicu `GET /api/notify` dari layanan cron berkala (mis. tiap 3 jam) | tidak |
 
 3. **Deployments → Redeploy** (env baru berlaku setelah deploy ulang).
 4. Cek: buka `https://NAMA.vercel.app/api/health` dan pastikan muncul `"gemini": true`.

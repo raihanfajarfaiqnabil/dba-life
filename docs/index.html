@@ -153,6 +153,7 @@ iframe.pv{width:100%;border:0;background:#fff;border-radius:10px;min-height:240p
       <button data-room="sleep">🛏️ Tidur</button>
       <button data-room="walk">🚶 Jalan</button>
       <button data-room="social">💬 Ngobrol</button>
+      <button data-room="phone">📞 Telepon</button>
       <button data-room="shop">🛒 Toko</button>
       <button id="mode3d" title="Ganti tampilan 3D / 2D Ringan">🧊 3D</button>
     </div>
@@ -1225,7 +1226,7 @@ function beep(kind = 'click') {
   if (P.mute) return;
   try {
     ac ||= new AudioContext(); ac.resume();
-    const notes = { click: [[600, .03]], ok: [[523, .1], [659, .1], [784, .2]], err: [[180, .18]], mail: [[880, .08], [1175, .12]] }[kind];
+    const notes = { click: [[600, .03]], ok: [[523, .1], [659, .1], [784, .2]], err: [[180, .18]], mail: [[880, .08], [1175, .12]], ring: [[660, .12], [880, .12], [660, .12], [880, .18]] }[kind];
     let t = ac.currentTime;
     for (const [f, d] of notes) {
       const o = ac.createOscillator(), g = ac.createGain();
@@ -1361,6 +1362,7 @@ const ACT = {
     say(Room3D.isActive() ? 'Jalan-jalan di kamar (klik lantai juga bisa!)' : 'Berjalan sebentar merilekskan pikiran...');
   },
   social: () => launch('social'),
+  phone: () => launch('phone'),
   shop: () => launch('shop')
 };
 
@@ -1369,7 +1371,7 @@ const APPS = {
   mail: ['Email Tugas', 'mail'], materi: ['Materi', 'book-open'], sql: ['SQL Workbench', 'mysql'], code: ['Code Editor', 'vscode'],
   browser: ['Browser', 'chrome'], term: ['Terminal', 'linux'], erd: ['ER Diagram', 'postgresql'], monitor: ['Monitor Server', 'activity'],
   users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], files: ['File Explorer', 'folder'], review: ['Review & Kuis', 'brain'],
-  social: ['Teman & Chat', 'users'], shop: ['Toko & Upgrade', 'shopping-cart'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
+  social: ['Teman & Chat', 'users'], phone: ['Telepon', 'phone'], shop: ['Toko & Upgrade', 'shopping-cart'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
 };
 const open = {}; let z = 1;
 function showOS(on) { $('#os').style.display = on ? 'block' : 'none'; $('#room').style.display = on ? 'none' : 'flex'; if (on) { Room3D.unmount(); desktop(); } else room(); hud(); beep(); }
@@ -1418,13 +1420,14 @@ const refresh = (...ks) => ks.forEach(k => open[k] && RENDER[k]($('.body', open[
 function md(t) { return String(t || '').split('```').map((p, i) => i % 2 ? `<pre>${esc(p.trim())}</pre>` : esc(p).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>')).join(''); }
 function missionCard(m) {
   return m ? `<div class="card"><b>${esc(m.title)}</b> <span class="tag">${esc(m.level)}</span> ${P.done[m.id] ? '<span class="tag ok">Selesai</span>' : ''}<div>${md(m.story)}</div>
-  <div class="row" style="margin-top:8px"><button data-mi="materi">${ic('book-open')} Materi</button><button data-mi="sol">${ic('key')} Lihat solusi</button><button data-mi="reset">${ic('rotate-ccw')} Ulang data</button><button class="pri" data-mi="send">${ic('send')} Kirim jawaban</button></div></div>`
+  <div class="row" style="margin-top:8px"><button data-mi="materi">${ic('book-open')} Materi</button><button data-mi="call">${ic('phone')} Telepon Senior</button><button data-mi="sol">${ic('key')} Lihat solusi</button><button data-mi="reset">${ic('rotate-ccw')} Ulang data</button><button class="pri" data-mi="send">${ic('send')} Kirim jawaban</button></div></div>`
   : '<div class="card mut">Mode bebas (database toko). Ambil tugas lewat Email Tugas.</div>';
 }
 function bindMission(el) {
   $$('[data-mi]', el).forEach(b => b.onclick = () => {
     const m = mission(), a = b.dataset.mi;
     if (a === 'materi') launch('materi');
+    if (a === 'call') { startCall('rina'); launch('phone'); }
     if (a === 'send') submit();
     if (a === 'reset' && confirm('Kembalikan database misi ini ke kondisi awal?')) { loadEngine(true); save(); refresh('sql', 'erd', 'users', 'monitor', 'backup'); toast('Database direset'); }
     if (a === 'sol') {
@@ -1435,8 +1438,9 @@ function bindMission(el) {
     }
   });
 }
+let failStreak = 0;
 function accept(id) {
-  P.cur = id; loadEngine(); save();
+  P.cur = id; failStreak = 0; loadEngine(); save();
   Object.keys(open).forEach(k => { if (['sql', 'code', 'browser', 'erd', 'users', 'monitor', 'backup', 'term'].includes(k)) refresh(k); });
   launch(mission().app === 'web' ? 'code' : 'sql');
 }
@@ -1450,8 +1454,11 @@ async function submit() {
   }
   if (!checkMission(m, engine, web, code)) {
     tick(10, -6, -8); beep('err'); say('Hmm, belum tepat. Coba lagi.');
+    failStreak++;
+    if (failStreak === 2 && Cloud.online) incomingCall(m.level === 'Expert' || m.level === 'Mahir' ? 'dimas' : 'rina', `Butuh bantuan untuk "${m.title}"?`);
     return toast(m.check.type === 'result' ? 'Hasil SELECT terakhir belum sesuai. Jalankan query dulu, cek kolom dan urutannya.' : 'Belum sesuai dengan tugas. Baca lagi permintaannya.', true);
   }
+  failStreak = 0;
   beep('ok'); say('Mantap! Tugas selesai.');
   if (!P.done[m.id]) {
     const baseXp = Math.round(xpOf(m) * (work[m.id]?.peek ? .5 : 1));
@@ -1626,15 +1633,28 @@ const RENDER = {
     print('Linux db-server. Ketik "help" untuk daftar perintah.');
     const fmt = r => r.message || [r.columns.join(' | '), ...r.values.map(v => v.join(' | '))].join('\n');
     const CMD = {
-      help: () => 'help, ls, whoami, date, neofetch, ping <host>, ps, kill <id>, mysqldump, mysql -e "SQL", systemctl status mysql, tail log, clear',
+      help: () => 'help, ls, whoami, date, neofetch, ping <host>, ps, kill <id>, mysqldump, mysql -e "SQL", systemctl status mysql, tail log, clear' + (P.mode18 ? ', matrix, hack, secret' : ''),
       ls: () => ['backup/', 'dump.sql', ...Object.keys(engine.backups)].join('  '),
       whoami: () => 'dba', date: () => new Date().toString(),
-      neofetch: () => `${P.name}@db-server\nOS: Linux (simulasi)\nDB: SQLite ${engine.one('select sqlite_version()')}\nRank: ${rank()}  XP: ${P.xp}`,
+      neofetch: () => `${P.name}@db-server\nOS: Linux (simulasi)\nDB: SQLite ${engine.one('select sqlite_version()')}\nRank: ${rank()}  XP: ${P.xp}${P.mode18 ? '\nMode: 18+ VIP Unlocked' : ''}`,
       ping: a => `PING ${a[0] || 'localhost'}: 56 bytes\n64 bytes time=0.42 ms\n64 bytes time=0.39 ms\n(simulasi)`,
       ps: () => fmt(exec('SHOW PROCESSLIST')[0]), kill: a => fmt(exec('KILL ' + parseInt(a[0]))[0]),
       mysqldump: () => engine.dump(),
       mysql: (a, line) => { const m = line.match(/-e\s+(["'])([\s\S]*)\1/); return m ? exec(m[2]).map(fmt).join('\n') : 'Pakai: mysql -e "SELECT ..."'; },
       systemctl: () => '● mysql.service - active (running)', tail: () => fmt(engine.q('SELECT * FROM _log')),
+      sudo: a => a.join(' ').includes('rm -rf') ? '⚠️ Nice try! Untung kamu DBA sejati yang selalu punya BACKUP DATABASE!' : 'Permission granted (simulasi).',
+      matrix: () => { toggleMatrix(); return '🟩 Matrix Digital Rain toggled! (Ketik matrix lagi untuk berhenti)'; },
+      hack: () => {
+        if (!P.mode18) return '🔒 Perintah Easter Egg ini terkunci. Aktifkan centang Mode 18+ di Pengaturan!';
+        toggleMatrix(true); beep('ok');
+        return '[ACCESS GRANTED] Bypassing mainframe...\n> SELECT * FROM secret_vault;\n> Status: Kamu sekarang resmi jadi Cyber DBA! 🕶️';
+      },
+      secret: () => {
+        if (!P.mode18) return '🔒 Aktifkan centang Mode 18+ di Pengaturan untuk membuka Easter Egg ini!';
+        let bonus = '';
+        if (!P.eggBonus) { P.eggBonus = 1; P.money += 50000; P.xp += 50; save(); publishScore(); beep('ok'); bonus = '\n🎉 BONUS RAHASIA: +Rp50.000 & +50 XP!'; }
+        return '✨ EASTER EGG 18+ TERBUKA:\n1. Wallpaper "Cyberpunk 18+" di Pengaturan\n2. Mode pasangan sopan Nadia & Raka di Chat & Telepon\n3. Perintah Terminal: matrix, hack, sudo rm -rf /' + bonus;
+      },
       clear: () => { out.textContent = ''; return ''; }
     };
     inp.onkeydown = e => {
@@ -1891,6 +1911,78 @@ const RENDER = {
     $$('[data-rej]', body).forEach(b => b.onclick = () => Cloud.db.ref(`dbsim/requests/${uid}/${b.dataset.rej}`).remove());
     $$('[data-chat]', body).forEach(b => b.onclick = () => { activeChat = b.dataset.chat; RENDER.social(el); });
   },
+  phone(el) {
+    const CONTACTS = [
+      { id: 'rina', name: 'Bu Rina', emoji: '👩‍💼', gender: 'female', role: 'Senior Mentor DBA · Bantuan SQL' },
+      { id: 'dimas', name: 'Pak Dimas', emoji: '👨‍💻', gender: 'male', role: 'IT Lead Senior · Server & optimasi' },
+      { id: 'sari', name: 'Sari', emoji: '😊', gender: 'female', role: 'Rekan Sales · Diskusi bisnis' },
+      { id: 'nadia', name: 'Nadia', emoji: '🌸', gender: 'female', role: isAdult() ? 'Pasangan (18+, sopan)' : 'Sahabat dekat' },
+      { id: 'raka', name: 'Raka', emoji: '🎸', gender: 'male', role: isAdult() ? 'Pasangan (18+, sopan)' : 'Sahabat dekat' }
+    ];
+    if (!callState) {
+      el.innerHTML = `<div class="card"><b>📞 Telepon Suara (Text-to-Speech)</b><div class="mut" style="font-size:12px">Telepon senior untuk petunjuk misi lebih mudah, atau ngobrol dengan teman/pasangan. Suara otomatis menyesuaikan gender!</div></div>
+      <div class="npc-grid">${CONTACTS.map(c => `<div class="card npc-card"><div class="row"><span style="font-size:26px">${c.emoji}</span><div><b>${c.name}</b><div class="mut" style="font-size:11px">${c.gender === 'female' ? 'Suara Wanita' : 'Suara Pria'}</div></div></div><div class="mut" style="font-size:11.5px;flex:1">${c.role}</div><button class="pri" data-dial="${c.id}" style="margin-top:6px">📞 Telepon</button></div>`).join('')}</div>`;
+      $$('[data-dial]', el).forEach(b => b.onclick = () => { startCall(b.dataset.dial); RENDER.phone(el); });
+      return;
+    }
+    const c = CONTACTS.find(x => x.id === callState.npc) || CONTACTS[0];
+    const mm = String(Math.floor(callState.sec / 60)).padStart(2, '0'), ss = String(callState.sec % 60).padStart(2, '0');
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    el.innerHTML = `<div class="call-stage">
+      <div class="call-av ${callState.ringing ? 'ringing' : ''}">${c.emoji}</div>
+      <b>${c.name}</b> <span class="tag">${c.gender === 'female' ? '♀' : '♂'}</span>
+      <div class="mut" id="callTime" style="font-size:12.5px;margin:2px 0 8px">${callState.ringing ? 'Berdering...' : `Terhubung · ${mm}:${ss}`}</div>
+      <div class="row" style="justify-content:center">
+        <button id="cTts">${callTts ? '🔊 Suara Aktif' : '🔇 Suara Bisu'}</button>
+        <button id="cEnd" style="background:#dc2626;border-color:#f87171;color:#fff;font-weight:600">📵 Tutup Telepon</button>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:6px">
+      ${mission() ? `<button data-qsay="Tolong kasih petunjuk langkah pertama untuk misi ${esc(mission().title)} dong">💡 Petunjuk misi ini</button>` : ''}
+      <button data-qsay="Jelaskan konsep SQL yang penting untuk tugas ini secara singkat">📖 Jelaskan konsep</button>
+      <button data-qsay="Halo, lagi santai? Semangatin aku kerja dong!">☕ Ngobrol santai</button>
+    </div>
+    <div class="chatlog" id="callLog" style="max-height:200px">${callState.log.map(m => `<div class="bubble ${m.role === 'user' ? 'me' : 'them'}">${esc(m.text)}</div>`).join('')}</div>
+    <form id="callForm" class="row" style="flex-wrap:nowrap">
+      <input name="msg" maxlength="400" placeholder="Ketik atau klik 🎤 untuk bicara..." required autocomplete="off">
+      ${SR ? '<button type="button" id="cMic" title="Bicara pakai mikrofon">🎤</button>' : ''}
+      <button class="pri">Kirim</button>
+    </form>`;
+    const log = $('#callLog', el); log.scrollTop = 1e9;
+    $('#cTts', el).onclick = () => { callTts = !callTts; if (!callTts) stopSpeak(); RENDER.phone(el); };
+    $('#cEnd', el).onclick = () => { endCall(); RENDER.phone(el); };
+    const ask = async text => {
+      if (!callState || !text.trim()) return;
+      callState.log.push({ role: 'user', text });
+      log.insertAdjacentHTML('beforeend', `<div class="bubble me">${esc(text)}</div><div class="bubble them mut" id="cWait">${c.name} sedang menjawab...</div>`);
+      log.scrollTop = 1e9;
+      try {
+        const hist = callState.log.slice(-9, -1);
+        const r = await AI.call('chat', { npc: c.id, call: true, message: text, history: hist, ctx: { name: P.name, rank: rank(), mission: mission()?.title || '' } }, 35000);
+        if (!callState) return;
+        $('#cWait', log)?.remove();
+        callState.log.push({ role: 'model', text: r.reply });
+        log.insertAdjacentHTML('beforeend', `<div class="bubble them">${esc(r.reply)}</div>`);
+        log.scrollTop = 1e9;
+        speak(r.reply, c.gender);
+        P.focus = Math.min(100, P.focus + 3); save();
+      } catch (er) {
+        $('#cWait', log)?.remove();
+        log.insertAdjacentHTML('beforeend', `<div class="err" style="font-size:12px">✖ ${esc(er.message)}</div>`);
+      }
+    };
+    $$('[data-qsay]', el).forEach(b => b.onclick = () => ask(b.dataset.qsay));
+    $('#callForm', el).onsubmit = e => { e.preventDefault(); const v = e.target.msg.value.trim(); e.target.msg.value = ''; ask(v); };
+    $('#cMic', el)?.addEventListener('click', () => {
+      try {
+        const rec = new SR(); rec.lang = 'id-ID'; rec.interimResults = false;
+        const btn = $('#cMic', el); btn.textContent = '🔴';
+        rec.onresult = ev => { btn.textContent = '🎤'; const t = ev.results[0]?.[0]?.transcript; if (t) ask(t); };
+        rec.onerror = rec.onend = () => { btn.textContent = '🎤'; };
+        rec.start();
+      } catch { toast('Mikrofon tidak tersedia di browser ini', true); }
+    });
+  },
   shop(el) {
     const emojis = { plant: '🪴', lamp: '💡', monitor: '🖥️', cat: '🐱', espresso: '☕', server: '🗄️', rgb: '🌈' };
     el.innerHTML = `<div class="card row"><b style="flex:1">🛒 Toko & Upgrade Kamar 3D</b><span class="tag ok">Saldo: Rp${P.money.toLocaleString('id')}</span></div>` +
@@ -1974,6 +2066,90 @@ const RENDER = {
 let scores = {}, uid = null, authUser = null, cloudTimer = null;
 let socialTab = 'ai', activeChat = null, chatRef = null, friends = {}, friendReqs = {};
 const aiChat = store.get('dbsim_aichat', {});
+
+/* ---------- Telepon Suara (TTS gender-matched) & Matrix Easter Egg ---------- */
+let callState = null, callTimer = null, callTts = true;
+function stopSpeak() { try { window.speechSynthesis?.cancel(); } catch {} }
+function speak(text, gender = 'female') {
+  if (!callTts || P.mute || !('speechSynthesis' in window)) return;
+  try {
+    stopSpeak();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/[*_`#]/g, ''));
+    u.lang = 'id-ID';
+    const vs = speechSynthesis.getVoices();
+    const idVs = vs.filter(v => /id[-_]?id|indones/i.test(v.lang + ' ' + v.name));
+    const pool = idVs.length ? idVs : vs;
+    const match = gender === 'male'
+      ? pool.find(v => /ardi|male|pria|man|david|daniel/i.test(v.name))
+      : pool.find(v => /gadis|damayanti|female|wanita|woman|samantha|zira|google bahasa/i.test(v.name));
+    if (match) u.voice = match;
+    else if (idVs[0]) u.voice = idVs[0];
+    u.pitch = gender === 'male' ? 0.82 : 1.18;
+    u.rate = gender === 'male' ? 0.98 : 1.02;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+function startCall(npcId) {
+  endCall();
+  const gender = (npcId === 'dimas' || npcId === 'raka') ? 'male' : 'female';
+  const greets = {
+    rina: `Halo ${P.name}, ini Bu Rina. Ada tugas SQL yang mau kita bahas bareng?`,
+    dimas: `Halo ${P.name}, Pak Dimas di sini. Gimana server dan query-nya, aman?`,
+    sari: `Hai ${P.name}! Lagi sibuk banget ya? Yuk ngobrol sebentar!`,
+    nadia: isAdult() ? `Halo sayang, kangen nih! Semangat ya ngerjain database-nya.` : `Hai ${P.name}! Lagi ngerjain misi apa nih? Semangat ya!`,
+    raka: isAdult() ? `Halo sayang, jangan lupa istirahat ya. Aku selalu dukung kamu.` : `Yo ${P.name}! Lagi ngoding SQL? Cerita dong kalau ada yang susah!`
+  };
+  callState = { npc: npcId, ringing: true, sec: 0, log: [] };
+  beep('ring');
+  setTimeout(() => {
+    if (!callState || callState.npc !== npcId) return;
+    callState.ringing = false;
+    const g = greets[npcId] || 'Halo!';
+    callState.log.push({ role: 'model', text: g });
+    speak(g, gender);
+    refresh('phone');
+    callTimer = setInterval(() => {
+      if (!callState) return clearInterval(callTimer);
+      callState.sec++;
+      const el = $('#callTime');
+      if (el) el.textContent = `Terhubung · ${String(Math.floor(callState.sec / 60)).padStart(2, '0')}:${String(callState.sec % 60).padStart(2, '0')}`;
+    }, 1000);
+  }, 1100);
+}
+function endCall() {
+  clearInterval(callTimer); callTimer = null;
+  callState = null; stopSpeak();
+}
+function incomingCall(npcId, note) {
+  if (callState || $('.incoming')) return;
+  const names = { rina: '👩‍💼 Bu Rina', dimas: '👨‍💻 Pak Dimas', sari: '😊 Sari', nadia: '🌸 Nadia', raka: '🎸 Raka' };
+  const d = document.createElement('div'); d.className = 'incoming';
+  d.innerHTML = `<div><b>${names[npcId] || 'Senior'} menelepon...</b><div class="mut" style="font-size:12px">${esc(note || 'Ingin bicara denganmu')}</div></div>
+    <button class="pri" data-ans style="background:#059669;border-color:#34d399">📞 Angkat</button><button data-dec>Tolak</button>`;
+  document.body.append(d); beep('ring');
+  const kill = () => d.remove();
+  const auto = setTimeout(kill, 14000);
+  $('[data-ans]', d).onclick = () => { clearTimeout(auto); kill(); startCall(npcId); launch('phone'); };
+  $('[data-dec]', d).onclick = () => { clearTimeout(auto); kill(); };
+}
+let matrixStop = null;
+function toggleMatrix(forceOn) {
+  if (matrixStop && !forceOn) { matrixStop(); return; }
+  if (matrixStop) return;
+  const c = document.createElement('canvas'); c.id = 'matrix';
+  c.width = innerWidth; c.height = innerHeight; document.body.append(c);
+  const ctx = c.getContext('2d'), cols = Math.floor(c.width / 16), drops = Array(cols).fill(1);
+  const id = setInterval(() => {
+    ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#22c55e'; ctx.font = '14px monospace';
+    drops.forEach((y, i) => {
+      ctx.fillText(String.fromCharCode(0x30A0 + Math.random() * 96), i * 16, y * 16);
+      drops[i] = y * 16 > c.height && Math.random() > 0.975 ? 0 : y + 1;
+    });
+  }, 45);
+  matrixStop = () => { clearInterval(id); c.remove(); matrixStop = null; };
+  setTimeout(() => { if (matrixStop) matrixStop(); }, 12000);
+}
 function watchSocial() {
   if (!Cloud.online || !uid) return;
   Cloud.watch('friends/' + uid, v => { friends = v || {}; refresh('social'); });

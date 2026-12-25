@@ -42,7 +42,7 @@ with sync_playwright() as p:
         pg.evaluate('async()=>{P.energy=100;await submit()}')
         if early or not pg.evaluate('i=>!!P.done[i]', i): failed.append((i, early))
     print('misi:', len(ids), 'gagal:', failed)
-    for k in ['erd', 'monitor', 'users', 'backup', 'term', 'board', 'materi', 'browser', 'settings', 'mail', 'review', 'social', 'shop']:
+    for k in ['erd', 'monitor', 'users', 'backup', 'files', 'term', 'board', 'materi', 'browser', 'settings', 'mail', 'review', 'social', 'phone', 'shop']:
         pg.evaluate('k=>launch(k)', k)
     pg.evaluate('openAccount()'); pg.evaluate("document.querySelector('#modal [data-close]').click()")
     pg.evaluate("accept('x8')"); pg.wait_for_timeout(500)
