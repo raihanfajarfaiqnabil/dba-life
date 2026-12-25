@@ -65,9 +65,80 @@
   };
   setInterval(layout, 200); layout();
 
+  /* ---------- Kak Dini: pemandu yang bicara (Text-to-Speech) ---------- */
+  const FACE = `<svg class="dini" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="49" fill="#bae6fd"/><path d="M20 100q2-28 30-28t30 28z" fill="#7c3aed"/>
+    <g class="d-head"><path d="M20 50q0-36 30-36t30 36q0 18-6 24H26q-6-6-6-24z" fill="#3b2316"/><ellipse cx="50" cy="48" rx="23" ry="26" fill="#f2c29b"/>
+    <path d="M27 42q4-22 27-20t19 20q-20-2-30-14q-4 10-16 14z" fill="#3b2316"/>
+    <g class="d-eyes" fill="#1f2937"><circle cx="41" cy="48" r="3.2"/><circle cx="59" cy="48" r="3.2"/></g>
+    <g fill="none" stroke="#1e293b" stroke-width="1.6"><circle cx="41" cy="48" r="7.5"/><circle cx="59" cy="48" r="7.5"/><path d="M48.5 48h3"/></g>
+    <ellipse class="d-mouth" cx="50" cy="63" rx="7" ry="2" fill="#9f1239"/></g></svg>`;
+  const tts = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  let voiceOn = store.get('dbsim_voice', true), run = 0, waitTimer;
+  const talking = on => $$('.dini').forEach(f => f.classList.toggle('talk', on));
+  function hush() { run++; clearTimeout(waitTimer); if (tts) speechSynthesis.cancel(); talking(false); }
+  // Ubah teks materi menjadi kalimat yang enak didengar
+  const sentences = text => String(text || '')
+    .replace(/```[\s\S]*?```/g, ' Contoh kodenya ada di layar. ')
+    .replace(/(^|\s)\*(?=\s|$)/g, '$1bintang').replace(/(\w)_(?=\w)/g, '$1 ').replace(/[`*#]/g, '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
+    .split(/(?<=[.!?:])\s+|\n+/).map(x => x.trim()).filter(Boolean);
+  const spoken = x => x.replace(/\bSQL\b/g, 'es ki el').replace(/\bDBA\b/g, 'de be a').replace(/\bWHERE\b/g, 'wér').replace(/＋\/－/g, 'plus dan minus');
+  // Bacakan per kalimat sambil menyorot kalimatnya di layar
+  function speak(box) {
+    hush();
+    const parts = $$('[data-say]', box), id = run;
+    const next = i => {
+      parts.forEach((p, n) => p.classList.toggle('now', n === i));
+      if (id !== run || i >= parts.length || !box.isConnected) { if (id === run) talking(false); return; }
+      parts[i].scrollIntoView({ block: 'nearest' });
+      const text = parts[i].textContent; talking(true);
+      let done = false;
+      const go = () => { if (done || id !== run) return; done = true; clearTimeout(waitTimer); next(i + 1); };
+      if (tts && voiceOn && !P.mute) {
+        const u = new SpeechSynthesisUtterance(spoken(text));
+        u.lang = 'id-ID'; u.rate = 1; u.pitch = 1.15;
+        const v = speechSynthesis.getVoices().find(v => /^id([-_]|$)/i.test(v.lang)); if (v) u.voice = v;
+        u.onend = u.onerror = go; speechSynthesis.speak(u);
+        waitTimer = setTimeout(go, 3000 + text.length * 120);      // cadangan bila browser tidak memberi tanda selesai
+      } else waitTimer = setTimeout(go, 700 + text.length * 45);
+    };
+    next(0);
+  }
+  const lines = text => sentences(text).map(x => `<span data-say>${esc(x)}</span>`).join(' ');
+  const voiceBtn = () => `<button data-voice aria-pressed="${voiceOn}">${voiceOn ? '🔊 Suara' : '🔇 Hening'}</button>`;
+  function bindVoice(box) {
+    $('[data-voice]', box).onclick = e => { voiceOn = !voiceOn; store.set('dbsim_voice', voiceOn); e.currentTarget.outerHTML = voiceBtn(); bindVoice(box); speak(box); };
+    $('[data-replay]', box).onclick = () => speak(box);
+    if (!tts) $('[data-voice]', box).hidden = true;
+  }
+
+  // Penjelasan untuk tugas yang sedang dikerjakan
+  let teacher = null;
+  function closeTeacher() { if (!teacher) return; hush(); teacher.remove(); teacher = null; }
+  function explain() {
+    const m = mission(); if (!m) return toast('Ambil dulu satu tugas di Email Tugas');
+    closeTeacher(); if (card) stop();
+    teacher = el('<div id="teacher" role="dialog" aria-label="Penjelasan Kak Dini"></div>');
+    teacher.innerHTML = `<div class="who">${FACE}<div><b>Kak Dini</b><small>Penjelasan: ${esc(m.title)}</small></div><button data-x aria-label="Tutup">✕</button></div>
+      <div class="talktext">${lines('Halo! Ayo kita pahami tugas ini. ' + (m.story || '') + ' \n Sekarang materinya. ' + (m.materi || 'Tugas ini belum punya materi.') + ' \n Coba kerjakan sendiri dulu ya. Kamu pasti bisa!')}</div>
+      ${String(m.materi || '').split('```').filter((_, i) => i % 2).map(c => `<pre>${esc(c.trim())}</pre>`).join('')}
+      <div class="row">${voiceBtn()}<button data-replay>↻ Ulangi</button></div>`;
+    $('[data-x]', teacher).onclick = closeTeacher;
+    bindVoice(teacher); speak(teacher);
+  }
+  // Tombol "Jelaskan" ditempel pada kartu tugas setiap kali jendela digambar
+  const addExplain = () => $$('[data-mi="send"]').forEach(b => {
+    if (b.parentNode.querySelector('[data-explain]')) return;
+    const x = document.createElement('button'); x.type = 'button'; x.dataset.explain = 1; x.textContent = '👩‍🏫 Jelaskan';
+    x.onclick = explain; b.before(x);
+  });
+  new MutationObserver(addExplain).observe($('#os'), { childList: true, subtree: true });
+  addEventListener('pagehide', hush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+
   /* ---------- Tutorial: sorot satu hal, jelaskan, tunggu pemain ---------- */
   const STEPS = [
-    { t: 'Selamat datang di DBA Life 👋', d: 'Kamu akan belajar menjadi Database Administrator. Ikuti sorotan kuning, sekitar 2 menit saja.' },
+    { t: 'Selamat datang di DBA Life 👋', d: 'Halo, aku Kak Dini! Aku akan menemanimu belajar menjadi Database Administrator. Ikuti sorotan kuning, sekitar 2 menit saja.' },
     { s: '#stick', t: 'Gerakkan karaktermu', d: 'Geser joystick ini (laptop: tombol WASD atau panah). Dekati kopi, roti, buku, atau kasur, lalu tekan tombol aksi yang muncul.' },
     { s: '#camTools', t: 'Atur kamera', d: '🎥 mengganti sudut: bebas, belakang, depan, atau mata. ＋/－ untuk zoom. 📳 memakai sensor HP.' },
     { s: '[data-room=laptop]', t: 'Mulai bekerja', d: 'Tekan Laptop untuk membuka komputer.', click: true },
@@ -94,12 +165,13 @@
     i = n; advancing = false; place.seen = -1;
     if (i >= STEPS.length) return stop();
     const s = STEPS[i];
-    card.innerHTML = `<small>Langkah ${i + 1} dari ${STEPS.length}</small><b>${s.t}</b><p>${s.d}</p><div class="row"><button data-skip>Lewati tutorial</button><button class="pri" data-next>${i === STEPS.length - 1 ? 'Selesai' : s.click ? 'Lewati langkah' : 'Lanjut'}</button></div>`;
+    card.innerHTML = `<div class="who">${FACE}<div><small>Kak Dini · Langkah ${i + 1} dari ${STEPS.length}</small><b>${s.t}</b></div></div><p>${lines(s.d)}</p><div class="row">${voiceBtn()}<button data-replay aria-label="Ulangi suara">↻</button></div><div class="row"><button data-skip>Lewati tutorial</button><button class="pri" data-next>${i === STEPS.length - 1 ? 'Selesai' : s.click ? 'Lewati langkah' : 'Lanjut'}</button></div>`;
     $('[data-skip]', card).onclick = stop;
     $('[data-next]', card).onclick = () => show(i + 1);
+    bindVoice(card); speak(card);
     place();
   }
-  function stop() { clearInterval(timer); ring?.remove(); card?.remove(); ring = card = null; i = -1; P.tut = 1; save(); }
+  function stop() { hush(); clearInterval(timer); ring?.remove(); card?.remove(); ring = card = null; i = -1; P.tut = 1; save(); }
   addEventListener('click', e => {
     const s = STEPS[i];
     if (!s?.click || advancing || !e.target.closest?.(s.s)) return;
@@ -108,6 +180,7 @@
   window.Tutorial = {
     start() {
       if (ring) stop();
+      closeTeacher();
       if ($('#os').style.display === 'block') showOS(false);
       ring = el('<div id="tutRing"></div>'); card = el('<div id="tutCard" role="dialog" aria-label="Tutorial"></div>');
       show(0); timer = setInterval(place, 250);

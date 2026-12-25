@@ -51,6 +51,14 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 
 **Catatan:** sensor butuh HTTPS (Vercel sudah HTTPS) dan izin di iPhone. Kamar 3D tidak aktif pada Mode Ringan atau saat perangkat meminta gerakan dikurangi, sehingga joystick juga tidak muncul.
 
+## Kak Dini, pemandu bersuara (Tahap 19)
+- Menjelaskan setiap langkah tutorial dengan suara (Text-to-Speech Bahasa Indonesia), mulut bergerak, dan kalimat yang sedang dibaca disorot.
+- Tombol **👩‍🏫 Jelaskan** pada setiap tugas membacakan instruksi dan materinya.
+- Tombol 🔊/🔇 untuk suara dan ↻ untuk mengulang. Tanpa suara, sorotan teks tetap berjalan.
+- Suara memakai bawaan perangkat. Jika tidak ada suara Indonesia, pasang paket suara Bahasa Indonesia di pengaturan HP/komputer. Sebagian browser baru bersuara setelah layar disentuh.
+
+**Keamanan `/api/proxy`:** halaman luar kini diisolasi lewat header CSP `sandbox`, alamat IPv6 literal, nama internal, dan port khusus ditolak, serta setiap pengalihan diperiksa. Proxy masih bisa dipakai tanpa login dan tidak memeriksa hasil resolusi DNS.
+
 ## Riwayat Progres & Perubahan (Changelog)
 - **Tahap 0–1 — Keamanan & Backend AI Gemini**: Rules Firebase ketat (`firebase/database.rules.json`), endpoint serverless Vercel (`/api/health`, `/api/generate`, `/api/chat`) dengan `GEMINI_API_KEY` aman di Environment Variables Vercel, verifikasi Firebase ID token, cek admin `dbsim/admins`, dan kuota harian anti-reset.
 - **Tahap 2 — Generate Massal AI & Review Berkala**: Panel pengajar (`/tambah`) dapat generate hingga 40 materi + kuis + praktik SQL sekaligus via Gemini dan diuji otomatis dengan SQLite sebelum terbit; pembagian tugas unik per UID siswa + aplikasi **Review & Kuis** (*spaced repetition* 1/3/7/14/30 hari).
