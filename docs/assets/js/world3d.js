@@ -1,8 +1,11 @@
 /* ---------- Perumahan 3D Multiplayer (Keluar Rumah & Bertemu Pemain Lain) ---------- */
 const World3D = (() => {
   let active = false, transitioning = false, renderer, scene, cam, raf, container;
-  let meG, meTorsoM, meLegL, meLegR, meArmL, meArmR, myPos = { x: 0, z: 2.4, rot: 0 }, target = null;
-  let worldAmb, worldSun, streetLights = [];
+  let meG, meTorsoM, meHairM, meLegL, meLegR, meArmL, meArmR, myPos = { x: 0, z: 2.4, rot: 0 }, target = null;
+  let worldAmb, worldSun, streetLights = [], rainLines = null, rainData = [];
+  let companionCfg = null, companion = null, compIdx = 0;
+  let curWeather = 'cerah', lastAnim = 0;
+  const WEATHERS = ['cerah', 'mendung', 'hujan'];
   let keys = {}, others = {}, remoteData = {}, worldRef = null, syncT = 0, stepT = 0, myMsg = '', myMsgUntil = 0;
   let ray, mouse, yaw = 0, pitch = 0.48, dist = 11;
 
@@ -11,6 +14,35 @@ const World3D = (() => {
     { id: 'npc_dimas', npcId: 'dimas', name: 'Pak Dimas (IT Lead)', color: '#059669', x: 5.5, z: -0.2, msg: 'Jangan lupa absen di Kantor & backup DB!' },
     { id: 'npc_nadia', npcId: 'nadia', name: 'Nadia', color: '#a855f7', x: 7.5, z: 8.5, msg: 'Yuk mampir ngopi bareng di Kafe DBA!' }
   ];
+
+  const DEFAULT_FRIENDS = [
+    { id: 'nadia', name: 'Nadia', role: 'Teman Dekat', gender: 'female', color: 0xe11d48, hair: 0x231712 },
+    { id: 'sari', name: 'Sari', role: 'Rekan Klien', gender: 'female', color: 0x059669, hair: 0x3b2316 },
+    { id: 'raka', name: 'Raka', role: 'Sahabat Developer', gender: 'male', color: 0xd97706, hair: 0x1f1916 },
+    { id: 'rina', name: 'Bu Rina', role: 'Senior Mentor DBA', gender: 'female', color: 0x0284c7, hair: 0x2b1d16 },
+    { id: 'dimas', name: 'Pak Dimas', role: 'IT Lead & Server', gender: 'male', color: 0x334155, hair: 0x1e1b18 }
+  ];
+
+  function safeEsc(s) {
+    if (typeof esc === 'function') return esc(s);
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function resolveCol(c, fb) {
+    if (typeof c === 'string' && typeof AVATARS !== 'undefined' && AVATARS[c]) return AVATARS[c];
+    return c != null ? c : fb;
+  }
+  function normWeather(w) { return WEATHERS.includes(w) ? w : 'cerah'; }
+  function getWeather() {
+    if (typeof P !== 'undefined' && P && WEATHERS.includes(P.weather)) curWeather = P.weather;
+    return curWeather;
+  }
+  function setWeather(w) {
+    const next = normWeather(w);
+    curWeather = next;
+    if (typeof P !== 'undefined' && P) P.weather = next;
+    if (scene && window.THREE) updateWorldDayNight();
+    return next;
+  }
 
   function mat(c, r = 0.75) { return new THREE.MeshStandardMaterial({ color: c, roughness: r }); }
   function box(w, h, d, m, x = 0, y = 0, z = 0) {
@@ -66,18 +98,63 @@ const World3D = (() => {
     return { sprite: sp, canvas: c, tex };
   }
 
-  function makeAvatar(color, name, sub = '') {
+  function makeAvatar(color, name, sub = '', hairColor = 0x1e1410, gender = '') {
     const g = new THREE.Group();
-    const tm = mat(color || '#0284c7', 0.7), sm = mat(0xf2c29b, 0.75), pm = mat(0x1e293b, 0.85);
+    const tm = mat(resolveCol(color, '#0284c7'), 0.7), sm = mat(0xf2c29b, 0.75), pm = mat(0x1e293b, 0.85);
+    const hm = mat(hairColor != null ? hairColor : 0x1e1410, 0.9);
     g.add(box(0.52, 0.68, 0.28, tm, 0, 1.05, 0));
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 14), sm); head.position.y = 1.58; g.add(head);
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.245, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), mat(0x1e1410, 0.9)); hair.position.y = 1.61; g.add(hair);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.245, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), hm); hair.position.y = 1.61; g.add(hair);
+    if (gender === 'f' || gender === 'female' || gender === 'perempuan') {
+      g.add(box(0.44, 0.36, 0.14, hm, 0, 1.50, -0.13));
+      g.add(box(0.08, 0.28, 0.12, hm, -0.20, 1.51, -0.02));
+      g.add(box(0.08, 0.28, 0.12, hm, 0.20, 1.51, -0.02));
+    }
     const aL = new THREE.Group(); aL.position.set(-0.34, 1.32, 0); aL.add(box(0.14, 0.5, 0.14, tm, 0, -0.22, 0)); g.add(aL);
     const aR = new THREE.Group(); aR.position.set(0.34, 1.32, 0); aR.add(box(0.14, 0.5, 0.14, tm, 0, -0.22, 0)); g.add(aR);
     const lL = new THREE.Group(); lL.position.set(-0.14, 0.72, 0); lL.add(box(0.17, 0.68, 0.17, pm, 0, -0.34, 0)); g.add(lL);
     const lR = new THREE.Group(); lR.position.set(0.14, 0.72, 0); lR.add(box(0.17, 0.68, 0.17, pm, 0, -0.34, 0)); g.add(lR);
     const lb = makeLabel(name, sub); g.add(lb.sprite);
-    return { g, tm, aL, aR, lL, lR, lb };
+    return { g, tm, hm, aL, aR, lL, lR, lb };
+  }
+
+  function removeCompanionMesh() {
+    if (!companion) return;
+    if (scene && companion.g) scene.remove(companion.g);
+    if (companion.lb?.tex) companion.lb.tex.dispose();
+    if (companion.lb?.sprite?.material) companion.lb.sprite.material.dispose();
+    companion = null;
+  }
+
+  function spawnCompanion() {
+    removeCompanionMesh();
+    if (!companionCfg || !scene || !window.THREE) return;
+    const av = makeAvatar(companionCfg.color, companionCfg.name, 'Menemani', companionCfg.hair, companionCfg.gender);
+    const sx = Math.max(-18, Math.min(18, myPos.x - Math.sin(myPos.rot || 0) * 1.4));
+    const sz = Math.max(-0.2, Math.min(14, myPos.z - Math.cos(myPos.rot || 0) * 1.4));
+    av.g.position.set(sx, 0, sz);
+    av.g.rotation.y = myPos.rot || 0;
+    av.g.traverse(o => { o.userData.companionName = companionCfg.name; });
+    scene.add(av.g);
+    companion = { ...av, x: sx, z: sz, rot: myPos.rot || 0, name: companionCfg.name };
+  }
+
+  function setCompanion(opts) {
+    if (!opts) {
+      companionCfg = null;
+      removeCompanionMesh();
+      return null;
+    }
+    const matchV = (!opts.gender && typeof VISITORS !== 'undefined' && Array.isArray(VISITORS))
+      ? VISITORS.find(v => v.name === opts.name) : null;
+    companionCfg = {
+      name: String(opts.name || 'Teman').slice(0, 24),
+      color: resolveCol(opts.color, 0xe11d48),
+      hair: opts.hair != null ? opts.hair : 0x231712,
+      gender: opts.gender || matchV?.gender || ''
+    };
+    if (scene && window.THREE) spawnCompanion();
+    return companionCfg;
   }
 
   function makeHouse(x, z, wallColor, roofColor, title, tag) {
@@ -115,18 +192,54 @@ const World3D = (() => {
 
   function updateWorldDayNight() {
     if (!scene) return;
-    const m = P.minutes % 1440;
+    const m = ((typeof P !== 'undefined' && P && typeof P.minutes === 'number') ? P.minutes : 480) % 1440;
+    const w = getWeather();
     const night = m >= 1140 || m < 360, dusk = (m >= 1020 && m < 1140) || (m >= 360 && m < 450);
-    const skyHex = night ? 0x070d1e : dusk ? 0xfb923c : 0x38bdf8;
-    const fogHex = night ? 0x070d1e : dusk ? 0xfdba74 : 0x7dd3fc;
+    const skyHex = w === 'hujan'
+      ? (night ? 0x040711 : dusk ? 0x333c4d : 0x475569)
+      : w === 'mendung'
+        ? (night ? 0x050914 : dusk ? 0x525266 : 0x64748b)
+        : (night ? 0x070d1e : dusk ? 0xfb923c : 0x38bdf8);
+    const fogHex = w === 'hujan'
+      ? (night ? 0x050814 : dusk ? 0x3f4a5e : 0x64748b)
+      : w === 'mendung'
+        ? (night ? 0x060a16 : dusk ? 0x646478 : 0x94a3b8)
+        : (night ? 0x070d1e : dusk ? 0xfdba74 : 0x7dd3fc);
     scene.background.setHex(skyHex);
     scene.fog.color.setHex(fogHex);
-    if (worldAmb) worldAmb.intensity = night ? 0.45 : dusk ? 0.58 : 0.72;
-    if (worldSun) {
-      worldSun.intensity = night ? 0.5 : dusk ? 0.75 : 1.0;
-      worldSun.color.setHex(night ? 0x93c5fd : dusk ? 0xfdba74 : 0xfffbeb);
+    scene.fog.near = w === 'hujan' ? 10 : w === 'mendung' ? 14 : 18;
+    scene.fog.far = w === 'hujan' ? 32 : w === 'mendung' ? 38 : 46;
+    if (worldAmb) {
+      worldAmb.intensity = w === 'hujan'
+        ? (night ? 0.34 : dusk ? 0.42 : 0.48)
+        : w === 'mendung'
+          ? (night ? 0.38 : dusk ? 0.48 : 0.58)
+          : (night ? 0.45 : dusk ? 0.58 : 0.72);
     }
-    streetLights.forEach(pl => { pl.intensity = night ? 1.15 : dusk ? 0.5 : 0; });
+    if (worldSun) {
+      worldSun.intensity = w === 'hujan'
+        ? (night ? 0.28 : dusk ? 0.35 : 0.40)
+        : w === 'mendung'
+          ? (night ? 0.35 : dusk ? 0.48 : 0.58)
+          : (night ? 0.5 : dusk ? 0.75 : 1.0);
+      worldSun.color.setHex(
+        w === 'hujan' ? 0x94a3b8 : w === 'mendung' ? 0xcbd5e1 : (night ? 0x93c5fd : dusk ? 0xfdba74 : 0xfffbeb)
+      );
+    }
+    // Lampu jalan otomatis menyala saat senja/malam (P.minutes >= 1020 || < 360) atau hujan deras
+    const lampsOn = (m >= 1020 || m < 360) || w === 'hujan';
+    streetLights.forEach(({ pl, globeMat }) => {
+      if (lampsOn) {
+        pl.intensity = night ? 1.45 : (w === 'hujan' ? 1.05 : 0.9);
+        globeMat.emissiveIntensity = night ? 1.4 : 1.0;
+        globeMat.color.setHex(0xfffbeb);
+      } else {
+        pl.intensity = 0;
+        globeMat.emissiveIntensity = 0;
+        globeMat.color.setHex(0xcbd5e1);
+      }
+    });
+    if (rainLines) rainLines.visible = w === 'hujan';
   }
 
   function buildWorld() {
@@ -154,17 +267,49 @@ const World3D = (() => {
     scene.add(makeHouse(8.5, 11.5, 0xf1f5f9, 0xa855f7, 'Rumah Nadia', 'nadia'));
 
     [[-14, 1], [-4.2, -1], [4.2, -1], [14, 1], [-13, 9], [0, 10.5], [13, 9]].forEach(([x, z]) => scene.add(makeTree(x, z)));
+
+    // Lampu jalan di sepanjang tepi jalan dengan bola lampu emissive + PointLight
     streetLights = [];
-    [-10, 0, 10].forEach(x => {
-      scene.add(box(0.14, 3.6, 0.14, mat(0x334155), x, 1.8, 2.6));
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-      bulb.position.set(x, 3.7, 2.6); scene.add(bulb);
-      const pl = new THREE.PointLight(0xfde68a, 0, 10); pl.position.set(x, 3.5, 2.6); scene.add(pl);
-      streetLights.push(pl);
+    const poleMat = mat(0x334155, 0.55), baseMat = mat(0x1e293b, 0.65);
+    [[-11.5, 2.75, 1], [-3.5, 2.75, 1], [4.5, 2.75, 1], [12.5, 2.75, 1], [-6, 8.35, -1], [6, 8.35, -1]].forEach(([x, z, dir]) => {
+      const lp = new THREE.Group();
+      lp.add(box(0.30, 0.24, 0.30, baseMat, 0, 0.12, 0));
+      lp.add(box(0.12, 3.7, 0.12, poleMat, 0, 1.95, 0));
+      lp.add(box(0.10, 0.10, 0.68, poleMat, 0, 3.76, dir * 0.32));
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.15, 8), baseMat);
+      cap.position.set(0, 3.84, dir * 0.62); lp.add(cap);
+      const globeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, emissive: 0xfef08a, emissiveIntensity: 0, roughness: 0.25 });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), globeMat);
+      bulb.position.set(0, 3.64, dir * 0.62); lp.add(bulb);
+      const pl = new THREE.PointLight(0xfde68a, 0, 13);
+      pl.position.set(0, 3.35, dir * 0.62); lp.add(pl);
+      lp.position.set(x, 0, z);
+      scene.add(lp);
+      streetLights.push({ pl, globeMat });
     });
 
-    const av = makeAvatar(AVATARS[P.avatar] || AVATARS.sky, P.name, rank());
-    meG = av.g; meTorsoM = av.tm; meLegL = av.lL; meLegR = av.lR; meArmL = av.aL; meArmR = av.aR;
+    // Partikel hujan 3D seluruh area perumahan (LineSegments 1 draw call)
+    const rainCount = 420;
+    const rainPos = new Float32Array(rainCount * 6);
+    rainData = [];
+    for (let i = 0; i < rainCount; i++) {
+      const rx = (Math.random() - 0.5) * 44;
+      const ry = Math.random() * 16;
+      const rz = -8 + Math.random() * 26;
+      const spd = 13 + Math.random() * 6;
+      rainData.push({ x: rx, y: ry, z: rz, spd });
+      const idx = i * 6;
+      rainPos[idx] = rx; rainPos[idx + 1] = ry; rainPos[idx + 2] = rz;
+      rainPos[idx + 3] = rx - 0.12; rainPos[idx + 4] = ry - 0.62; rainPos[idx + 5] = rz;
+    }
+    const rainGeo = new THREE.BufferGeometry();
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xcbe8ff, transparent: true, opacity: 0.58 }));
+    rainLines.visible = false;
+    scene.add(rainLines);
+
+    const av = makeAvatar(AVATARS[P.avatar] || AVATARS.sky, P.name, rank(), P.hairColor || 0x1e1410);
+    meG = av.g; meTorsoM = av.tm; meHairM = av.hm; meLegL = av.lL; meLegR = av.lR; meArmL = av.aL; meArmR = av.aR;
     meG.position.set(myPos.x, 0, myPos.z);
     scene.add(meG);
 
@@ -176,7 +321,14 @@ const World3D = (() => {
       others[n.id] = { ...a, x: n.x, z: n.z, isNpc: true, baseX: n.x };
     });
 
+    if (companionCfg) spawnCompanion();
     updateWorldDayNight();
+  }
+
+  function getFriendPool() {
+    const src = (typeof VISITORS !== 'undefined' && Array.isArray(VISITORS) && VISITORS.length) ? VISITORS : DEFAULT_FRIENDS;
+    const nadia = src.find(v => v.id === 'nadia' || /nadia/i.test(v.name || ''));
+    return nadia ? [nadia, ...src.filter(v => v !== nadia)] : src;
   }
 
   function openCafe() {
@@ -186,10 +338,26 @@ const World3D = (() => {
       ['Matcha Latte', 22000, 25, 35, '<i class="fa-solid fa-mug-saucer"></i>'],
       ['Croissant Hangat', 15000, 40, 10, '<i class="fa-solid fa-bread-slice"></i>']
     ];
+    const friends = getFriendPool();
+    const hasComp = !!companionCfg;
     m.innerHTML = `<div class="mbox">
       <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-mug-hot"></i> Kafe DBA</h3><span class="tag ok">Rp${P.money.toLocaleString('id')}</span><button data-close aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="card"><b>Menu Kafe</b>
         ${menu.map(([n, pr, en, fo, icHtml], i) => `<div class="row" style="margin-top:8px"><span style="font-size:18px;width:26px;text-align:center;color:var(--acc)">${icHtml}</span><div style="flex:1"><b>${n}</b><div class="mut" style="font-size:11.5px">+${en} Energi, +${fo} Fokus</div></div><button class="pri" data-cf="${i}">Rp${pr.toLocaleString('id')}</button></div>`).join('')}
+      </div>
+      <div class="card"><b><i class="fa-solid fa-laptop-code"></i> Work From Cafe (WFC)</b>
+        <p class="mut" style="font-size:12px;margin:4px 0 8px">Buka laptop langsung dari meja kafe dengan Wi-Fi kencang & aroma kopi untuk bonus +15 Fokus dan mode WFC (+25% Fokus)!</p>
+        <button class="pri" id="cfWfc" style="width:100%"><i class="fa-solid fa-laptop"></i> WFC: Buka Laptop di Kafe (+25% Fokus)</button>
+      </div>
+      <div class="card"><b><i class="fa-solid fa-user-group"></i> Nongkrong Bareng Teman</b>
+        <p class="mut" style="font-size:12px;margin:4px 0 8px">${hasComp ? `<i class="fa-solid fa-circle-check" style="color:var(--ok)"></i> Sedang ditemani <b>${safeEsc(companionCfg.name)}</b> keliling perumahan.` : 'Ajak teman ngopi bareng di kafe dan jalan menemanimu di perumahan (+10 Fokus)!'}</p>
+        <div class="row" style="gap:6px">
+          <button class="pri" id="cfFriend" style="flex:1"><i class="fa-solid fa-user-plus"></i> Ajak Teman Nongkrong di Kafe</button>
+          ${hasComp ? '<button id="cfBye"><i class="fa-solid fa-user-xmark"></i> Pamit</button>' : ''}
+        </div>
+        <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+          ${friends.map((f, i) => `<button data-pick="${i}" style="font-size:11.5px;padding:4px 9px"><i class="fa-solid fa-user"></i> ${safeEsc(f.name)}</button>`).join('')}
+        </div>
       </div>
       <div class="card"><b><i class="fa-solid fa-briefcase"></i> Proyek Kilat Klien Kafe</b>
         <p class="mut" style="font-size:12px;margin:4px 0 8px">Bantu klien di kafe menyelesaikan Tantangan Cepat SQL berbatas waktu (90 detik) untuk bonus gaji +Rp100.000 & +100 XP!</p>
@@ -205,6 +373,47 @@ const World3D = (() => {
       if (P.money < pr) return toast('Uang belum cukup!', true);
       P.money -= pr; tick(10, en, fo); beep('ok'); save(); toast(`Menikmati ${n}! Energi & fokus naik.`); openCafe();
     });
+    $('#cfWfc', m).onclick = () => {
+      P.wfcBonus = true;
+      if (typeof tick === 'function') tick(5, 0, 15, 0);
+      else P.focus = Math.min(100, (P.focus || 0) + 15);
+      if (typeof beep === 'function') beep('ok');
+      if (typeof save === 'function') save();
+      close();
+      active = false; keys = {}; target = null;
+      if (typeof Cloud !== 'undefined' && Cloud.online && typeof uid !== 'undefined' && uid) {
+        Cloud.db.ref('dbsim/world/' + uid).remove().catch(() => {});
+      }
+      const wrap = $('#world'); if (wrap) wrap.style.display = 'none';
+      if (typeof showOS === 'function') showOS(true);
+      toast('Mode WFC aktif di Kafe DBA! +15 Fokus & bonus +25% Fokus.');
+    };
+    const inviteFriend = f => {
+      setCompanion({ name: f.name, color: f.color, hair: f.hair, gender: f.gender });
+      if (typeof tick === 'function') tick(5, 0, 10, 0);
+      else P.focus = Math.min(100, (P.focus || 0) + 10);
+      if (typeof beep === 'function') beep('ok');
+      if (typeof save === 'function') save();
+      close();
+      toast(`${f.name}: "Asyik! Yuk nongkrong & jalan bareng di sekitar Kafe DBA!" (+10 Fokus)`);
+    };
+    $('#cfFriend', m).onclick = () => {
+      const f = !companionCfg ? friends[0] : friends[(++compIdx) % friends.length];
+      inviteFriend(f);
+    };
+    $$('[data-pick]', m).forEach(b => b.onclick = () => {
+      const i = +b.dataset.pick;
+      compIdx = i;
+      inviteFriend(friends[i] || friends[0]);
+    });
+    const byeBtn = $('#cfBye', m);
+    if (byeBtn) byeBtn.onclick = () => {
+      const nm = companionCfg?.name || 'Teman';
+      setCompanion(null);
+      if (typeof beep === 'function') beep('click');
+      toast(`${nm} berpamitan pulang duluan.`);
+      openCafe();
+    };
     $('#cfChallenge', m).onclick = () => { close(); exit(); startSpeedChallenge(); };
   }
 
@@ -277,8 +486,10 @@ const World3D = (() => {
 
   function animate(now) {
     raf = requestAnimationFrame(animate);
-    if (!active || !renderer) return;
-    const t = now * 0.001; syncT += 0.016;
+    if (!active || !renderer) { lastAnim = now; return; }
+    const t = now * 0.001, dt = Math.min(0.05, (now - (lastAnim || now)) / 1000); lastAnim = now;
+    syncT += dt || 0.016;
+    if (typeof P !== 'undefined' && P && WEATHERS.includes(P.weather) && P.weather !== curWeather) setWeather(P.weather);
 
     let vx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
     let vz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
@@ -301,6 +512,50 @@ const World3D = (() => {
     } else {
       meLegL.rotation.x = meLegR.rotation.x = meArmL.rotation.x = meArmR.rotation.x = 0;
       meG.position.y = 0;
+    }
+
+    // Companion berjalan mengikuti di belakang pemain (~1.4m) dengan siklus jalan halus
+    if (companion && companion.g) {
+      const tx = Math.max(-18.2, Math.min(18.2, myPos.x - Math.sin(myPos.rot) * 1.4));
+      const tz = Math.max(-0.4, Math.min(14.2, myPos.z - Math.cos(myPos.rot) * 1.4));
+      const dx = tx - companion.x, dz = tz - companion.z, d = Math.hypot(dx, dz);
+      if (d > 0.14) {
+        const scale = dt > 0 ? Math.min(2, dt / 0.016) : 1;
+        const step = Math.min(d, Math.max(0.055, Math.min(0.11, d * 0.09)) * scale);
+        companion.x += (dx / d) * step;
+        companion.z += (dz / d) * step;
+        const desired = Math.atan2(dx, dz);
+        let dr = desired - companion.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+        companion.rot += dr * 0.22;
+        companion.g.position.set(companion.x, Math.abs(Math.sin(t * 10)) * 0.045, companion.z);
+        companion.g.rotation.y = companion.rot;
+        const sw = Math.sin(t * 10) * 0.56;
+        companion.lL.rotation.x = sw; companion.lR.rotation.x = -sw;
+        companion.aL.rotation.x = -sw * 0.65; companion.aR.rotation.x = sw * 0.65;
+      } else {
+        companion.lL.rotation.x *= 0.8; companion.lR.rotation.x *= 0.8;
+        companion.aL.rotation.x *= 0.8; companion.aR.rotation.x *= 0.8;
+        companion.g.position.set(companion.x, 0, companion.z);
+        const faceP = Math.atan2(myPos.x - companion.x, myPos.z - companion.z);
+        let dr = faceP - companion.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+        companion.rot += dr * 0.1;
+        companion.g.rotation.y = companion.rot;
+      }
+    }
+
+    // Animasi partikel hujan 3D di seluruh perumahan
+    if (rainLines && rainLines.visible && rainData.length) {
+      const posAttr = rainLines.geometry.attributes.position;
+      const arr = posAttr.array;
+      for (let i = 0; i < rainData.length; i++) {
+        const d = rainData[i];
+        d.y -= d.spd * (dt || 0.016);
+        if (d.y < 0.2) d.y = 14 + Math.random() * 2.5;
+        const idx = i * 6;
+        arr[idx] = d.x; arr[idx + 1] = d.y; arr[idx + 2] = d.z;
+        arr[idx + 3] = d.x - 0.12; arr[idx + 4] = d.y - 0.62; arr[idx + 5] = d.z;
+      }
+      posAttr.needsUpdate = true;
     }
 
     Object.values(others).forEach(o => {
@@ -413,6 +668,7 @@ const World3D = (() => {
           if (h.object.userData.place === 'home') { exit(); return; }
           if (h.object.userData.place === 'cafe') { openCafe(); return; }
           if (h.object.userData.place === 'office') { openOffice(); return; }
+          if (h.object.userData.companionName) { toast(`${h.object.userData.companionName} sedang menemanimu keliling Perumahan DBA!`); return; }
           if (h.object.userData.npcId) { activeChat = h.object.userData.npcId; socialTab = 'ai'; PhoneUI.show('chat'); return; }
           if (h.object.userData.playerId) { toast(`Kamu menyapa ${h.object.userData.playerName}! Buka HP -> Chat untuk tambah teman.`); return; }
           if (h.object.userData.ground) { target = { x: h.point.x, z: h.point.z }; return; }
@@ -424,10 +680,16 @@ const World3D = (() => {
     } else {
       updateWorldDayNight();
       if (meTorsoM) meTorsoM.color.set(AVATARS[P.avatar] || AVATARS.sky);
+      if (meHairM && P.hairColor) { try { meHairM.color.set(P.hairColor); } catch {} }
+      if (companionCfg && !companion) spawnCompanion();
     }
     myPos = { x: 0, z: 2.4, rot: 0 };
     if (meG) { meG.position.set(myPos.x, 0, myPos.z); meG.rotation.y = 0; }
-    target = null;
+    if (companion && companion.g) {
+      companion.x = -1.1; companion.z = 3.2; companion.rot = 0;
+      companion.g.position.set(companion.x, 0, companion.z); companion.g.rotation.y = 0;
+    }
+    target = null; lastAnim = 0;
     active = true; resize();
     if (Cloud.online && uid) {
       Cloud.db.ref('dbsim/world/' + uid).onDisconnect().remove().catch(() => {});
@@ -459,5 +721,5 @@ const World3D = (() => {
     }, 220);
   }
 
-  return { enter, exit, openCafe, openOffice, isActive: () => active };
+  return { enter, exit, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion };
 })();

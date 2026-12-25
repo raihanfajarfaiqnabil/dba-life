@@ -6,18 +6,23 @@ const Room3D = (() => {
   let playerRig, charG, headG, torsoM, armL, armR, legL, legR, handCup, handPhone, deskCup, lapG, chairG;
   let screenMat, winMat, sunLight, ambientLight, fillLight, lampLight, ceilLight, ceilFixture, ceilBulbMat;
   let switchRocker, switchLedMat, wallBackM, wallLeftM, floorM, serverLeds = [], catG, zzzGroup, steamGroup;
+  let winRainGroup, cookSteamGroup, cookBurnerMat, catBowlG, catKibbleM;
   let clockHour, clockMin, clockSec;
   let doorPivot, doorTarget = 0, doorJob = null, doorBackMat;
   let acLouver, acLedMat, acDispMat, acParticles;
   let tvScreenMat, tvCanvas, tvCtx, tvTex, tvLedMat, tvLight, tvDrawT = 0;
   let pcScreenMats = [], pcRgbMats = [], pcFanMeshes = [], pcLight;
   let props = {}, ray, mouse, clickables = [], stepAcc = 0, preferFridgeUntil = 0;
-  // Gerak, kamera, sensor, kebutuhan, pengunjung, dan aksi
+  // Gerak, kamera, sensor, kebutuhan, pengunjung, cuaca, dan aksi
   let upperG, elbL, elbR, kneeL, kneeR, handItem, tableItems = {};
   let camMode = 'bebas', seated = true, job = null, last = 0, sway = { yaw: 0, pitch: 0 }, sensorOn = false, base = null;
   let mood = { hungry: false, tired: false };
   let headGlanceYaw = 0;
   let vis = null;
+  let curWeather = 'cerah';
+  const WEATHERS = ['cerah', 'mendung', 'hujan'];
+  const OUTFITS = ['casual', 'hoodie', 'blazer', 'cyber', 'pajama'];
+  const HAIRSTYLES = ['short', 'spiky', 'long', 'bob'];
   const input = { x: 0, y: 0 }, keys = new Set();
 
   // Dimensi studio WFH: x [-4.5 .. 6.5] (11m), z [-3.5 .. 4.5] (8m)
@@ -26,6 +31,7 @@ const Room3D = (() => {
   // [xMin, xMax, zMin, zMax, optionalPropNeed]
   const BLOCKS = [
     [-4.45, -2.35, 0.05, 3.20],           // kasur
+    [-4.45, -3.55, -1.10, 0.02],          // lemari pakaian
     [-1.45, 1.90, -3.35, -1.60],          // meja kerja
     [-0.25, 0.75, -1.95, -1.05],          // kursi kerja
     [-2.90, -1.80, -3.35, -2.35],         // meja buku
@@ -34,25 +40,42 @@ const Room3D = (() => {
     [2.90, 5.58, -3.45, -2.50],           // kabinet TV
     [5.35, 6.45, -3.45, -2.35, 'fridge'],
     [5.30, 6.40, -1.30, 0.05],            // meja camilan
+    [5.40, 6.42, -0.05, 0.86],            // dapur mini
     [2.88, 5.62, 0.62, 2.08, 'sofa']
   ];
   // stand = tempat karakter berdiri, look = arah hadap, dur = lama animasi
   const SPOTS = {
-    laptop:  { stand: [0.25, -0.80], look: [0.25, -2.45], label: 'Duduk & buka laptop', act: 'laptop' },
-    coffee:  { stand: [4.95, -0.65], look: [5.85, -0.65], label: 'Ambil kopi', act: 'coffee', dur: 4.2 },
-    eat:     { stand: [4.95, -0.25], look: [5.85, -0.45], label: 'Makan roti', act: 'eat', dur: 4.6 },
-    water:   { stand: [4.95, -1.05], look: [5.85, -0.95], label: 'Minum air', act: 'water', dur: 3.8 },
-    fridge:  { stand: [5.65, -2.05], look: [5.95, -2.95], label: 'Ambil makanan di kulkas', act: 'eat', dur: 4.6, need: 'fridge' },
-    read:    { stand: [-2.35, -2.05], look: [-2.35, -2.85], label: 'Ambil buku', act: 'read', dur: 5 },
-    petCat:  { stand: [0.45, 2.15], look: [0.45, 1.55], label: 'Elus kucing', act: 'petCat', dur: 2.6, need: 'cat' },
-    plant:   { stand: [-1.62, -2.20], look: [-1.62, -2.95], label: 'Siram tanaman', act: 'plant', dur: 3, need: 'plant' },
-    sleep:   { stand: [-2.05, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep' },
-    outside: { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Keluar rumah', act: 'outside' }
+    laptop:   { stand: [0.25, -0.80], look: [0.25, -2.45], label: 'Duduk & buka laptop', act: 'laptop' },
+    coffee:   { stand: [4.95, -0.65], look: [5.85, -0.65], label: 'Ambil kopi', act: 'coffee', dur: 4.2 },
+    eat:      { stand: [4.95, -0.25], look: [5.85, -0.45], label: 'Makan roti', act: 'eat', dur: 4.6 },
+    water:    { stand: [4.95, -1.05], look: [5.85, -0.95], label: 'Minum air', act: 'water', dur: 3.8 },
+    cook:     { stand: [4.95, 0.30], look: [5.96, 0.40], label: 'Masak di dapur mini', act: 'cook', dur: 4.2 },
+    fridge:   { stand: [5.65, -2.05], look: [5.95, -2.95], label: 'Ambil makanan di kulkas', act: 'eat', dur: 4.6, need: 'fridge' },
+    read:     { stand: [-2.35, -2.05], look: [-2.35, -2.85], label: 'Ambil buku', act: 'read', dur: 5 },
+    petCat:   { stand: [0.45, 2.15], look: [0.45, 1.55], label: 'Elus kucing', act: 'petCat', dur: 2.6, need: 'cat' },
+    feedCat:  { stand: [1.15, 2.20], look: [1.15, 1.55], label: 'Beri makan kucing', act: 'feedCat', dur: 3.0, need: 'cat' },
+    plant:    { stand: [-1.62, -2.20], look: [-1.62, -2.95], label: 'Siram tanaman', act: 'plant', dur: 3, need: 'plant' },
+    sleep:    { stand: [-2.05, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep' },
+    wardrobe: { stand: [-3.10, -0.54], look: [-4.08, -0.54], label: 'Buka lemari & ganti outfit', act: 'wardrobe' },
+    outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Keluar rumah', act: 'outside' }
   };
   let yaw = 0.52, pitch = 0.44, dist = 10.6, dragging = false, dragMoved = false, px = 0, py = 0;
 
   const WALLS = { navy: [0x1e293b, 0x172033], cream: [0x474238, 0x3a352c], sage: [0x1c3631, 0x152925], cyber: [0x1b1035, 0x120a24], loft: [0x3d2b24, 0x2f201b] };
   const FLOORS = { oak: 0x6b4c35, walnut: 0x3e2719, slate: 0x334155, marble: 0x64748b };
+
+  function normWeather(w) { return WEATHERS.includes(w) ? w : 'cerah'; }
+  function getWeather() {
+    if (typeof P !== 'undefined' && P && WEATHERS.includes(P.weather)) curWeather = P.weather;
+    return curWeather;
+  }
+  function setWeather(w) {
+    const next = normWeather(w);
+    curWeather = next;
+    if (typeof P !== 'undefined' && P) P.weather = next;
+    if (scene) updateDayNight();
+    return next;
+  }
 
   function ensureDev() {
     if (typeof P === 'undefined' || !P) return { light: true, ac: false, tv: false, pc: false };
@@ -100,25 +123,121 @@ const Room3D = (() => {
     const root = new THREE.Group();
     root.rotation.order = 'YXZ';
     const torsoMat = mat(shirtHex, { rough: 0.7 });
+    const sleeveMat = mat(shirtHex, { rough: 0.7 });
     const skinM = mat(0xf2c29b, { rough: 0.75 });
     const hairM = mat(hairHex, { rough: 0.85 });
     const pantsM = mat(opts.pants || 0x1e293b, { rough: 0.85 });
     const shoeM = mat(0xf8fafc, { rough: 0.7 });
+    const accentM = mat(shirtHex, { rough: 0.55 });
+    const hoodiePocketM = mat(shirtHex, { rough: 0.8 });
+    const cyberNeonM = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+    const cyberAccentM = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
 
     const uG = new THREE.Group(); uG.position.y = 0.72; root.add(uG);
     uG.add(box(0.54, 0.68, 0.3, torsoMat, 0, 0.33, 0));
 
+    // Aksesori outfit 3D (berubah instan via applyRigStyle)
+    const outfitGroups = {};
+
+    // 1. Casual: kerah kaus rapi + saku dada kecil
+    const gCasual = new THREE.Group();
+    gCasual.add(box(0.24, 0.04, 0.22, mat(0xf8fafc, { rough: 0.7 }), 0, 0.665, -0.02));
+    gCasual.add(box(0.10, 0.11, 0.02, hoodiePocketM, 0.14, 0.45, -0.155));
+    uG.add(gCasual); outfitGroups.casual = gCasual;
+
+    // 2. Hoodie: tudung belakang + tali serut depan + kantong kanguru
+    const gHoodie = new THREE.Group();
+    gHoodie.add(box(0.42, 0.20, 0.20, hoodiePocketM, 0, 0.64, 0.15));
+    gHoodie.add(box(0.32, 0.09, 0.24, hoodiePocketM, 0, 0.66, 0.02));
+    const cordM = mat(0xf8fafc, { rough: 0.6 });
+    gHoodie.add(box(0.022, 0.22, 0.02, cordM, -0.075, 0.51, -0.16));
+    gHoodie.add(box(0.022, 0.22, 0.02, cordM, 0.075, 0.51, -0.16));
+    gHoodie.add(box(0.36, 0.16, 0.045, hoodiePocketM, 0, 0.16, -0.158));
+    uG.add(gHoodie); outfitGroups.hoodie = gHoodie;
+
+    // 3. Blazer: kemeja putih dalam + kerah lapel + dasi berwarna aksen + kancing
+    const gBlazer = new THREE.Group();
+    const whiteShirtM = mat(0xf8fafc, { rough: 0.6 });
+    const lapelM = mat(0x0f172a, { rough: 0.55 });
+    gBlazer.add(box(0.20, 0.44, 0.02, whiteShirtM, 0, 0.46, -0.152));
+    gBlazer.add(box(0.26, 0.06, 0.20, whiteShirtM, 0, 0.67, -0.02));
+    const lapL = box(0.08, 0.36, 0.026, lapelM, -0.11, 0.48, -0.156); lapL.rotation.z = -0.18;
+    const lapR = box(0.08, 0.36, 0.026, lapelM, 0.11, 0.48, -0.156); lapR.rotation.z = 0.18;
+    gBlazer.add(lapL, lapR);
+    gBlazer.add(box(0.07, 0.06, 0.03, accentM, 0, 0.61, -0.16)); // simpul dasi
+    gBlazer.add(box(0.055, 0.32, 0.024, accentM, 0, 0.43, -0.16)); // badan dasi
+    const btnM = mat(0x94a3b8, { metal: 0.7, rough: 0.3 });
+    gBlazer.add(box(0.028, 0.028, 0.02, btnM, 0.04, 0.24, -0.158), box(0.028, 0.028, 0.02, btnM, 0.04, 0.14, -0.158));
+    uG.add(gBlazer); outfitGroups.blazer = gBlazer;
+
+    // 4. Cyber: kerah tinggi techwear + garis neon menyala depan, bahu & punggung
+    const gCyber = new THREE.Group();
+    const techM = mat(0x111827, { rough: 0.45, metal: 0.35 });
+    gCyber.add(box(0.36, 0.11, 0.24, techM, 0, 0.69, 0.02));
+    gCyber.add(box(0.38, 0.022, 0.26, cyberNeonM, 0, 0.73, 0.02));
+    const chevL = box(0.22, 0.026, 0.024, cyberNeonM, -0.10, 0.44, -0.158); chevL.rotation.z = -0.45;
+    const chevR = box(0.22, 0.026, 0.024, cyberNeonM, 0.10, 0.44, -0.158); chevR.rotation.z = 0.45;
+    gCyber.add(chevL, chevR);
+    gCyber.add(box(0.56, 0.028, 0.32, cyberAccentM, 0, 0.05, 0)); // sabuk neon
+    gCyber.add(box(0.05, 0.42, 0.025, cyberNeonM, 0, 0.36, 0.158)); // garis punggung
+    gCyber.add(box(0.14, 0.03, 0.18, cyberAccentM, -0.22, 0.66, 0), box(0.14, 0.03, 0.18, cyberAccentM, 0.22, 0.66, 0));
+    uG.add(gCyber); outfitGroups.cyber = gCyber;
+
+    // 5. Pajama: garis santai lembut + kerah piyama + kancing kecil
+    const gPajama = new THREE.Group();
+    const stripeM = mat(0xf8fafc, { rough: 0.88 });
+    [0.14, 0.30, 0.46].forEach(sy => gPajama.add(box(0.555, 0.042, 0.312, stripeM, 0, sy, 0)));
+    const pColL = box(0.12, 0.08, 0.03, stripeM, -0.10, 0.64, -0.156); pColL.rotation.z = -0.28;
+    const pColR = box(0.12, 0.08, 0.03, stripeM, 0.10, 0.64, -0.156); pColR.rotation.z = 0.28;
+    gPajama.add(pColL, pColR);
+    [0.52, 0.38, 0.24].forEach(by => gPajama.add(box(0.026, 0.026, 0.022, stripeM, 0, by, -0.16)));
+    uG.add(gPajama); outfitGroups.pajama = gPajama;
+
     const hG = new THREE.Group(); hG.position.set(0, 0.86, 0);
     hG.add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), skinM));
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), hairM);
-    hair.position.set(0, 0.03, 0.01); hair.rotation.x = 0.28; hG.add(hair);
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), hairM);
+    hairCap.position.set(0, 0.03, 0.01); hairCap.rotation.x = 0.28; hG.add(hairCap);
 
-    // Gaya rambut panjang opsional untuk karakter perempuan
-    if (opts.gender === 'f' || opts.gender === 'female' || opts.gender === 'perempuan') {
-      hG.add(box(0.46, 0.34, 0.16, hairM, 0, -0.06, 0.14));
-      hG.add(box(0.09, 0.30, 0.14, hairM, -0.21, -0.05, 0.02));
-      hG.add(box(0.09, 0.30, 0.14, hairM, 0.21, -0.05, 0.02));
-    }
+    // Variasi gaya rambut 3D (short, spiky, long, bob)
+    const hairGroups = {};
+
+    const hShort = new THREE.Group();
+    hShort.add(box(0.32, 0.06, 0.08, hairM, 0, 0.16, -0.17));
+    hShort.add(box(0.06, 0.13, 0.10, hairM, -0.22, 0.04, 0.03));
+    hShort.add(box(0.06, 0.13, 0.10, hairM, 0.22, 0.04, 0.03));
+    hG.add(hShort); hairGroups.short = hShort;
+
+    const hSpiky = new THREE.Group();
+    [
+      [0, 0.31, -0.06, -0.35, 0],
+      [-0.12, 0.29, -0.08, -0.32, 0.42],
+      [0.12, 0.29, -0.08, -0.32, -0.42],
+      [0, 0.31, 0.08, 0.30, 0],
+      [-0.15, 0.26, 0.06, 0.22, 0.58],
+      [0.15, 0.26, 0.06, 0.22, -0.58],
+      [0, 0.23, -0.19, -0.78, 0]
+    ].forEach(([sx, sy, sz, rx, rz]) => {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.20, 5), hairM);
+      sp.position.set(sx, sy, sz); sp.rotation.set(rx, 0, rz); sp.castShadow = true;
+      hSpiky.add(sp);
+    });
+    hG.add(hSpiky); hairGroups.spiky = hSpiky;
+
+    const hLong = new THREE.Group();
+    hLong.add(box(0.46, 0.46, 0.16, hairM, 0, -0.12, 0.14));
+    hLong.add(box(0.40, 0.20, 0.13, hairM, 0, -0.38, 0.15));
+    hLong.add(box(0.09, 0.38, 0.13, hairM, -0.21, -0.09, 0.0));
+    hLong.add(box(0.09, 0.38, 0.13, hairM, 0.21, -0.09, 0.0));
+    hLong.add(box(0.34, 0.065, 0.08, hairM, 0, 0.16, -0.18));
+    hG.add(hLong); hairGroups.long = hLong;
+
+    const hBob = new THREE.Group();
+    hBob.add(box(0.45, 0.24, 0.15, hairM, 0, -0.04, 0.14));
+    const sideL = box(0.095, 0.27, 0.16, hairM, -0.215, -0.04, -0.01); sideL.rotation.z = -0.10;
+    const sideR = box(0.095, 0.27, 0.16, hairM, 0.215, -0.04, -0.01); sideR.rotation.z = 0.10;
+    hBob.add(sideL, sideR);
+    hBob.add(box(0.36, 0.072, 0.08, hairM, 0, 0.15, -0.19));
+    hG.add(hBob); hairGroups.bob = hBob;
 
     const eyeM = new THREE.MeshBasicMaterial({ color: 0x111827 });
     const eyeL = box(0.045, 0.048, 0.03, eyeM, -0.08, 0.01, -0.23);
@@ -130,7 +249,7 @@ const Room3D = (() => {
 
     const mkArm = x => {
       const sh = new THREE.Group(); sh.position.set(x, 0.6, 0);
-      sh.add(box(0.14, 0.28, 0.14, torsoMat, 0, -0.12, 0));
+      sh.add(box(0.14, 0.28, 0.14, sleeveMat, 0, -0.12, 0));
       const el = new THREE.Group(); el.position.y = -0.26;
       el.add(box(0.11, 0.24, 0.11, skinM, 0, -0.11, 0));
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinM);
@@ -150,13 +269,69 @@ const Room3D = (() => {
     };
     const [lL, kL] = mkLeg(-0.14), [lR, kR] = mkLeg(0.14);
 
-    return {
-      root, upperG: uG, headG: hG, torsoM: torsoMat,
+    const isFemale = opts.gender === 'f' || opts.gender === 'female' || opts.gender === 'perempuan';
+    const rig = {
+      root, upperG: uG, headG: hG, torsoM: torsoMat, sleeveM: sleeveMat,
+      hairM, pantsM, shoeM, accentM, hoodiePocketM, cyberNeonM, cyberAccentM,
+      outfitGroups, hairGroups,
       eyeL, eyeR, mouth,
       armL: aL, elbL: eL, armR: aR, elbR: eR,
       legL: lL, kneeL: kL, legR: lR, kneeR: kR,
+      defaultPants: opts.pants || 0x1e293b,
       blinkAt: 2.5 + Math.random() * 2.5
     };
+    applyRigStyle(rig, {
+      avatarColor: shirtHex,
+      outfit: opts.outfit || 'casual',
+      hairStyle: opts.hairStyle || (isFemale ? 'long' : 'short'),
+      hairColor: hairHex
+    });
+    return rig;
+  }
+
+  function applyRigStyle(rig, cfg = {}) {
+    if (!rig || !window.THREE) return;
+    const outfit = OUTFITS.includes(cfg.outfit) ? cfg.outfit : 'casual';
+    const hairStyle = HAIRSTYLES.includes(cfg.hairStyle) ? cfg.hairStyle : 'short';
+    const baseCol = new THREE.Color(0x0284c7);
+    try { if (cfg.avatarColor != null) baseCol.set(cfg.avatarColor); } catch {}
+    try { if (cfg.hairColor != null && rig.hairM) rig.hairM.color.set(cfg.hairColor); } catch {}
+
+    Object.entries(rig.hairGroups).forEach(([k, g]) => { g.visible = k === hairStyle; });
+    Object.entries(rig.outfitGroups).forEach(([k, g]) => { g.visible = k === outfit; });
+
+    if (outfit === 'blazer') {
+      rig.torsoM.color.setHex(0x1e293b);
+      rig.sleeveM.color.setHex(0x1e293b);
+      rig.accentM.color.copy(baseCol);
+      rig.pantsM.color.setHex(0x0f172a);
+      rig.shoeM.color.setHex(0x1c1917);
+    } else if (outfit === 'hoodie') {
+      rig.torsoM.color.copy(baseCol);
+      rig.sleeveM.color.copy(baseCol);
+      rig.hoodiePocketM.color.copy(baseCol).multiplyScalar(0.84);
+      rig.pantsM.color.setHex(0x334155);
+      rig.shoeM.color.setHex(0xe2e8f0);
+    } else if (outfit === 'cyber') {
+      rig.torsoM.color.setHex(0x0f172a);
+      rig.sleeveM.color.setHex(0x111827);
+      rig.cyberNeonM.color.setHex(0x22d3ee);
+      rig.cyberAccentM.color.copy(baseCol).lerp(new THREE.Color(0xe879f9), 0.45);
+      rig.pantsM.color.setHex(0x111827);
+      rig.shoeM.color.setHex(0x06b6d4);
+    } else if (outfit === 'pajama') {
+      const soft = baseCol.clone().lerp(new THREE.Color(0xdbeafe), 0.52);
+      rig.torsoM.color.copy(soft);
+      rig.sleeveM.color.copy(soft);
+      rig.pantsM.color.copy(soft).multiplyScalar(0.88);
+      rig.shoeM.color.setHex(0xfde68a);
+    } else {
+      rig.torsoM.color.copy(baseCol);
+      rig.sleeveM.color.copy(baseCol);
+      rig.hoodiePocketM.color.copy(baseCol).multiplyScalar(0.86);
+      rig.pantsM.color.setHex(rig.defaultPants || 0x1e293b);
+      rig.shoeM.color.setHex(0xf8fafc);
+    }
   }
 
   function makeNameBadge(name) {
@@ -353,6 +528,24 @@ const Room3D = (() => {
     winMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
     scene.add(box(2.1, 1.5, 0.08, mat(0xe2e8f0), -2.4, 2.25, -3.47));
     scene.add(box(1.92, 1.32, 0.1, winMat, -2.4, 2.25, -3.46));
+    // Tetesan hujan 3D di luar kaca jendela (di belakang kisi jendela, aktif saat cuaca 'hujan')
+    winRainGroup = new THREE.Group();
+    winRainGroup.position.set(-2.4, 2.25, -3.396);
+    for (let i = 0; i < 30; i++) {
+      const len = 0.11 + (i % 4) * 0.035;
+      const dropM = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.62 });
+      const drop = new THREE.Mesh(new THREE.BoxGeometry(0.012, len, 0.008), dropM);
+      drop.rotation.z = -0.14;
+      drop.castShadow = false;
+      drop.userData = {
+        x0: -0.86 + ((i * 0.6180339) % 1) * 1.72,
+        seed: (i * 0.37) % 1,
+        spd: 1.15 + (i % 5) * 0.24
+      };
+      winRainGroup.add(drop);
+    }
+    winRainGroup.visible = false;
+    scene.add(winRainGroup);
     scene.add(box(0.06, 1.35, 0.12, mat(0xcbd5e1), -2.4, 2.25, -3.44));
     scene.add(box(1.96, 0.06, 0.12, mat(0xcbd5e1), -2.4, 2.25, -3.44));
     scene.add(box(2.26, 0.07, 0.22, mat(0xe2e8f0), -2.4, 1.48, -3.40));
@@ -422,6 +615,27 @@ const Room3D = (() => {
     bedG.traverse(o => { if (o.isMesh) o.userData.act = 'sleep'; });
     scene.add(bedG); clickables.push(bedG);
 
+    // Lemari pakaian 3D di dinding kiri sebelah kasur (klik -> act 'wardrobe')
+    const wardrobeG = new THREE.Group();
+    const wdBodyM = mat(0x5c3d28, { rough: 0.72 }), wdDoorM = mat(0x734d33, { rough: 0.64 });
+    const wdTrimM = mat(0x462c1b, { rough: 0.76 }), wdBrassM = mat(0xfbbf24, { metal: 0.8, rough: 0.25 });
+    wardrobeG.add(box(0.64, 0.08, 1.00, wdTrimM, 0, 0.04, 0));
+    wardrobeG.add(box(0.66, 2.02, 1.02, wdBodyM, 0, 1.09, 0));
+    wardrobeG.add(box(0.72, 0.08, 1.08, wdTrimM, 0, 2.13, 0));
+    // Pintu ganda menghadap +X + laci bawah + cermin ramping di pintu kanan
+    wardrobeG.add(box(0.035, 1.58, 0.47, wdDoorM, 0.335, 1.27, -0.25));
+    wardrobeG.add(box(0.035, 1.58, 0.47, wdDoorM, 0.335, 1.27, 0.25));
+    wardrobeG.add(box(0.035, 0.32, 0.96, wdDoorM, 0.335, 0.28, 0));
+    wardrobeG.add(box(0.02, 1.38, 0.34, mat(0xcbd5e1, { metal: 0.5, rough: 0.25 }), 0.352, 1.28, 0.25));
+    const wdMirror = box(0.015, 1.30, 0.28, mat(0xbae6fd, { metal: 0.88, rough: 0.1 }), 0.36, 1.28, 0.25);
+    wdMirror.castShadow = false; wardrobeG.add(wdMirror);
+    wardrobeG.add(box(0.03, 0.24, 0.025, wdBrassM, 0.368, 1.20, -0.055));
+    wardrobeG.add(box(0.03, 0.24, 0.025, wdBrassM, 0.368, 1.20, 0.055));
+    wardrobeG.add(box(0.03, 0.03, 0.22, wdBrassM, 0.368, 0.30, 0));
+    wardrobeG.position.set(-4.08, 0, -0.54);
+    wardrobeG.traverse(o => { if (o.isMesh) o.userData.act = 'wardrobe'; });
+    scene.add(wardrobeG); clickables.push(wardrobeG);
+
     // Meja kerja di zona kerja kiri-tengah
     const deskG = new THREE.Group();
     deskG.add(box(2.9, 0.1, 1.22, mat(0xb7793f, { rough: 0.6 }), 0, 0.95, 0));
@@ -469,8 +683,11 @@ const Room3D = (() => {
     steamGroup.position.copy(deskCup.position).add(new THREE.Vector3(0, 0.2, 0));
     scene.add(steamGroup);
 
-    // Karakter pemain 3D (pakai makeRig)
-    playerRig = makeRig(AVATARS[P.avatar] || AVATARS.sky, 0x231712);
+    // Karakter pemain 3D (pakai makeRig dengan outfit & gaya rambut)
+    playerRig = makeRig(AVATARS[P.avatar] || AVATARS.sky, P.hairColor || '#231712', {
+      outfit: P.outfit || 'casual',
+      hairStyle: P.hairStyle || 'short'
+    });
     charG = playerRig.root; upperG = playerRig.upperG; headG = playerRig.headG; torsoM = playerRig.torsoM;
     armL = playerRig.armL; elbL = playerRig.elbL; armR = playerRig.armR; elbR = playerRig.elbR;
     legL = playerRig.legL; kneeL = playerRig.kneeL; legR = playerRig.legR; kneeR = playerRig.kneeR;
@@ -487,7 +704,19 @@ const Room3D = (() => {
     const glass = () => cyl(0.065, 0.055, 0.18, mat(0x7dd3fc, { transparent: true, opacity: 0.75 }));
     const book = () => { const g = new THREE.Group(); g.add(box(0.3, 0.04, 0.22, mat(0xdc2626)), box(0.27, 0.02, 0.2, mat(0xffffff), 0, 0.03, 0)); return g; };
     const can = () => { const g = new THREE.Group(); g.add(cyl(0.09, 0.09, 0.16, mat(0x22c55e)), box(0.03, 0.03, 0.2, mat(0x22c55e), 0, 0.02, -0.14)); return g; };
-    handItem = { eat: bread(), water: glass(), read: book(), plant: can() };
+    const spatula = () => {
+      const g = new THREE.Group();
+      const handle = cyl(0.014, 0.014, 0.34, mat(0x92400e, { rough: 0.7 }), 0, 0, -0.13, 8);
+      handle.rotation.x = Math.PI / 2;
+      g.add(handle, box(0.085, 0.018, 0.105, mat(0xcbd5e1, { metal: 0.75, rough: 0.25 }), 0, -0.01, -0.33));
+      return g;
+    };
+    const catFoodPouch = () => {
+      const g = new THREE.Group();
+      g.add(box(0.14, 0.19, 0.07, mat(0xf59e0b, { rough: 0.6 })), box(0.146, 0.055, 0.074, mat(0xfef08a, { rough: 0.5 }), 0, 0.025, 0));
+      return g;
+    };
+    handItem = { eat: bread(), water: glass(), read: book(), plant: can(), cook: spatula(), feedCat: catFoodPouch() };
     for (const m of Object.values(handItem)) { m.position.set(0, -0.28, -0.09); m.visible = false; elbR.add(m); }
 
     charG.position.set(CHAIR.x, -0.02, CHAIR.z);
@@ -500,6 +729,53 @@ const Room3D = (() => {
     tableItems.eat = bread(); tableItems.eat.position.set(0, 0.9, 0.2);
     snack.add(box(0.34, 0.02, 0.3, mat(0xffffff), 0, 0.87, 0.2), tableItems.water, tableItems.eat, cyl(0.08, 0.07, 0.17, mat(0xf87171), 0, 0.95, 0));
     snack.position.set(5.85, 0, -0.65); scene.add(snack);
+
+    // Dapur Mini dengan kompor induksi + panci + ketel di sebelah meja camilan (klik -> act 'cook')
+    const kitchenG = new THREE.Group();
+    kitchenG.add(box(0.66, 0.84, 0.84, mat(0x334155, { rough: 0.65 }), 0, 0.42, 0));
+    kitchenG.add(box(0.70, 0.06, 0.88, mat(0xe2e8f0, { rough: 0.32, metal: 0.1 }), 0, 0.87, 0));
+    // Pintu kabinet & gagang menghadap -X
+    kitchenG.add(box(0.03, 0.52, 0.36, mat(0x475569, { rough: 0.6 }), -0.335, 0.32, -0.20));
+    kitchenG.add(box(0.03, 0.52, 0.36, mat(0x475569, { rough: 0.6 }), -0.335, 0.32, 0.20));
+    kitchenG.add(box(0.03, 0.16, 0.76, mat(0x475569, { rough: 0.6 }), -0.335, 0.70, 0));
+    const kHandleM = mat(0xcbd5e1, { metal: 0.8, rough: 0.2 });
+    kitchenG.add(box(0.025, 0.14, 0.022, kHandleM, -0.36, 0.40, -0.05), box(0.025, 0.14, 0.022, kHandleM, -0.36, 0.40, 0.05));
+    kitchenG.add(box(0.025, 0.022, 0.18, kHandleM, -0.36, 0.70, 0));
+    // Kompor induksi hitam mengilap + ring pemanas menyala
+    kitchenG.add(box(0.42, 0.02, 0.44, mat(0x0f172a, { rough: 0.15, metal: 0.35 }), -0.02, 0.91, -0.12));
+    cookBurnerMat = new THREE.MeshBasicMaterial({ color: 0x9a3412 });
+    const burnerRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.011, 8, 20), cookBurnerMat);
+    burnerRing.rotation.x = Math.PI / 2; burnerRing.position.set(-0.02, 0.923, -0.12);
+    kitchenG.add(burnerRing);
+    [[-0.20, -0.22, 0xef4444], [-0.20, -0.16, 0x38bdf8], [-0.20, -0.10, 0x34d399]].forEach(([x, z, c]) => {
+      const dot = box(0.02, 0.008, 0.02, new THREE.MeshBasicMaterial({ color: c }), x, 0.922, z);
+      dot.castShadow = false; kitchenG.add(dot);
+    });
+    // Panci stainless + kuah hangat + pegangan kiri/kanan
+    const potM = mat(0x94a3b8, { metal: 0.78, rough: 0.24 });
+    kitchenG.add(cyl(0.125, 0.11, 0.15, potM, -0.02, 0.995, -0.12, 16));
+    kitchenG.add(cyl(0.112, 0.112, 0.016, mat(0xd97706, { rough: 0.35 }), -0.02, 1.058, -0.12, 14));
+    kitchenG.add(box(0.03, 0.025, 0.05, mat(0x1e293b), -0.02, 1.03, -0.26), box(0.03, 0.025, 0.05, mat(0x1e293b), -0.02, 1.03, 0.02));
+    // Ketel air merah di sisi kanan konter
+    const ketM = mat(0xdc2626, { metal: 0.45, rough: 0.28 });
+    kitchenG.add(cyl(0.075, 0.10, 0.16, ketM, 0.04, 0.98, 0.24, 14));
+    kitchenG.add(cyl(0.055, 0.068, 0.025, mat(0x1e293b), 0.04, 1.07, 0.24, 12));
+    kitchenG.add(box(0.022, 0.12, 0.03, mat(0x1e293b), 0.13, 1.02, 0.24));
+    const spout = cyl(0.015, 0.022, 0.09, ketM, -0.05, 1.01, 0.24, 8); spout.rotation.z = 0.7; kitchenG.add(spout);
+    // Uap masakan panci
+    cookSteamGroup = new THREE.Group();
+    for (let i = 0; i < 5; i++) {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
+      s.position.set(Math.cos(i * 1.4) * 0.045, i * 0.11, Math.sin(i * 1.4) * 0.045);
+      s.castShadow = false;
+      cookSteamGroup.add(s);
+    }
+    cookSteamGroup.position.set(-0.02, 1.09, -0.12);
+    kitchenG.add(cookSteamGroup);
+    kitchenG.position.set(5.96, 0, 0.40);
+    kitchenG.traverse(o => { if (o.isMesh && o.parent !== cookSteamGroup) o.userData.act = 'cook'; });
+    scene.add(kitchenG); clickables.push(kitchenG);
+
     const stand = new THREE.Group();
     stand.add(box(0.75, 0.08, 0.5, mat(0x8b5e3c), 0, 0.75, 0), box(0.1, 0.72, 0.1, mat(0x334155), 0, 0.37, 0));
     tableItems.read = book(); tableItems.read.position.set(0, 0.82, 0); stand.add(tableItems.read);
@@ -558,6 +834,24 @@ const Room3D = (() => {
     catG.position.set(0.45, 0.03, 1.55);
     catG.traverse(o => { if (o.isMesh) o.userData.act = 'petCat'; });
     scene.add(catG); props.cat = catG;
+
+    // Mangkuk makanan & air kucing di sebelah kucing (tampil otomatis saat kucing aktif, klik -> act 'feedCat')
+    catBowlG = new THREE.Group();
+    catBowlG.add(cyl(0.26, 0.26, 0.012, mat(0x38bdf8, { rough: 0.9 }), 0.06, 0.006, 0, 18));
+    catBowlG.add(cyl(0.15, 0.18, 0.085, mat(0xf43f5e, { rough: 0.35 }), -0.03, 0.048, 0, 16));
+    catKibbleM = cyl(0.12, 0.12, 0.032, mat(0x78350f, { rough: 0.9 }), -0.03, 0.082, 0, 14);
+    catBowlG.add(catKibbleM);
+    for (let i = 0; i < 5; i++) {
+      const kb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), mat(0x92400e, { rough: 0.85 }));
+      kb.position.set(-0.03 + Math.cos(i * 1.25) * 0.055, 0.098, Math.sin(i * 1.25) * 0.055);
+      catBowlG.add(kb);
+    }
+    catBowlG.add(cyl(0.095, 0.115, 0.068, mat(0xe2e8f0, { rough: 0.35 }), 0.22, 0.04, 0.03, 14));
+    catBowlG.add(cyl(0.08, 0.08, 0.012, mat(0x38bdf8, { transparent: true, opacity: 0.78 }), 0.22, 0.068, 0.03, 12));
+    catBowlG.position.set(1.15, 0, 1.55);
+    catBowlG.visible = false;
+    catBowlG.traverse(o => { if (o.isMesh) o.userData.act = 'feedCat'; });
+    scene.add(catBowlG); clickables.push(catBowlG);
 
     const esp = new THREE.Group();
     esp.add(box(0.36, 0.42, 0.3, mat(0xef4444, { metal: 0.3 }), 0, 0.21, 0));
@@ -791,12 +1085,22 @@ const Room3D = (() => {
     if (!scene) return;
     const eq = P.equipped || {};
     Object.entries(props).forEach(([k, g]) => { g.visible = !!(P.items && P.items[k]) && eq[k] !== false; });
+    if (catBowlG) catBowlG.visible = !!props.cat?.visible;
     if (chairG && props.gamingchair) chairG.visible = !props.gamingchair.visible;
     if (lapG) {
       if (props.gamingpc?.visible) { lapG.position.set(-0.46, 1.0, -2.26); lapG.rotation.y = 0.28; }
       else { lapG.position.set(0.25, 1.0, -2.42); lapG.rotation.y = 0; }
     }
-    if (torsoM) torsoM.color.set(AVATARS[P.avatar] || AVATARS.sky);
+    if (playerRig) {
+      applyRigStyle(playerRig, {
+        avatarColor: AVATARS[P.avatar] || AVATARS.sky,
+        outfit: P.outfit || 'casual',
+        hairStyle: P.hairStyle || 'short',
+        hairColor: P.hairColor || '#231712'
+      });
+    } else if (torsoM) {
+      torsoM.color.set(AVATARS[P.avatar] || AVATARS.sky);
+    }
     const cfg = P.roomCfg || {};
     const wc = WALLS[cfg.wall] || WALLS.navy;
     if (wallBackM) wallBackM.color.setHex(wc[0]);
@@ -812,18 +1116,42 @@ const Room3D = (() => {
     const lightOn = !!dev.light;
     const m = ((typeof P !== 'undefined' && P && typeof P.minutes === 'number') ? P.minutes : 480) % 1440;
     const night = m >= 1140 || m < 360, dusk = (m >= 1020 && m < 1140) || (m >= 360 && m < 450);
+    const w = getWeather();
 
-    if (winMat) winMat.color.setHex(night ? 0x0b1530 : dusk ? 0xfb923c : 0x7dd3fc);
-    if (doorBackMat) doorBackMat.color.setHex(night ? 0x070d1d : dusk ? 0x452822 : 0x1e3a5f);
+    if (winMat) {
+      const winHex = w === 'hujan'
+        ? (night ? 0x050914 : dusk ? 0x3b4259 : 0x475569)
+        : w === 'mendung'
+          ? (night ? 0x070c1a : dusk ? 0x64556b : 0x64748b)
+          : (night ? 0x0b1530 : dusk ? 0xfb923c : 0x7dd3fc);
+      winMat.color.setHex(winHex);
+    }
+    if (winRainGroup) winRainGroup.visible = w === 'hujan';
+    if (doorBackMat) {
+      const doorHex = w === 'hujan'
+        ? (night ? 0x040710 : dusk ? 0x22293a : 0x1e293b)
+        : w === 'mendung'
+          ? (night ? 0x050914 : dusk ? 0x2e2a36 : 0x334155)
+          : (night ? 0x070d1d : dusk ? 0x452822 : 0x1e3a5f);
+      doorBackMat.color.setHex(doorHex);
+    }
     if (scene.background) {
       scene.background.setHex(night ? (lightOn ? 0x0b1120 : 0x04070f) : dusk ? (lightOn ? 0x151324 : 0x090814) : (lightOn ? 0x0e172a : 0x080e1a));
     }
+    const ambWeather = w === 'hujan' ? 0.84 : w === 'mendung' ? 0.90 : 1.0;
     if (ambientLight) {
-      ambientLight.intensity = night ? (lightOn ? 0.44 : 0.11) : dusk ? (lightOn ? 0.50 : 0.22) : (lightOn ? 0.60 : 0.32);
+      ambientLight.intensity = (night ? (lightOn ? 0.44 : 0.11) : dusk ? (lightOn ? 0.50 : 0.22) : (lightOn ? 0.60 : 0.32)) * ambWeather;
     }
     if (sunLight) {
-      sunLight.intensity = night ? (lightOn ? 0.24 : 0.10) : dusk ? (lightOn ? 0.58 : 0.36) : (lightOn ? 0.92 : 0.65);
-      sunLight.color.setHex(night ? 0x93c5fd : dusk ? 0xfdba74 : 0xfff7ed);
+      const baseSun = night ? (lightOn ? 0.24 : 0.10) : dusk ? (lightOn ? 0.58 : 0.36) : (lightOn ? 0.92 : 0.65);
+      const sunMul = w === 'hujan' ? (night ? 0.65 : 0.42) : w === 'mendung' ? (night ? 0.78 : 0.62) : 1.0;
+      sunLight.intensity = baseSun * sunMul;
+      const sunHex = w === 'hujan'
+        ? (night ? 0x475569 : dusk ? 0x64748b : 0x93c5fd)
+        : w === 'mendung'
+          ? (night ? 0x64748b : dusk ? 0x94a3b8 : 0xcbd5e1)
+          : (night ? 0x93c5fd : dusk ? 0xfdba74 : 0xfff7ed);
+      sunLight.color.setHex(sunHex);
     }
     if (fillLight) fillLight.intensity = lightOn ? (night ? 0.28 : 0.32) : (night ? 0.05 : 0.10);
     if (ceilLight) ceilLight.intensity = lightOn ? (night ? 1.38 : dusk ? 1.05 : 0.72) : 0;
@@ -1181,7 +1509,7 @@ const Room3D = (() => {
     turn(heading(sp.look[0] - sp.stand[0], sp.look[1] - sp.stand[1]));
     idle(t);
     const reach = Math.max(0, Math.sin(Math.min(1, u / 1.1) * Math.PI), Math.sin(Math.max(0, Math.min(1, (u - end + 0.9) / 0.9)) * Math.PI));
-    let bend = reach * (kind === 'petCat' ? 1.1 : 0.35), rx = 0.1 + reach * 1.2, ex = 0.15, head = -reach * 0.25;
+    let bend = reach * (kind === 'petCat' ? 1.1 : kind === 'feedCat' ? 0.92 : 0.35), rx = 0.1 + reach * 1.2, ry = 0, rz = 0.06, ex = 0.15, head = -reach * 0.25;
     if (holding && u > 1.1 && u < end - 0.9) {
       const sip = (Math.sin((u - 1.1) * 3.4 - Math.PI / 2) + 1) / 2;
       if (itemKey === 'coffee' || itemKey === 'water') { rx = 0.55 + sip * 0.55; ex = 1.0 + sip * 0.85; head = sip * 0.28; }
@@ -1190,9 +1518,22 @@ const Room3D = (() => {
       if (itemKey === 'plant') { rx = 0.95 + Math.sin(u * 5) * 0.1; ex = 0.3; bend = 0.3; head = -0.3; }
       if (itemKey === 'petCat') { rx = 1.2 + Math.sin(u * 9) * 0.25; bend = 1.1; head = -0.3; }
     }
-    armR.rotation.set(rx, 0, 0.06); elbR.rotation.set(ex, 0, 0);
+    if (holding && itemKey === 'cook' && u > 0.7 && u < end - 0.55) {
+      bend = 0.22; head = -0.32;
+      rx = 0.85 + Math.sin(u * 5.6) * 0.16;
+      ry = Math.cos(u * 5.6) * 0.24;
+      ex = 0.68 + Math.sin(u * 5.6) * 0.12;
+      armL.rotation.set(0.42, 0, -0.14); elbL.rotation.x = 0.72;
+    }
+    if (holding && itemKey === 'feedCat' && u > 0.65 && u < end - 0.45) {
+      bend = 0.95; head = -0.34;
+      rx = 1.05 + Math.sin(u * 8) * 0.16;
+      rz = -0.32 - Math.sin(u * 6) * 0.18;
+      ex = 0.45;
+    }
+    armR.rotation.set(rx, ry, rz); elbR.rotation.set(ex, 0, 0);
     upperG.rotation.x = -bend; headG.rotation.x = head;
-    if (itemKey === 'petCat') { legL.rotation.x = legR.rotation.x = bend * 0.9; kneeL.rotation.x = kneeR.rotation.x = -bend * 1.6; charG.position.y = -bend * 0.22; }
+    if (itemKey === 'petCat' || itemKey === 'feedCat') { legL.rotation.x = legR.rotation.x = bend * 0.9; kneeL.rotation.x = kneeR.rotation.x = -bend * 1.6; charG.position.y = -bend * 0.22; }
     if (holding) {
       if (itemKey === 'coffee') { handCup.visible = true; deskCup.visible = false; }
       else if (handItem[itemKey]) { handItem[itemKey].visible = true; if (kind !== 'fridge' && tableItems[itemKey]) tableItems[itemKey].visible = false; }
@@ -1238,14 +1579,51 @@ const Room3D = (() => {
     if (!active || !renderer || !container?.isConnected) { last = now; return; }
     const t = now * 0.001, dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; stateT += dt;
     const dev = ensureDev();
+    if (typeof P !== 'undefined' && P && WEATHERS.includes(P.weather) && P.weather !== curWeather) setWeather(P.weather);
 
     // Animasi properti & perangkat kamar
     if (screenMat) screenMat.color.setHSL(0.55 + Math.sin(t * 2) * 0.02, 0.85, 0.56 + Math.sin(t * 7) * 0.04);
     serverLeds.forEach((l, i) => { l.visible = Math.sin(t * (4 + i * 2.3)) > -0.2; });
     if (props.rgb?.visible) props.rgb.material.color.setHSL((t * 0.12) % 1, 0.85, 0.62);
-    if (catG?.visible) { catG.position.y = 0.03 + Math.abs(Math.sin(t * 2.2)) * 0.03; catG.rotation.y = Math.sin(t * 0.8) * 0.25; }
+    const feedingCat = state === 'use' && job?.kind === 'feedCat';
+    if (catG?.visible) {
+      if (feedingCat) {
+        catG.position.y = 0.03 + Math.abs(Math.sin(t * 11)) * 0.24;
+        catG.rotation.y = Math.sin(t * 10) * 0.18;
+        catG.rotation.z = Math.sin(t * 11) * 0.10;
+      } else {
+        catG.position.y = 0.03 + Math.abs(Math.sin(t * 2.2)) * 0.03;
+        catG.rotation.y = Math.sin(t * 0.8) * 0.25;
+        catG.rotation.z = 0;
+      }
+    }
+    if (catKibbleM) catKibbleM.scale.y = feedingCat ? (1 + Math.min(0.65, (job?.t || 0) * 0.3)) : 1;
     steamGroup.visible = true;
     steamGroup.children.forEach((s, i) => { const p = (t * 0.5 + i * 0.25) % 1; s.position.y = p * 0.55; s.material.opacity = (1 - p) * 0.45; });
+    // Animasi kompor induksi & uap panci dapur mini
+    const cooking = state === 'use' && job?.kind === 'cook';
+    if (cookBurnerMat) cookBurnerMat.color.setHex(cooking ? 0xff4500 : 0x7c2d12);
+    if (cookSteamGroup) {
+      cookSteamGroup.visible = true;
+      const spd = cooking ? 0.95 : 0.36;
+      const maxOp = cooking ? 0.58 : 0.22;
+      const maxH = cooking ? 0.68 : 0.34;
+      cookSteamGroup.children.forEach((s, i) => {
+        const p = (t * spd + i * 0.2) % 1;
+        s.position.set(Math.cos(t * 2 + i * 1.4) * (0.04 + p * 0.05), p * maxH, Math.sin(t * 2 + i * 1.4) * (0.04 + p * 0.05));
+        s.scale.setScalar(0.8 + p * (cooking ? 0.85 : 0.35));
+        s.material.opacity = Math.sin(p * Math.PI) * maxOp;
+      });
+    }
+    // Animasi hujan 3D di luar jendela saat cuaca 'hujan'
+    if (winRainGroup?.visible) {
+      winRainGroup.children.forEach(drop => {
+        const d = drop.userData;
+        const p = (t * d.spd + d.seed) % 1;
+        drop.position.set(d.x0 - p * 0.16, 0.56 - p * 1.12, 0);
+        drop.material.opacity = Math.sin(p * Math.PI) * 0.68;
+      });
+    }
     updateClockHands(t);
 
     // Animasi pintu berengsel
@@ -1326,6 +1704,7 @@ const Room3D = (() => {
         } else if (job.sp.dur) {
           job.phase = 'use'; state = 'use';
         } else {
+          if (job.sp?.look) charG.rotation.y = heading(job.sp.look[0] - job.sp.stand[0], job.sp.look[1] - job.sp.stand[1]);
           job = null; state = 'stand';
         }
       } else {
@@ -1480,6 +1859,8 @@ const Room3D = (() => {
               const nm = { light: 'Lampu kamar', ac: 'AC', tv: 'Smart TV', gamingpc: 'Gaming PC' };
               say(`${nm[d.act]} ${on ? 'dinyalakan' : 'dimatikan'}.`);
             }
+          } else if (SPOTS[d.act]) {
+            perform(d.act);
           }
           return;
         }
@@ -1539,6 +1920,6 @@ const Room3D = (() => {
       return camMode;
     },
     position: () => charG && { x: charG.position.x, z: charG.position.z, seated },
-    orbit, toggle, setMood, openDoor, visitor
+    orbit, toggle, setMood, openDoor, visitor, setWeather, getWeather
   };
 })();

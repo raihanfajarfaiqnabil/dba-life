@@ -16,7 +16,8 @@ const AVATARS = { sky: '#0284c7', emerald: '#059669', violet: '#7c3aed', rose: '
 const P = Object.assign({
   name: 'DBA Junior', energy: 100, focus: 100, hunger: 85, xp: 0, money: 50000, done: {}, items: {},
   mute: false, wp: 0, customWp: '', photo: '', files: [], mode18: false, day: 1, minutes: 480, cur: null,
-  birthYear: null, avatar: 'sky', playSec: 0, autoVoice: true,
+  birthYear: null, avatar: 'sky', playSec: 0, autoVoice: true, ambient: true,
+  weather: 'cerah', outfit: 'casual', hairStyle: 'short', hairColor: '#231712', fridgeStock: 4, catFood: 2,
   vol: { bgm: 0.65, voice: 0.95, sfx: 0.8 },
   roomDev: { light: true, ac: false, tv: false, pc: false }
 }, store.get('dbsim_save', {}));
@@ -24,6 +25,8 @@ P.vol = Object.assign({ bgm: 0.65, voice: 0.95, sfx: 0.8 }, P.vol || {});
 P.roomDev = Object.assign({ light: true, ac: false, tv: false, pc: false }, P.roomDev || {});
 if (typeof P.hunger !== 'number') P.hunger = 85;
 if (typeof P.playSec !== 'number') P.playSec = 0;
+if (typeof P.fridgeStock !== 'number') P.fridgeStock = 4;
+if (typeof P.catFood !== 'number') P.catFood = 2;
 const work = store.get('dbsim_work', {});   // { idMisi: {db, backups, sql, code} }
 const RANKS = [[0,'Magang'],[300,'DBA Junior'],[900,'DBA'],[1800,'DBA Senior'],[3000,'Database Architect']];
 const rank = () => RANKS.filter(r => P.xp >= r[0]).pop()[1];
@@ -182,16 +185,26 @@ function save() {
   queueCloudSave();
 }
 
-/* ---------- Suara (WebAudio dengan Volume SFX & BGM terpisah) ---------- */
-let ac, lastToastSfx = 0;
+/* ---------- Suara (WebAudio dengan Volume SFX, BGM & Ambient Dinamis) ---------- */
+let ac, lastToastSfx = 0, lastKeySfx = 0;
 function beep(kind = 'click') {
   const sfxVol = P.vol?.sfx ?? 0.8;
   if (P.mute || sfxVol <= 0.01) return;
   try {
     ac ||= new AudioContext(); ac.resume();
+    if (kind === 'key') {
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'triangle'; o.frequency.value = 1150 + Math.random() * 350;
+      g.gain.setValueAtTime(Math.max(0.002, 0.028 * sfxVol), t);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.022);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.024);
+      return;
+    }
     const notes = {
       click: [[620, .028]], ok: [[523, .09], [659, .09], [784, .18]], err: [[175, .17]],
       mail: [[880, .08], [1175, .13]], notif: [[880, .07], [1318, .12]],
+      alarm: [[920, .14], [620, .14], [920, .14], [620, .18]],
+      cook: [[440, .08], [554, .08], [659, .14]],
       ring: [[659, .11], [784, .11], [988, .11], [784, .15]],
       visit: [[659, .18], [523, .28]],
       switch: [[940, .03], [1240, .03]],
@@ -203,14 +216,68 @@ function beep(kind = 'click') {
     for (const [f, d] of notes) {
       const o = ac.createOscillator(), g = ac.createGain();
       o.frequency.value = f;
-      o.type = (kind === 'err' || kind === 'stomach') ? 'sawtooth' : (kind === 'guitar' || kind === 'visit') ? 'triangle' : 'sine';
-      const baseGain = kind === 'step' ? .035 : kind === 'stomach' ? .04 : .075;
+      o.type = (kind === 'err' || kind === 'stomach' || kind === 'alarm') ? 'sawtooth' : (kind === 'guitar' || kind === 'visit') ? 'triangle' : 'sine';
+      const baseGain = kind === 'step' ? .035 : kind === 'stomach' ? .04 : kind === 'alarm' ? .085 : .075;
       g.gain.setValueAtTime(Math.max(0.002, baseGain * sfxVol), t);
       g.gain.exponentialRampToValueAtTime(.0008, t + d);
       o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); t += d * .82;
     }
   } catch {}
 }
+/* ---------- Suara Ambient Kamar Dinamis (Hujan, AC, TV) ---------- */
+const AmbientAudio = (() => {
+  let noiseBuf = null, rainNode = null, rainGain = null, acNode = null, acGain = null, tvNode = null, tvGain = null, unlocked = false;
+  function makeNoise(ctx) {
+    if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
+    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.950 * b2 + w * 0.048;
+      d[i] = (b0 + b1 + b2 + w * 0.02) * 0.45;
+    }
+    noiseBuf = buf; return buf;
+  }
+  function stopLayer(node, gain) { try { node?.stop(); node?.disconnect(); gain?.disconnect(); } catch {} }
+  function sync() {
+    if (!unlocked) return;
+    const vol = Math.max(0, Math.min(1, P.vol?.bgm ?? 0.65));
+    const allow = !P.mute && P.ambient !== false && vol > 0.01 && !document.hidden;
+    const needRain = allow && P.weather === 'hujan';
+    const needAc = allow && !!P.items.ac && !!P.roomDev?.ac;
+    const needTv = allow && !!P.items.tv && !!P.roomDev?.tv;
+    try {
+      if (!needRain && rainNode) { stopLayer(rainNode, rainGain); rainNode = rainGain = null; }
+      if (!needAc && acNode) { stopLayer(acNode, acGain); acNode = acGain = null; }
+      if (!needTv && tvNode) { stopLayer(tvNode, tvGain); tvNode = tvGain = null; }
+      if (!needRain && !needAc && !needTv) return;
+      ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume();
+      const buf = makeNoise(ac);
+      if (needRain && !rainNode) {
+        const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+        const flt = ac.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1100; flt.Q.value = 0.6;
+        const g = ac.createGain(); g.gain.value = 0.055 * vol;
+        s.connect(flt).connect(g).connect(ac.destination); s.start();
+        rainNode = s; rainGain = g;
+      } else if (rainGain) rainGain.gain.setValueAtTime(0.055 * vol, ac.currentTime);
+      if (needAc && !acNode) {
+        const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+        const flt = ac.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 260;
+        const g = ac.createGain(); g.gain.value = 0.032 * vol;
+        s.connect(flt).connect(g).connect(ac.destination); s.start();
+        acNode = s; acGain = g;
+      } else if (acGain) acGain.gain.setValueAtTime(0.032 * vol, ac.currentTime);
+      if (needTv && !tvNode) {
+        const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+        const flt = ac.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 520; flt.Q.value = 2.2;
+        const g = ac.createGain(); g.gain.value = 0.018 * vol;
+        s.connect(flt).connect(g).connect(ac.destination); s.start();
+        tvNode = s; tvGain = g;
+      } else if (tvGain) tvGain.gain.setValueAtTime(0.018 * vol, ac.currentTime);
+    } catch {}
+  }
+  return { unlock() { unlocked = true; sync(); }, sync };
+})();
 /* ---------- Musik Latar Lo-Fi Ambient (WebAudio dengan pengatur volume) ---------- */
 const BGM = (() => {
   let on = false, timer = null, step = 0, masterGain = null;
@@ -244,6 +311,7 @@ const BGM = (() => {
     setVolume(v) {
       P.vol ||= {}; P.vol.bgm = Math.max(0, Math.min(1, +v || 0));
       if (masterGain && ac) masterGain.gain.setValueAtTime(P.vol.bgm, ac.currentTime);
+      AmbientAudio.sync();
     },
     start() { if (on || P.mute) return; on = true; playChord(); timer = setInterval(playChord, 3200); },
     stop() { on = false; clearInterval(timer); timer = null; },
@@ -257,6 +325,20 @@ function toast(text, bad) {
   if (now - lastToastSfx > 1400) { lastToastSfx = now; beep(bad ? 'err' : 'notif'); }
 }
 
+function setWeather(w) {
+  const valid = ['cerah', 'mendung', 'hujan'];
+  P.weather = valid.includes(w) ? w : 'cerah';
+  Room3D.setWeather?.(P.weather);
+  World3D.setWeather?.(P.weather);
+  AmbientAudio.sync();
+  hud();
+}
+function onDayAdvance() {
+  const r = Math.random();
+  setWeather(r < 0.55 ? 'cerah' : r < 0.8 ? 'mendung' : 'hujan');
+  if (typeof CareerSys !== 'undefined') CareerSys.onDayChange?.();
+}
+
 /* ---------- HUD dan ruangan ---------- */
 function hud() {
   const bar = (v, c) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, v))}%;background:${c}"></i></div>`;
@@ -264,6 +346,9 @@ function hud() {
   const av = P.photo ? `<img class="avimg" src="${esc(P.photo)}" alt="">` : `<span class="dot" style="background:${AVATARS[P.avatar] || AVATARS.sky}"></span>`;
   const wifiOn = P.sys?.wifiOn !== false;
   const hung = Math.round(P.hunger ?? 85);
+  const wIco = { cerah: 'fa-sun', mendung: 'fa-cloud', hujan: 'fa-cloud-rain' }[P.weather || 'cerah'] || 'fa-sun';
+  const wCol = { cerah: '#fbbf24', mendung: '#94a3b8', hujan: '#38bdf8' }[P.weather || 'cerah'] || '#fbbf24';
+  const billDue = typeof CareerSys !== 'undefined' ? (CareerSys.getBillTotal?.() || 0) : 0;
   $('#hud').innerHTML = `<button id="menuBtn" title="Menu Utama"><i class="fa-solid fa-bars"></i></button>
   <button id="toggle" class="pri">${$('#os').style.display === 'block' ? '<i class="fa-solid fa-house"></i> Kamar' : '<i class="fa-solid fa-laptop-code"></i> Laptop'}</button>
   <button id="hpBtn" title="Ambil / Simpan HP (bisa sambil buka Laptop)"><i class="fa-solid fa-mobile-screen-button"></i> HP</button>
@@ -274,6 +359,8 @@ function hud() {
   <span class="stat" title="Fokus (${Math.round(P.focus)}%)"><i class="fa-solid fa-brain" style="color:var(--acc)"></i>${bar(P.focus, 'var(--acc)')}</span>
   <span class="stat" title="Pengalaman"><i class="fa-solid fa-star" style="color:#fbbf24"></i>${P.xp} XP</span>
   <span class="stat" title="Saldo DANE"><i class="fa-solid fa-wallet" style="color:var(--acc2)"></i>Rp${P.money.toLocaleString('id')}</span>
+  ${billDue > 0 ? `<button id="hudBill" class="tray-btn" style="border-color:var(--warn);color:var(--warn)" title="Ada tagihan belum dibayar"><i class="fa-solid fa-file-invoice-dollar"></i> Tagihan</button>` : ''}
+  <button id="hudWeather" class="tray-btn" title="Ganti Cuaca (${P.weather || 'cerah'})"><i class="fa-solid ${wIco}" style="color:${wCol}"></i></button>
   <button id="hudWifi" class="tray-btn" title="Pengaturan Wi-Fi & IP"><i class="fa-solid fa-wifi" style="color:${wifiOn ? 'var(--ok)' : 'var(--bad)'}"></i> ${wifiOn ? 'Wi-Fi' : 'Offline'}</button>
   <span class="stat" title="Waktu WFH"><i class="fa-regular fa-clock"></i>H${P.day} ${fmtClock(P.minutes)}</span>
   <span class="stat" title="Waktu Bermain"><i class="fa-solid fa-stopwatch"></i><span id="playClock">${fmtPlay(P.playSec)}</span></span>`;
@@ -282,15 +369,23 @@ function hud() {
   $('#hpBtn').onclick = () => PhoneUI.toggle();
   $('#fsBtn').onclick = () => toggleFullscreen();
   $('#acctBtn').onclick = () => openAccount();
+  $('#hudBill')?.addEventListener('click', () => launch('bills'));
+  $('#hudWeather').onclick = () => {
+    const seq = ['cerah', 'mendung', 'hujan'];
+    const nx = seq[(seq.indexOf(P.weather || 'cerah') + 1) % seq.length];
+    setWeather(nx); save(); toast(`Cuaca diubah ke: ${nx.toUpperCase()}`);
+  };
   $('#hudWifi').onclick = () => launch('netcfg');
   const c = $('#clock'); if (c) c.textContent = fmtClock(P.minutes);
 }
 function tick(min, energy = 0, focus = 0, hungerDelta = null) {
+  const prevDay = P.day;
   P.minutes += min; while (P.minutes >= 1440) { P.minutes -= 1440; P.day++; }
   P.energy = Math.max(0, Math.min(100, P.energy + energy));
   P.focus = Math.max(0, Math.min(100, P.focus + focus));
   const hd = hungerDelta !== null ? hungerDelta : (min > 0 ? -Math.min(8, min * 0.14) : 0);
   P.hunger = Math.max(0, Math.min(100, (P.hunger ?? 85) + hd));
+  if (P.day > prevDay) onDayAdvance();
   hud();
   Room3D.updateDayNight?.();
   Room3D.setMood?.({ hungry: P.hunger < 30, tired: P.energy < 25 });
@@ -310,6 +405,8 @@ function typing() {
   const r = $('#scene'); r.classList.add('typing');
   clearTimeout(typing.t); typing.t = setTimeout(() => r.classList.remove('typing'), 1500);
   Room3D.setState('type');
+  const now = Date.now();
+  if (now - lastKeySfx > 85) { lastKeySfx = now; beep('key'); }
 }
 
 const SHOP_ICONS = {
@@ -379,11 +476,14 @@ const ACT = {
   takePhone: () => PhoneUI.toggle(),
   menu: () => openMenu(),
   decor: () => openDecor(),
+  wardrobe: () => openWardrobe(),
   visitor: () => openVisitorPicker(),
   outside() {
     beep('door');
+    if (curVisitor) World3D.setCompanion?.({ name: curVisitor.name, color: curVisitor.color, hair: curVisitor.hair });
+    else World3D.setCompanion?.(null);
     if (typeof Room3D.openDoor === 'function' && Room3D.isActive()) {
-      say('Berjalan ke pintu dan membuka pintu keluar...');
+      say(curVisitor ? `Keluar pintu bersama ${curVisitor.name} ke Perumahan...` : 'Berjalan ke pintu dan membuka pintu keluar...');
       Room3D.openDoor(() => World3D.enter());
     } else World3D.enter();
   },
@@ -395,13 +495,13 @@ const ACT = {
   ac() {
     if (!P.items.ac) return openDecor();
     const on = Room3D.toggle ? Room3D.toggle('ac') : !P.roomDev.ac;
-    P.roomDev.ac = on; beep('switch'); if (on) tick(2, 0, 5, 0); save();
+    P.roomDev.ac = on; beep('switch'); AmbientAudio.sync(); if (on) tick(2, 0, 5, 0); save();
     say(on ? 'AC kamar menyala sejuk! (+5 fokus)' : 'AC kamar dimatikan.');
   },
   tv() {
     if (!P.items.tv) return openDecor();
     const on = Room3D.toggle ? Room3D.toggle('tv') : !P.roomDev.tv;
-    P.roomDev.tv = on; beep('switch'); if (on) tick(5, 0, 6, 0); save();
+    P.roomDev.tv = on; beep('switch'); AmbientAudio.sync(); if (on) tick(5, 0, 6, 0); save();
     say(on ? 'Smart TV menyala di ruang santai! (+6 fokus)' : 'Smart TV dimatikan.');
   },
   gamingpc() {
@@ -423,6 +523,17 @@ const ACT = {
     say(free ? 'Espresso buatan sendiri! Semangat penuh!' : 'Kopi hangat nikmat. Semangat lagi!');
     beep('ok'); save();
   },
+  cook() {
+    if (busy()) return;
+    const useStock = (P.fridgeStock || 0) > 0;
+    if (!useStock && P.money < 12000) return toast('Stok kulkas habis & saldo DANE kurang (Rp12.000). Belanja di Tagihan & Dapur!', true);
+    if (useStock) P.fridgeStock--;
+    else P.money -= 12000;
+    Room3D.perform('cook');
+    tick(15, 18, 8, 55);
+    say(useStock ? `Masak mi hangat dari stok kulkas (sisa ${P.fridgeStock}). Kenyang banget!` : 'Masak mi instan & telur di dapur mini! Perut kenyang.');
+    beep('cook'); save();
+  },
   sleep() {
     const s = $('#scene'); if (s.classList.contains('sleeping')) return;
     s.classList.add('sleeping'); Room3D.setState('sleep'); say('Tidur nyenyak dulu...');
@@ -431,7 +542,8 @@ const ACT = {
       P.energy = 100; P.focus = Math.min(100, 90 + (P.items.cat ? 10 : 0));
       P.hunger = Math.max(20, (P.hunger ?? 80) - 18);
       P.day++; P.minutes = 480;
-      room(); say('Selamat pagi! Cek Email Tugas atau sarapan dulu sebelum kerja WFH.'); save();
+      onDayAdvance();
+      room(); say('Selamat pagi! Cek Email Tugas, Freelance Hub, atau sarapan dulu sebelum WFH.'); save();
     }, 3000);
   },
   stretch() {
@@ -448,12 +560,13 @@ const ACT = {
   },
   eat() {
     if (busy()) return;
-    const free = !!P.items.fridge;
-    if (!free && P.money < 8000) return toast('Uang tidak cukup untuk makanan (Rp8.000)', true);
-    if (!free) P.money -= 8000;
+    const useStock = !!P.items.fridge && (P.fridgeStock || 0) > 0;
+    if (!useStock && P.money < 8000) return toast('Uang tidak cukup untuk makanan (Rp8.000)', true);
+    if (useStock) P.fridgeStock--;
+    else P.money -= 8000;
     Room3D.perform('eat');
     tick(10, 20, 6, 38);
-    say(free ? 'Ambil camilan dari mini kulkas. Perut kenyang!' : 'Nyam... roti isi hangat, perut kenyang & energi naik!');
+    say(useStock ? `Ambil makanan dari mini kulkas (sisa stok: ${P.fridgeStock}).` : 'Nyam... roti isi hangat, perut kenyang & energi naik!');
     beep('ok'); save();
   },
   water() { if (busy()) return; Room3D.perform('water'); tick(3, 5, 5, 8); say('Segar! Tetap terhidrasi saat WFH.'); save(); },
@@ -461,15 +574,61 @@ const ACT = {
   plant() { if (busy()) return; Room3D.perform('plant'); tick(5, 0, 6, -1); say('Tanamannya segar lagi. (+6 fokus)'); save(); },
   dance() { Room3D.setState('dance'); say('Joget sebentar biar tidak kaku!'); },
   petCat() { if (busy()) return; Room3D.perform('petCat'); tick(5, 0, 5, 0); beep('purr'); say('Meong~ Kucingnya senang dielus! (+5 fokus)'); save(); },
+  feedCat() {
+    if (!P.items.cat) return openDecor();
+    if (busy()) return;
+    const useStock = (P.catFood || 0) > 0;
+    if (!useStock && P.money < 10000) return toast('Makanan kucing habis & saldo kurang (Rp10.000). Belanja di Tagihan & Dapur!', true);
+    if (useStock) P.catFood--;
+    else P.money -= 10000;
+    Room3D.perform('feedCat');
+    tick(5, 2, 12, 0); P.xp += 5; beep('purr');
+    say(useStock ? `Kucing makan dengan lahap! (+12 fokus, sisa pakan: ${P.catFood})` : 'Kucing makan lahap banget! (+12 fokus, +5 XP)');
+    save();
+  },
   playGuitar() { tick(10, -2, 8, -2); beep('guitar'); Room3D.setState('wave'); say('Genjreng gitar sebentar... pikiran langsung segar! (+8 fokus)'); save(); },
   social: () => PhoneUI.show('chat'),
   phone: () => PhoneUI.show('call'),
   shop: () => openDecor()
 };
 
-function openMenu() {
-  const m = $('#modal'), ori = P.orient || 'auto';
+function openWardrobe() {
+  const m = $('#modal');
+  const outfits = [
+    ['casual', 'Kaos Santai', 'Santai untuk WFH harian'],
+    ['hoodie', 'Hoodie Developer', 'Gaya programmer favorit'],
+    ['blazer', 'Blazer DBA Pro', 'Rapi untuk meeting klien'],
+    ['cyber', 'Jaket Cyber', 'Aksen neon gaya gamer'],
+    ['pajama', 'Piyama WFH', 'Super nyaman kerja dari kamar']
+  ];
+  const hairs = [['short', 'Pendek'], ['spiky', 'Spiky'], ['long', 'Panjang'], ['bob', 'Bob']];
+  const hColors = [['#231712', 'Hitam'], ['#4a2c1d', 'Cokelat'], ['#c27824', 'Pirang'], ['#1e3a8a', 'Biru'], ['#e11d48', 'Merah'], ['#e2e8f0', 'Silver']];
   m.innerHTML = `<div class="mbox" style="max-width:480px">
+    <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-shirt"></i> Lemari Pakaian &amp; Gaya Karakter 3D</h3><button data-close><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="card"><b><i class="fa-solid fa-vest"></i> Pilih Outfit / Pakaian</b>
+      <div style="display:grid;gap:6px;margin-top:6px">${outfits.map(([id, n, d]) => `<button data-out="${id}" class="${(P.outfit || 'casual') === id ? 'pri' : ''}" style="justify-content:space-between"><span><b>${n}</b> · <span style="opacity:.8;font-size:12px">${d}</span></span>${(P.outfit || 'casual') === id ? '<i class="fa-solid fa-check"></i>' : ''}</button>`).join('')}</div>
+    </div>
+    <div class="card"><b><i class="fa-solid fa-palette"></i> Warna Baju Utama</b>
+      <div class="swatches">${Object.entries(AVATARS).map(([k, hex]) => `<button data-avc="${k}" style="background:${hex}" class="${(P.avatar || 'sky') === k ? 'on' : ''}" aria-label="${k}"></button>`).join('')}</div>
+    </div>
+    <div class="card"><b><i class="fa-solid fa-scissors"></i> Gaya &amp; Warna Rambut</b>
+      <div class="row" style="margin:6px 0">${hairs.map(([id, n]) => `<button data-hs="${id}" class="${(P.hairStyle || 'short') === id ? 'pri' : ''}">${n}</button>`).join('')}</div>
+      <div class="swatches">${hColors.map(([hex, n]) => `<button data-hc="${hex}" style="background:${hex}" class="${(P.hairColor || '#231712') === hex ? 'on' : ''}" title="${n}"></button>`).join('')}</div>
+    </div>
+  </div>`;
+  m.hidden = false;
+  const close = () => { m.hidden = true; };
+  $('[data-close]', m).onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+  $$('[data-out]', m).forEach(b => b.onclick = () => { P.outfit = b.dataset.out; Room3D.syncProps(); save(); openWardrobe(); toast('Outfit karakter diperbarui!'); });
+  $$('[data-avc]', m).forEach(b => b.onclick = () => { P.avatar = b.dataset.avc; Room3D.syncProps(); room(); save(); openWardrobe(); });
+  $$('[data-hs]', m).forEach(b => b.onclick = () => { P.hairStyle = b.dataset.hs; Room3D.syncProps(); save(); openWardrobe(); });
+  $$('[data-hc]', m).forEach(b => b.onclick = () => { P.hairColor = b.dataset.hc; Room3D.syncProps(); save(); openWardrobe(); });
+}
+
+function openMenu() {
+  const m = $('#modal'), ori = P.orient || 'auto', w = P.weather || 'cerah';
+  m.innerHTML = `<div class="mbox" style="max-width:500px">
     <div class="row" style="margin-bottom:10px">
       <h3 style="flex:1;margin:0"><i class="fa-solid fa-gamepad"></i> Menu Utama · DBA Simulator</h3>
       <span class="tag"><i class="fa-solid fa-stopwatch"></i> ${fmtPlay(P.playSec)}</span>
@@ -481,6 +640,17 @@ function openMenu() {
       <div class="row">
         <button id="mLap" style="flex:1"><i class="fa-solid fa-laptop-code"></i> Laptop OS</button>
         <button id="mHp" style="flex:1"><i class="fa-solid fa-mobile-screen-button"></i> Ambil HP</button>
+        <button id="mWard" style="flex:1"><i class="fa-solid fa-shirt"></i> Lemari</button>
+      </div>
+      <div class="row">
+        <button id="mFree" style="flex:1"><i class="fa-solid fa-briefcase"></i> Freelance</button>
+        <button id="mBills" style="flex:1"><i class="fa-solid fa-file-invoice-dollar"></i> Tagihan</button>
+        <button id="mInc" style="flex:1"><i class="fa-solid fa-triangle-exclamation" style="color:var(--bad)"></i> Insiden</button>
+      </div>
+      <div class="row">
+        <button id="mExam" style="flex:1"><i class="fa-solid fa-graduation-cap"></i> Ujian/Sandbox</button>
+        <button id="mDuel" style="flex:1"><i class="fa-solid fa-bolt" style="color:var(--warn)"></i> Duel 60d</button>
+        <button id="mErd" style="flex:1"><i class="fa-solid fa-diagram-project"></i> ERD Visual</button>
       </div>
       <div class="row">
         <button id="mXampp" style="flex:1"><i class="fa-solid fa-server"></i> XAMPP</button>
@@ -493,23 +663,26 @@ function openMenu() {
         <button id="mOut" style="flex:1"><i class="fa-solid fa-door-open"></i> Keluar Rumah</button>
       </div>
       <div class="row">
-        <button id="mDecor" style="flex:1"><i class="fa-solid fa-couch"></i> Kamar Gaming &amp; Dekor</button>
+        <button id="mDecor" style="flex:1"><i class="fa-solid fa-couch"></i> Kamar Gaming</button>
         <button id="mStore" style="flex:1"><i class="fa-solid fa-bag-shopping"></i> Toko OS &amp; HP</button>
+        <button id="mDane" style="flex:1"><i class="fa-solid fa-wallet"></i> DANE</button>
       </div>
       <div class="row">
-        <button id="mDane" style="flex:1"><i class="fa-solid fa-wallet"></i> DANE Wallet</button>
         <button id="mPriv" style="flex:1"><i class="fa-solid fa-user-secret"></i> Browser Privat</button>
         <button id="mNet" style="flex:1"><i class="fa-solid fa-wifi"></i> Wi-Fi &amp; Waktu</button>
       </div>
       <div class="card" style="margin:2px 0;padding:10px">
-        <b style="font-size:12.5px"><i class="fa-solid fa-display"></i> Tampilan &amp; Orientasi Layar</b>
+        <b style="font-size:12.5px"><i class="fa-solid fa-cloud-sun"></i> Cuaca &amp; Orientasi Layar</b>
         <div class="row" style="margin-top:6px">
-          <button id="mFs" class="pri" style="flex:1"><i class="fa-solid fa-expand"></i> ${document.fullscreenElement ? 'Lepas Fullscreen' : 'Fullscreen Perangkat'}</button>
+          <button data-wea="cerah" class="${w === 'cerah' ? 'pri' : ''}" style="flex:1"><i class="fa-solid fa-sun"></i> Cerah</button>
+          <button data-wea="mendung" class="${w === 'mendung' ? 'pri' : ''}" style="flex:1"><i class="fa-solid fa-cloud"></i> Mendung</button>
+          <button data-wea="hujan" class="${w === 'hujan' ? 'pri' : ''}" style="flex:1"><i class="fa-solid fa-cloud-rain"></i> Hujan</button>
         </div>
         <div class="row" style="margin-top:6px">
-          <button data-ori="auto" class="${ori === 'auto' ? 'pri' : ''}" style="flex:1">Auto</button>
-          <button data-ori="landscape" class="${ori === 'landscape' ? 'pri' : ''}" style="flex:1">Horizontal</button>
-          <button data-ori="portrait" class="${ori === 'portrait' ? 'pri' : ''}" style="flex:1">Vertikal</button>
+          <button id="mFs" class="pri" style="flex:1"><i class="fa-solid fa-expand"></i> ${document.fullscreenElement ? 'Lepas Fullscreen' : 'Fullscreen'}</button>
+          <button data-ori="auto" class="${ori === 'auto' ? 'pri' : ''}">Auto</button>
+          <button data-ori="landscape" class="${ori === 'landscape' ? 'pri' : ''}">Horiz</button>
+          <button data-ori="portrait" class="${ori === 'portrait' ? 'pri' : ''}">Vert</button>
         </div>
       </div>
       <div class="row">
@@ -530,6 +703,13 @@ function openMenu() {
   $('#mPrem', m).onclick = () => { close(); SmartAd.claimBonus(); };
   $('#mLap', m).onclick = () => { close(); showOS(true); };
   $('#mHp', m).onclick = () => { close(); PhoneUI.show('home'); };
+  $('#mWard', m).onclick = () => { close(); openWardrobe(); };
+  $('#mFree', m).onclick = () => { close(); launch('freelance'); };
+  $('#mBills', m).onclick = () => { close(); launch('bills'); };
+  $('#mInc', m).onclick = () => { close(); launch('incident'); };
+  $('#mExam', m).onclick = () => { close(); launch('exam'); };
+  $('#mDuel', m).onclick = () => { close(); launch('duel'); };
+  $('#mErd', m).onclick = () => { close(); launch('erd'); };
   $('#mXampp', m).onclick = () => { close(); launch('xampp'); };
   $('#mPma', m).onclick = () => { close(); launch('pma'); };
   $('#mHerd', m).onclick = () => { close(); launch('herd'); };
@@ -541,6 +721,7 @@ function openMenu() {
   $('#mOut', m).onclick = () => { close(); ACT.outside(); };
   $('#mPriv', m).onclick = () => { close(); P.net ||= {}; P.net.priv = true; save(); launch('browser'); };
   $('#mNet', m).onclick = () => { close(); launch('netcfg'); };
+  $$('[data-wea]', m).forEach(b => b.onclick = () => { setWeather(b.dataset.wea); save(); openMenu(); toast(`Cuaca: ${b.dataset.wea}`); });
   $('#mFs', m).onclick = () => { toggleFullscreen(); setTimeout(openMenu, 200); };
   $$('[data-ori]', m).forEach(b => b.onclick = () => { applyOrientation(b.dataset.ori); save(); openMenu(); toast(`Orientasi: ${b.dataset.ori}`); });
   $('#mStory', m).onclick = () => { close(); window.StoryIntro?.start(); };
@@ -626,6 +807,7 @@ const APPS = {
   shop: ['Toko & Upgrade', 'shopping-cart'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
 };
 if (typeof EXTRA_APP_META !== 'undefined') Object.assign(APPS, EXTRA_APP_META);
+if (typeof CAREER_APP_META !== 'undefined') Object.assign(APPS, CAREER_APP_META);
 function fmtClock(mins) {
   const h24 = Math.floor(mins / 60) % 24, mm = String(mins % 60).padStart(2, '0');
   if (P.sys?.h12) { const ap = h24 >= 12 ? 'PM' : 'AM', h12 = h24 % 12 || 12; return `${h12}:${mm} ${ap}`; }
@@ -1686,6 +1868,7 @@ const RENDER = {
         <button id="vTest"><i class="fa-solid fa-play"></i> Tes Suara</button>
       </div>
       <label class="row" style="margin-top:8px;cursor:pointer"><input type="checkbox" id="chkAutoV" style="width:auto" ${P.autoVoice !== false ? 'checked' : ''}><span><i class="fa-solid fa-headset"></i> AI Pemantau Layar (Auto-Voice memandu saat membuka aplikasi &amp; ngoding)</span></label>
+      <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" id="chkAmb" style="width:auto" ${P.ambient !== false ? 'checked' : ''}><span><i class="fa-solid fa-cloud-rain"></i> Suara Ambient Kamar Dinamis (Hujan, AC, TV, &amp; Ketikan Keyboard)</span></label>
     </div>
     <div class="card"><b><i class="fa-solid fa-palette"></i> Wallpaper &amp; Tampilan</b>
       <div class="row" style="margin-top:6px">${wps.map((w, i) => `<button data-wp="${i}" class="${!P.customWp && +P.wp === i ? 'pri' : ''}">${w}</button>`).join('')}
@@ -1718,6 +1901,7 @@ const RENDER = {
     $('#vSfx', el).oninput = e => { const v = +e.target.value; $('#vSfxT', el).textContent = v + '%'; P.vol.sfx = v / 100; save(); };
     $('#vTest', el).onclick = () => { beep('notif'); speak('Tes suara DBA Simulator. Volume voice dan notifikasi berjalan normal.', 'female'); };
     $('#chkAutoV', el).onchange = e => { P.autoVoice = e.target.checked; save(); taskbar(); toast(P.autoVoice ? 'AI Pemantau Layar aktif' : 'AI Pemantau Layar dimatikan'); };
+    $('#chkAmb', el).onchange = e => { P.ambient = e.target.checked; AmbientAudio.sync(); save(); toast(P.ambient ? 'Suara Ambient Kamar aktif' : 'Suara Ambient dimatikan'); };
     $('#setStory', el).onclick = () => window.StoryIntro?.start();
     $$('[data-wp]', el).forEach(b => b.onclick = () => { P.wp = +b.dataset.wp; P.customWp = ''; applyWallpaper(); save(); RENDER.settings(el); });
     $('[data-clrwp]', el)?.addEventListener('click', () => { P.customWp = ''; applyWallpaper(); save(); RENDER.settings(el); toast('Wallpaper direset'); });
@@ -1743,7 +1927,7 @@ const RENDER = {
       save(); await syncCloud(); RENDER.settings(el); refresh('social', 'phone');
       toast('Mode 18+ & Easter Egg aktif! Cek Terminal & Tema Cyberpunk.');
     };
-    $('[data-mu]', el).onclick = () => { P.mute = !P.mute; if (P.mute) BGM.stop(); save(); RENDER.settings(el); };
+    $('[data-mu]', el).onclick = () => { P.mute = !P.mute; if (P.mute) BGM.stop(); AmbientAudio.sync(); save(); RENDER.settings(el); };
     $('[data-bgm]', el).onclick = () => { const on = BGM.toggle(); P.bgm = on; save(); RENDER.settings(el); toast(on ? 'Musik latar Lo-Fi aktif' : 'Musik latar dimatikan'); };
     $('[data-lite]', el).onclick = () => { P.lite = !P.lite; save(); RENDER.settings(el); toast(P.lite ? 'Mode 2D Ringan aktif' : 'Mode 3D aktif'); };
     $('[data-files]', el).onclick = () => launch('files');
@@ -1762,6 +1946,7 @@ const RENDER = {
   }
 };
 if (typeof EXTRA_APPS !== 'undefined') Object.assign(RENDER, EXTRA_APPS);
+if (typeof CAREER_APPS !== 'undefined') Object.assign(RENDER, CAREER_APPS);
 
 /* ---------- Akun, Profil, Sosial & Cloud Sync ---------- */
 let scores = {}, uid = null, authUser = null, cloudTimer = null;
@@ -2193,8 +2378,13 @@ async function boot() {
   setSplash(65, 'Menghubungkan layanan cloud & kamar WFH 3D...');
   await Cloud.init();
   setSplash(92, 'Menyiapkan ruang kerja & aplikasi DBA...');
-  room(); hud(); say('Halo! Ketuk laptop, atur kamar 3D, atau undang teman berkunjung.');
+  room(); hud(); setWeather(P.weather || 'cerah');
+  say('Halo! Ketuk laptop, masak di dapur, ganti outfit di lemari, atau ambil kontrak Freelance.');
   $$('[data-room]').forEach(b => b.onclick = () => ACT[b.dataset.room]?.());
+  const unlockAmb = () => { AmbientAudio.unlock(); removeEventListener('pointerdown', unlockAmb); removeEventListener('keydown', unlockAmb); };
+  addEventListener('pointerdown', unlockAmb, { passive: true });
+  addEventListener('keydown', unlockAmb, { passive: true });
+  document.addEventListener('visibilitychange', () => AmbientAudio.sync());
   hideSplash();
   if (Cloud.online) {
     try {
@@ -2212,7 +2402,7 @@ async function boot() {
     uid = store.get('dbsim_uid') || 'lokal-' + Math.random().toString(36).slice(2, 9); store.set('dbsim_uid', uid);
   }
   hud();
-  // Waktu bermain realtime + jam WFH & rasa lapar realistis
+  // Waktu bermain realtime + jam WFH, cuaca, tagihan, rasa lapar & insiden server
   let secTick = 0;
   setInterval(() => {
     if (document.hidden) return;
@@ -2222,7 +2412,7 @@ async function boot() {
     secTick++;
     if (secTick % 15 === 0) {
       P.minutes = (P.minutes + 1) % 1440;
-      if (P.minutes === 0) P.day++;
+      if (P.minutes === 0) { P.day++; onDayAdvance(); }
       P.hunger = Math.max(0, (P.hunger ?? 85) - 0.35);
       Room3D.updateDayNight?.();
       Room3D.setMood?.({ hungry: P.hunger < 30, tired: P.energy < 25 });
@@ -2231,6 +2421,10 @@ async function boot() {
         beep('stomach');
         emitEvent('need:hungry');
       }
+    }
+    // Cek insiden server darurat otomatis sesekali setelah pemain aktif > 3 menit
+    if (secTick >= 180 && secTick % 180 === 0 && typeof CareerSys !== 'undefined' && !CareerSys.hasActiveIncident?.()) {
+      if (Object.keys(P.done).length >= 1 && Math.random() < 0.35) CareerSys.triggerIncident?.(false);
     }
     if (secTick % 60 === 0 && engine) save();
   }, 1000);

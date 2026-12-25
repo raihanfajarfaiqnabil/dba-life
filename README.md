@@ -13,7 +13,7 @@
 │   ├── icon-192.png / 512   ikon aplikasi PWA
 │   └── assets/
 │       ├── css/app.css      desain UI/UX workstation realistis, Font Awesome 6, HP roleplay, Kamar & Perumahan 3D
-│       └── js/              modul terpisah: icons.js, engine.js, missions.js, room3d.js, world3d.js, phone.js, apps.js, app.js, guide.js, tambah.js
+│       └── js/              modul terpisah: icons.js, engine.js, missions.js, room3d.js, world3d.js, phone.js, apps.js, career.js, app.js, guide.js, tambah.js
 ├── firebase/
 │   └── database.rules.json  disalin manual ke Firebase Console
 ├── api/                     fungsi serverless Vercel (key rahasia aman di server)
@@ -103,6 +103,15 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
   - **Teman Berkunjung ke Kamar 3D**: undang Bu Rina, Pak Dimas, Sari, Nadia, atau Raka masuk melalui pintu 3D, ngobrol teks maupun suara (mikrofon + TTS gender), minta **Ajarkan SQL**, atau ikut **Kuis Dadakan** sambil animasi bicara.
   - **Aplikasi Desktop Praktik Database & YouTube (`dev/src/apps.js`, `api/yt.js`)**: **XAMPP Control Panel** (Start/Stop Apache, MySQL, dll.), **phpMyAdmin** (terhubung live ke database SQLite, Browse/Structure/SQL/Insert/Export `.sql`/Operations + simulasi error `#2002` saat MySQL mati), **Laravel Herd** (Sites `.test`, PHP 8.1–8.4, Services, Terminal Artisan `migrate`/`db:show`/`tinker`), dan **YouTube** (pencarian video live + pemutar embed & daftar tutorial SQL/Laravel/Lo-Fi).
   - **AI Pemantau Layar (Auto-Voice), Mixer Volume & Ikon Font Awesome 6**: Kak Dini otomatis memandu lewat suara saat membuka aplikasi atau query error (bisa On/Off), slider volume terpisah untuk **Musik Latar (BGM)**, **Voice/TTS**, dan **Efek/Notifikasi**, nada dering telepon berulang, serta penggantian emoji menjadi ikon **Font Awesome 6** yang bersih & realistis (tanpa membatasi fitur yang ada — sponsor bersifat opsional berhadiah Boost XP +50% & DANE +Rp25.000).
+- **Tahap 23 — Karier Freelancer, Tagihan WFH, Insiden Server Darurat, Visual ER Designer, Ujian/Sandbox, Duel SQL 60d, Cuaca 3D, Lemari Outfit, Dapur, Kafe WFC & Suara Ambient Dinamis**:
+  - **Freelance Hub (`freelance`)**: 6 kontrak proyek klien WFH berbatas tenggat hari game, **negosiasi bayaran** (`+0%` sampai `+45%`), **rating bintang klien**, penalti keterlambatan, dan uji + serah terima hasil SQL langsung ke klien.
+  - **Tagihan Hidup WFH & Belanja Dapur (`bills`)**: perhitungan listrik dinamis dari perangkat menyala (AC, TV, PC Gaming, Lampu), tagihan Wi-Fi Fiber tiap 3 hari game (Wi-Fi melambat jika menunggak), bayar via DANE, serta belanja stok bahan masak kulkas & makanan kucing.
+  - **Insiden Server Darurat & Disaster Recovery (`incident`)**: alarm darurat & panggilan suara Pak Dimas untuk 4 skenario produksi (*Slow Query* + `EXPLAIN QUERY PLAN` + `INDEX`, *Simulasi Ransomware* + pemulihan backup `.sql`, salah hapus transaksi, dan *Deadlock*/`REVOKE`) dengan timer SLA 120 detik.
+  - **Visual ER Designer Drag & Drop (`erd`)**: kartu tabel dapat digeser bebas, garis relasi *Foreign Key* otomatis, tambah tabel baru & hubungkan relasi visual, lalu jalankan DDL SQL langsung ke database.
+  - **Ujian Sertifikasi & Mode Sandbox Bebas (`exam`)**: ujian 5 soal acak berbatas waktu + **review kesalahan otomatis lewat suara Kak Dini**, plus 4 template skema database nyata (`E-Commerce`, `Rumah Sakit`, `Perbankan`, `Kampus`) untuk eksperimen bebas.
+  - **Duel Query SQL 60 Detik (`duel`)**: adu cepat query SQL lawan **Bot Rival** (Junior/Senior/Architect) maupun **Multiplayer Realtime Firebase** via kode ruang.
+  - **Cuaca 3D, Lampu Jalan, Lemari Outfit, Dapur Mini, Kucing & Kafe WFC**: cuaca dinamis (`Cerah`, `Mendung`, `Hujan` dengan partikel hujan di jendela kamar & Perumahan 3D + lampu jalan menyala otomatis saat senja/malam/hujan), **Lemari Pakaian 3D** (5 outfit + 4 gaya rambut + 6 warna rambut), **Dapur Mini** untuk memasak, **Mangkuk Kucing** untuk memberi makan, teman berkunjung ikut berjalan ke Perumahan & **WFC di Kafe DBA**.
+  - **Suara Ambient Kamar Dinamis (`AmbientAudio`)**: ketikan keyboard mekanikal saat ngoding, suara hujan rintik saat cuaca hujan, dengung halus AC saat ON, dan suara lembut TV saat menyala.
 
 ## AI Gemini (aman, lewat Environment Variables Vercel)
 API key Gemini **tidak pernah** ditulis di kode atau dikirim ke browser. Browser memanggil `/api/*`, lalu server Vercel yang memanggil Gemini.

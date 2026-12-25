@@ -247,6 +247,7 @@ body.orient-landscape .room-dock{padding:4px 10px 6px}
 /* ---------- Font Awesome App Icons ---------- */
 .aico i{font-size:23px;color:#0f172a}
 .aico i.fa-youtube{color:#dc2626}.aico i.fa-laravel{color:#ef4444}.aico i.fa-server{color:#ea580c}.aico i.fa-database{color:#0284c7}
+.aico i.fa-briefcase{color:#0f766e}.aico i.fa-file-invoice-dollar{color:#b45309}.aico i.fa-triangle-exclamation{color:#dc2626}.aico i.fa-graduation-cap{color:#2563eb}.aico i.fa-bolt{color:#ca8a04}
 #task button i,.tbar i{font-size:15px}
 .papp span i{font-size:22px;color:var(--acc)}
 
