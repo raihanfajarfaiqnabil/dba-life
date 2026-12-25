@@ -1,13 +1,22 @@
+Object.assign(ICONS.ui, {
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>'
+});
 const ic = n => `<svg class="ic" viewBox="0 0 24 24">${ICONS.ui[n] || ''}</svg>`;
 const logo = n => ICONS.logo[n] ? `<img src="${ICONS.logo[n]}" alt="">` : ic(n);
 
 /* ---------- Status pemain ---------- */
 const AVATARS = { sky: '#0284c7', emerald: '#059669', violet: '#7c3aed', rose: '#e11d48', amber: '#d97706' };
-const P = Object.assign({ name: 'DBA Junior', energy: 100, focus: 100, xp: 0, money: 50000, done: {}, items: {}, mute: false, wp: 0, day: 1, minutes: 480, cur: null, birthYear: null, avatar: 'sky' }, store.get('dbsim_save', {}));
+const P = Object.assign({ name: 'DBA Junior', energy: 100, focus: 100, xp: 0, money: 50000, done: {}, items: {}, mute: false, wp: 0, customWp: '', photo: '', files: [], mode18: false, day: 1, minutes: 480, cur: null, birthYear: null, avatar: 'sky' }, store.get('dbsim_save', {}));
 const work = store.get('dbsim_work', {});   // { idMisi: {db, backups, sql, code} }
 const RANKS = [[0,'Magang'],[300,'DBA Junior'],[900,'DBA'],[1800,'DBA Senior'],[3000,'Database Architect']];
 const rank = () => RANKS.filter(r => P.xp >= r[0]).pop()[1];
-const isAdult = () => typeof P.birthYear === 'number' && new Date().getFullYear() - P.birthYear >= 18;
+const isAdult = () => !!P.mode18 || (typeof P.birthYear === 'number' && new Date().getFullYear() - P.birthYear >= 18);
+function applyWallpaper() {
+  const os = $('#os'); if (!os) return;
+  os.className = 'wp' + (+P.wp || 0) + (P.customWp ? ' has-wp' : '');
+  os.style.backgroundImage = P.customWp ? `url("${P.customWp.replace(/"/g, '%22')}")` : '';
+}
 
 let cloudContent = { missions: {}, materi: {} };
 // Tugas hasil AI (gen) dibagi per pemain: tiap UID mendapat kombinasi berbeda (sekitar 60% dari bank soal).
@@ -79,8 +88,9 @@ function hud() {
   const bar = (v, c) => `<div class="bar"><i style="width:${v}%;background:${c}"></i></div>`;
   const h = Math.floor(P.minutes / 60) % 24, mm = String(P.minutes % 60).padStart(2, '0');
   const logged = authUser && !authUser.isAnonymous;
+  const av = P.photo ? `<img class="avimg" src="${esc(P.photo)}" alt="">` : `<span class="dot" style="background:${AVATARS[P.avatar] || AVATARS.sky}"></span>`;
   $('#hud').innerHTML = `<button id="toggle" class="pri">${$('#os').style.display === 'block' ? ic('house') + ' Kamar' : ic('laptop') + ' Laptop'}</button>
-  <button id="acctBtn" class="pill" title="Profil & Akun"><span class="dot" style="background:${AVATARS[P.avatar] || AVATARS.sky}"></span><b>${esc(P.name)}</b>${logged ? '<span style="color:var(--ok)" title="Akun terdaftar">✓</span>' : ''} <span class="tag">${rank()}</span></button>
+  <button id="acctBtn" class="pill" title="Profil & Akun">${av}<b>${esc(P.name)}</b>${logged ? '<span style="color:var(--ok)" title="Akun terdaftar">✓</span>' : ''} <span class="tag">${rank()}</span></button>
   <span class="stat" title="Energi">${ic('zap')}${bar(P.energy, P.energy < 25 ? 'var(--bad)' : 'var(--ok)')}</span>
   <span class="stat" title="Fokus">${ic('brain')}${bar(P.focus, 'var(--acc)')}</span>
   <span class="stat">${ic('star')}${P.xp} XP</span><span class="stat">${ic('wallet')}Rp${P.money.toLocaleString('id')}</span>
@@ -201,7 +211,7 @@ const ACT = {
 const APPS = {
   mail: ['Email Tugas', 'mail'], materi: ['Materi', 'book-open'], sql: ['SQL Workbench', 'mysql'], code: ['Code Editor', 'vscode'],
   browser: ['Browser', 'chrome'], term: ['Terminal', 'linux'], erd: ['ER Diagram', 'postgresql'], monitor: ['Monitor Server', 'activity'],
-  users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], review: ['Review & Kuis', 'brain'],
+  users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], files: ['File Explorer', 'folder'], review: ['Review & Kuis', 'brain'],
   social: ['Teman & Chat', 'users'], shop: ['Toko & Upgrade', 'shopping-cart'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
 };
 const open = {}; let z = 1;
@@ -532,6 +542,77 @@ const RENDER = {
     $('[data-db]', el).onclick = () => dl('database.sqlite', engine.snapshot());
     $$('[data-rs]', el).forEach(b => b.onclick = () => confirm('Data saat ini akan ditimpa. Restore?') && go(`RESTORE DATABASE FROM '${b.dataset.rs}'`));
   },
+  files(el) {
+    loadEngine();
+    P.files ||= [];
+    const folder = el._folder || 'Pictures';
+    const items = P.files.filter(f => (f.folder || 'Pictures') === folder);
+    el.innerHTML = `<div class="row" style="margin-bottom:8px">
+      ${[['Pictures', '🖼️ Gambar'], ['Documents', '📄 Dokumen & SQL'], ['Backups', '💾 Backup DB']].map(([k, lb]) => `<button data-fd="${k}" class="${folder === k ? 'pri' : ''}">${lb}</button>`).join('')}
+      <label class="pri" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;cursor:pointer;margin-left:auto;background:linear-gradient(135deg,#0284c7,#2563eb);font-weight:600;min-height:36px">
+        ⬆️ Upload <input type="file" id="fup" hidden ${folder === 'Pictures' ? 'accept="image/*"' : ''}>
+      </label>
+      ${folder === 'Documents' ? '<button data-newnote>+ Catatan/SQL</button>' : ''}
+    </div>
+    <div id="fstat" class="mut" style="font-size:12px"></div>
+    <div id="flist"></div>`;
+    $$('[data-fd]', el).forEach(b => b.onclick = () => { el._folder = b.dataset.fd; RENDER.files(el); });
+
+    const list = $('#flist', el);
+    if (folder === 'Backups') {
+      const bks = Object.keys(engine.backups);
+      list.innerHTML = `<div class="card row"><span style="flex:1"><b>dump.sql</b> (SQL saat ini)</span><button data-dl="sql">Unduh</button></div>
+      <div class="card row"><span style="flex:1"><b>database.sqlite</b> (Binary DB)</span><button data-dl="db">Unduh</button></div>` +
+      bks.map(f => `<div class="card row"><span style="flex:1">💾 ${esc(f)}</span><button data-rst="${esc(f)}">Restore</button></div>`).join('');
+      const dl = (n, d) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d])); a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+      $('[data-dl=sql]', list).onclick = () => dl('dump.sql', engine.dump());
+      $('[data-dl=db]', list).onclick = () => dl('database.sqlite', engine.snapshot());
+      $$('[data-rst]', list).forEach(b => b.onclick = () => { if (confirm('Timpa database sekarang?')) { try { toast(exec(`RESTORE DATABASE FROM '${b.dataset.rst}'`)[0].message); refresh('sql'); } catch (e) { toast(e.message, true); } } });
+    } else if (folder === 'Pictures') {
+      list.innerHTML = items.length ? `<div class="fgrid">${items.map((f, i) => `<div class="fcard">
+        <img class="fthumb" src="${esc(f.url)}" alt="${esc(f.name)}" loading="lazy">
+        <div style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div class="row" style="gap:4px">
+          <button data-setwp="${i}" style="flex:1;padding:4px 6px;font-size:11px;min-height:28px">Wallpaper</button>
+          <button data-setav="${i}" style="flex:1;padding:4px 6px;font-size:11px;min-height:28px">Profil</button>
+          <button data-fdel="${i}" style="padding:4px 7px;font-size:11px;min-height:28px" aria-label="Hapus">✕</button>
+        </div></div>`).join('')}</div>`
+      : '<div class="card mut">Belum ada gambar. Klik <b>⬆️ Upload</b> untuk mengunggah gambar ke Cloudinary dan memasangnya sebagai wallpaper atau foto profil!</div>';
+      $$('[data-setwp]', list).forEach(b => b.onclick = () => { P.customWp = items[+b.dataset.setwp].url; applyWallpaper(); save(); toast('Wallpaper desktop dipasang!'); });
+      $$('[data-setav]', list).forEach(b => b.onclick = () => { P.photo = items[+b.dataset.setav].url; hud(); save(); syncCloud(); toast('Foto profil dipasang!'); });
+      $$('[data-fdel]', list).forEach(b => b.onclick = () => { const f = items[+b.dataset.fdel]; P.files = P.files.filter(x => x !== f); if (P.customWp === f.url) { P.customWp = ''; applyWallpaper(); } save(); RENDER.files(el); });
+    } else {
+      list.innerHTML = items.length ? items.map((f, i) => `<div class="card row">
+        <span style="flex:1"><b>${esc(f.name)}</b> <span class="mut" style="font-size:11.5px">${f.url ? '(Cloudinary)' : '(Lokal)'}</span></span>
+        ${f.content != null ? `<button data-open="${i}">Buka di SQL</button>` : `<a href="${esc(f.url)}" target="_blank" rel="noopener" style="color:var(--acc);padding:6px">Buka ↗</a>`}
+        <button data-fdel="${i}" aria-label="Hapus">✕</button></div>`).join('')
+      : '<div class="card mut">Belum ada dokumen. Upload file atau klik <b>+ Catatan/SQL</b>.</div>';
+      $$('[data-open]', list).forEach(b => b.onclick = () => { const f = items[+b.dataset.open]; (work[engineKey] ||= {}).sql = f.content; save(); launch('sql'); toast(`Dibuka: ${f.name}`); });
+      $$('[data-fdel]', list).forEach(b => b.onclick = () => { const f = items[+b.dataset.fdel]; P.files = P.files.filter(x => x !== f); save(); RENDER.files(el); });
+    }
+
+    $('[data-newnote]', el)?.addEventListener('click', () => {
+      const name = prompt('Nama file (mis. catatan.sql):', 'catatan.sql');
+      if (!name) return;
+      const content = prompt('Isi skrip SQL / catatan:', 'SELECT * FROM produk;');
+      if (content === null) return;
+      P.files.unshift({ id: 'n' + Date.now(), name: name.slice(0, 60), folder: 'Documents', content: content.slice(0, 8000), ts: Date.now() });
+      save(); RENDER.files(el);
+    });
+
+    $('#fup', el).onchange = async e => {
+      const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+      const st = $('#fstat', el); st.textContent = `Mengunggah ${file.name} ke Cloudinary...`;
+      try {
+        const res = await MEDIA.upload(file, 'dbalife/' + folder.toLowerCase());
+        const targetFolder = res.type === 'image' ? 'Pictures' : 'Documents';
+        P.files.unshift({ id: 'c' + Date.now(), name: res.name.slice(0, 60), url: res.url, type: res.type, folder: targetFolder, ts: Date.now() });
+        if (P.files.length > 60) P.files.length = 60;
+        save(); st.textContent = ''; el._folder = targetFolder; RENDER.files(el);
+        toast(`Berhasil upload: ${res.name}`); beep('ok');
+      } catch (er) { st.textContent = ''; toast('Upload gagal: ' + er.message, true); beep('err'); }
+    };
+  },
   social(el) {
     const logged = authUser && !authUser.isAnonymous;
     const npcs = [
@@ -671,9 +752,20 @@ const RENDER = {
   },
   settings(el) {
     const logged = authUser && !authUser.isAnonymous;
+    const wps = P.mode18 ? ['Biru', 'Hijau', 'Ungu', 'Cyberpunk 18+'] : ['Biru', 'Hijau', 'Ungu'];
     el.innerHTML = `<div class="card row"><div style="flex:1"><b>${esc(P.name)}</b><div class="mut">${logged ? 'Login: ' + esc(authUser.email) : 'Mode tamu (opsional login untuk simpan ke cloud & tambah teman)'}</div></div><button class="pri" data-acct>${logged ? 'Kelola Akun' : 'Login / Daftar'}</button></div>
     <div class="card"><label>Nama karakter<input class="n" maxlength="24" value="${esc(P.name)}"></label></div>
-    <div class="card row">Wallpaper ${['Biru', 'Hijau', 'Ungu'].map((w, i) => `<button data-wp="${i}">${w}</button>`).join('')}<button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button><button data-lite>${P.lite ? 'Grafis: 2D Ringan' : 'Grafis: 3D'}</button></div>
+    <div class="card"><b>🎨 Wallpaper & Tampilan</b>
+      <div class="row" style="margin-top:6px">${wps.map((w, i) => `<button data-wp="${i}" class="${!P.customWp && +P.wp === i ? 'pri' : ''}">${w}</button>`).join('')}
+        <label style="display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid var(--acc);border-radius:10px;cursor:pointer;min-height:36px">🖼️ Upload Wallpaper <input type="file" id="wpUp" accept="image/*" hidden></label>
+        ${P.customWp ? '<button data-clrwp>Reset Wallpaper</button>' : ''}
+      </div>
+      <div class="row" style="margin-top:8px"><button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button><button data-lite>${P.lite ? 'Grafis: 2D Ringan' : 'Grafis: 3D'}</button><button data-files>📁 Buka File Explorer</button></div>
+    </div>
+    <div class="card"><b>🔓 Mode 18+ & Easter Egg Khusus</b>
+      <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" id="chk18" style="width:auto" ${P.mode18 ? 'checked' : ''}><span>Aktifkan Mode 18+ (buka mode pasangan sopan Nadia/Raka, tema Cyberpunk, & Easter Egg rahasia di Terminal)</span></label>
+      <div class="mut" style="font-size:11.5px;margin-top:4px">${P.mode18 ? '✨ Aktif! Coba wallpaper Cyberpunk, ngobrol/telepon Nadia & Raka, atau ketik `matrix`, `hack`, `secret` di Terminal!' : 'Centang hanya jika kamu berusia 18+ tahun. Tetap ramah dan sopan.'}</div>
+    </div>
     <div class="card"><b>🔔 Notifikasi Push & Install Aplikasi</b>
       <div class="mut" style="font-size:12px;margin:4px 0 8px">Aktifkan notifikasi agar tetap diingatkan saat ada tugas baru atau misi yang belum selesai (termasuk saat di luar browser via FCM).</div>
       <div class="row">
@@ -685,9 +777,27 @@ const RENDER = {
     <div class="card"><button data-rst>Hapus semua progres</button></div>`;
     $('[data-acct]', el).onclick = () => openAccount();
     $('.n', el).onchange = e => { P.name = e.target.value.trim() || 'DBA Junior'; save(); publishScore(); room(); };
-    $$('[data-wp]', el).forEach(b => b.onclick = () => { P.wp = +b.dataset.wp; $('#os').className = 'wp' + P.wp; save(); });
+    $$('[data-wp]', el).forEach(b => b.onclick = () => { P.wp = +b.dataset.wp; P.customWp = ''; applyWallpaper(); save(); RENDER.settings(el); });
+    $('[data-clrwp]', el)?.addEventListener('click', () => { P.customWp = ''; applyWallpaper(); save(); RENDER.settings(el); toast('Wallpaper direset'); });
+    $('#wpUp', el).onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      toast('Mengunggah wallpaper ke Cloudinary...');
+      try {
+        const res = await MEDIA.upload(f, 'dbalife/wallpapers');
+        P.customWp = res.url;
+        (P.files ||= []).unshift({ id: 'w' + Date.now(), name: res.name.slice(0, 60), url: res.url, type: 'image', folder: 'Pictures', ts: Date.now() });
+        applyWallpaper(); save(); RENDER.settings(el); toast('Wallpaper berhasil dipasang!'); beep('ok');
+      } catch (er) { toast('Gagal upload: ' + er.message, true); }
+    };
+    $('#chk18', el).onchange = async e => {
+      P.mode18 = e.target.checked;
+      if (!P.mode18 && P.wp === 3) { P.wp = 0; applyWallpaper(); }
+      save(); await syncCloud(); RENDER.settings(el); refresh('social', 'phone');
+      toast(P.mode18 ? 'Mode 18+ & Easter Egg aktif! Cek Terminal & Tema Cyberpunk.' : 'Mode 18+ dimatikan.');
+    };
     $('[data-mu]', el).onclick = () => { P.mute = !P.mute; save(); RENDER.settings(el); };
     $('[data-lite]', el).onclick = () => { P.lite = !P.lite; save(); RENDER.settings(el); toast(P.lite ? 'Mode 2D Ringan aktif' : 'Mode 3D aktif'); };
+    $('[data-files]', el).onclick = () => launch('files');
     $('[data-notif]', el).onclick = async () => {
       try {
         const pending = missions().filter(m => !P.done[m.id]).length + dueReviews().length;
@@ -729,7 +839,8 @@ async function syncCloud() {
     const saveStr = JSON.stringify(P);
     let workStr = JSON.stringify(work);
     if (workStr.length > 2900000) workStr = '{}';
-    const profile = { name: P.name.slice(0, 24), avatar: P.avatar || 'sky' };
+    const profile = { name: P.name.slice(0, 24), avatar: P.avatar || 'sky', mode18: !!P.mode18 };
+    if (P.photo) profile.photo = String(P.photo).slice(0, 490);
     if (typeof P.birthYear === 'number' && P.birthYear >= 1900 && P.birthYear <= 2030) profile.birthYear = P.birthYear;
     await Cloud.db.ref('dbsim/users/' + uid).set({ save: saveStr.slice(0, 199000), work: workStr, profile, ts: Date.now() });
   } catch (e) { console.warn('Cloud sync gagal:', e.message); }
@@ -749,8 +860,8 @@ async function loadCloud(targetUid) {
         Object.assign(work, rw);
       }
       store.set('dbsim_save', P); store.set('dbsim_work', work);
-      $('#os').className = 'wp' + (+P.wp || 0);
-      loadEngine(true); room(); hud(); refresh('mail', 'materi', 'review', 'board', 'settings');
+      applyWallpaper();
+      loadEngine(true); room(); hud(); refresh('mail', 'materi', 'review', 'board', 'settings', 'files');
       return true;
     }
   } catch (e) { console.warn('Gagal muat cloud save:', e.message); }
@@ -775,8 +886,12 @@ function openAccount(tab = 'register') {
       <label>Nama karakter<input id="pName" maxlength="24" value="${esc(P.name)}"></label>
       <label>Tahun lahir (opsional, untuk filter usia chat AI)<input id="pYear" type="number" min="1950" max="2020" placeholder="contoh: 2008" value="${P.birthYear || ''}"></label>
       <div class="mut" style="font-size:12px;margin-bottom:8px">${P.birthYear ? (isAdult() ? 'Mode 18+: karakter pasangan sopan tersedia.' : 'Mode <18 tahun: karakter AI memakai mode sahabat ramah pelajar.') : 'Tanpa tahun lahir dianggap mode <18 tahun (ramah pelajar).'}</div>
-      <div style="font-size:13px">Warna baju / avatar</div>
-      <div class="swatches">${Object.entries(AVATARS).map(([k, c]) => `<button type="button" data-av="${k}" class="${P.avatar === k ? 'on' : ''}" style="background:${c}" aria-label="Warna ${k}"></button>`).join('')}</div>
+      <div style="font-size:13px">Warna baju / avatar & foto profil</div>
+      <div class="row" style="margin:6px 0 10px">
+        <div class="swatches" style="margin:0">${Object.entries(AVATARS).map(([k, c]) => `<button type="button" data-av="${k}" class="${P.avatar === k ? 'on' : ''}" style="background:${c}" aria-label="Warna ${k}"></button>`).join('')}</div>
+        <label style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid var(--acc);border-radius:10px;cursor:pointer;font-size:12px">📷 Upload Foto <input type="file" id="avUp" accept="image/*" hidden></label>
+        ${P.photo ? '<button type="button" id="clrAv" style="min-height:30px;padding:4px 8px;font-size:12px">Hapus Foto</button>' : ''}
+      </div>
       <button class="pri" id="pSave">Simpan profil</button>
     </div>
     ${!Cloud.online ? '<div class="card mut">Mode offline/lokal. Hubungkan ke internet/Firebase untuk login email & sinkronisasi cloud.</div>' : logged ? `
@@ -808,6 +923,17 @@ function openAccount(tab = 'register') {
     $$('[data-av]', m).forEach(x => x.classList.toggle('on', x === b));
     hud(); room();
   });
+  $('#avUp', m)?.addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    toast('Mengunggah foto profil...');
+    try {
+      const res = await MEDIA.upload(f, 'dbalife/avatars');
+      P.photo = res.url;
+      (P.files ||= []).unshift({ id: 'a' + Date.now(), name: res.name.slice(0, 60), url: res.url, type: 'image', folder: 'Pictures', ts: Date.now() });
+      save(); await syncCloud(); hud(); toast('Foto profil dipasang!'); openAccount(tab);
+    } catch (er) { toast('Upload gagal: ' + er.message, true); }
+  });
+  $('#clrAv', m)?.addEventListener('click', async () => { P.photo = ''; save(); await syncCloud(); hud(); openAccount(tab); });
   $('#pSave', m).onclick = async () => {
     P.name = $('#pName', m).value.trim() || 'DBA Junior';
     const y = parseInt($('#pYear', m).value);
@@ -850,7 +976,7 @@ function openAccount(tab = 'register') {
 
 async function boot() {
   Push.initPWA();
-  $('#os').className = 'wp' + (+P.wp || 0);
+  applyWallpaper();
   try { await loadSQL(); loadEngine(); }
   catch (e) { $('#say').textContent = 'Gagal memuat mesin database. Periksa koneksi internet lalu muat ulang.'; console.error(e); return; }
   await Cloud.init();

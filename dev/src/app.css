@@ -102,6 +102,22 @@ iframe.pv{width:100%;border:0;background:#fff;border-radius:10px;min-height:240p
 .bubble.them{align-self:flex-start;background:rgba(30,41,59,.95);border:1px solid var(--line);border-bottom-left-radius:4px}
 .npc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
 .npc-card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px;border-radius:12px}
+.avimg{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1px solid var(--acc);flex-shrink:0}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
+.fcard{background:rgba(15,23,42,.8);border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.fthumb{width:100%;height:96px;object-fit:cover;border-radius:8px;background:#050914}
+#os.wp3{background:linear-gradient(135deg,#09001f,#2b0054 45%,#001f3f 80%,#041a1a)}
+#os.has-wp{background-size:cover!important;background-position:center!important}
+#os.has-wp::before{content:'';position:absolute;inset:0;background:rgba(5,9,20,.38);pointer-events:none}
+#os.has-wp>*{position:relative;z-index:1}
+
+/* Voice Call UI */
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 18px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.call-stage{text-align:center;padding:14px 10px;background:radial-gradient(circle at 50% 25%,rgba(14,165,233,.22),rgba(7,12,24,.95));border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+.call-av{width:76px;height:76px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;font-size:38px;background:rgba(30,41,59,.95);border:2px solid var(--ok);animation:pulseRing 1.8s infinite}
+.call-av.ringing{border-color:var(--warn);animation:pulseRing 1s infinite}
+.incoming{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:95;background:rgba(9,14,28,.96);backdrop-filter:blur(14px);border:1px solid var(--ok);border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 16px 40px rgba(0,0,0,.65);animation:winIn .2s ease}
+#matrix{position:fixed;inset:0;z-index:75;pointer-events:none;opacity:.42}
 
 @media(max-width:760px){
  .win{inset:0 0 56px 0!important;width:auto!important;height:auto!important;border-radius:0;resize:none;min-width:0}
