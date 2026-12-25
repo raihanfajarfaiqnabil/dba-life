@@ -10,24 +10,39 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <style>/*CSS*/</style>
 </head>
 <body>
+<div id="bootSplash" role="status" aria-live="polite">
+  <div class="splash-card">
+    <div class="splash-emblem"><i class="fa-solid fa-database"></i></div>
+    <div class="splash-kicker">WORKSTATION WFH · SIMULATOR REALISTIS</div>
+    <h1 class="splash-title">DBA SIMULATOR</h1>
+    <div class="splash-sub">DATABASE ADMINISTRATOR SIMULATOR</div>
+    <div class="splash-bar"><i id="splashFill"></i></div>
+    <div class="splash-msg" id="splashMsg">Memuat mesin database SQLite...</div>
+    <div class="splash-brand">POWERED BY <span>RAIHAN EVERMORE</span></div>
+  </div>
+</div>
 <nav id="hud"></nav>
 <main id="room">
   <div id="say" role="status">Memuat mesin database...</div>
   <div id="scene"></div>
+  <div id="visitorBar" class="vis-bar" hidden></div>
   <div class="room-dock">
     <div class="acts">
-      <button data-room="laptop" class="pri">💻 Laptop</button>
-      <button data-room="takePhone">📱 Ambil HP</button>
-      <button data-room="coffee">☕ Kopi</button>
-      <button data-room="eat">🥪 Makan</button>
-      <button data-room="stretch">🤸 Regang</button>
-      <button data-room="sleep">🛏️ Tidur</button>
-      <button data-room="decor">🛋️ Dekorasi & Toko</button>
-      <button data-room="outside">🏘️ Perumahan</button>
-      <button data-room="menu">☰ Menu</button>
+      <button data-room="laptop" class="pri"><i class="fa-solid fa-laptop-code"></i> Laptop</button>
+      <button data-room="takePhone"><i class="fa-solid fa-mobile-screen-button"></i> Ambil HP</button>
+      <button data-room="coffee"><i class="fa-solid fa-mug-hot"></i> Kopi</button>
+      <button data-room="eat"><i class="fa-solid fa-utensils"></i> Makan</button>
+      <button data-room="stretch"><i class="fa-solid fa-person-walking"></i> Regang</button>
+      <button data-room="sleep"><i class="fa-solid fa-bed"></i> Tidur</button>
+      <button data-room="light"><i class="fa-solid fa-lightbulb"></i> Lampu</button>
+      <button data-room="visitor"><i class="fa-solid fa-user-group"></i> Tamu</button>
+      <button data-room="decor"><i class="fa-solid fa-couch"></i> Kamar &amp; Toko</button>
+      <button data-room="outside"><i class="fa-solid fa-door-open"></i> Keluar</button>
+      <button data-room="menu"><i class="fa-solid fa-bars"></i> Menu</button>
     </div>
   </div>
 </main>

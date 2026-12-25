@@ -18,8 +18,8 @@ with sync_playwright() as p:
     errors = []
     def page(w, h, touch=False):
         c = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch)
-        c.route('https://cdnjs.cloudflare.com/**', cdn)
-        c.route(re.compile(r'gstatic|firebase(io|database)|googleapis'), lambda r: r.abort())  # jangan sentuh Firebase asli
+        c.route('https://cdnjs.cloudflare.com/ajax/libs/sql.js/**', cdn)
+        c.route(re.compile(r'font-awesome|gstatic|firebase(io|database)|googleapis|ytimg|youtube'), lambda r: r.abort())  # isolasi offline E2E
         pg = c.new_page()
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.on('dialog', lambda d: d.accept())
@@ -42,11 +42,14 @@ with sync_playwright() as p:
         pg.evaluate('async()=>{P.energy=100;await submit()}')
         if early or not pg.evaluate('i=>!!P.done[i]', i): failed.append((i, early))
     print('misi:', len(ids), 'gagal:', failed)
-    for k in ['erd', 'monitor', 'users', 'backup', 'files', 'term', 'board', 'materi', 'browser', 'settings', 'mail', 'review', 'dane', 'netcfg', 'social', 'phone', 'shop']:
+    for k in ['erd', 'monitor', 'users', 'backup', 'files', 'term', 'board', 'materi', 'browser', 'settings', 'mail', 'review', 'dane', 'netcfg', 'social', 'phone', 'shop', 'xampp', 'pma', 'herd', 'youtube']:
         pg.evaluate('k=>launch(k)', k)
     pg.evaluate('openAccount()'); pg.evaluate("document.querySelector('#modal [data-close]').click()")
     pg.evaluate('openMenu()'); pg.evaluate("document.querySelector('#modal [data-close]').click()")
     pg.evaluate('openDecor()'); pg.evaluate("document.querySelector('#modal [data-close]').click()")
+    pg.evaluate('openVisitorPicker()'); pg.evaluate("document.querySelector('#modal [data-close]').click()")
+    pg.evaluate("inviteVisitor('rina'); document.querySelector('#visBye')?.click()")
+    pg.evaluate("StoryIntro.start(); document.querySelector('[data-sskip]')?.click()")
     pg.evaluate("PhoneUI.show('home'); PhoneUI.hide()")
     pg.evaluate("accept('x8')"); pg.wait_for_timeout(500)
     pg.screenshot(path='/tmp/s2.png')
@@ -55,6 +58,10 @@ with sync_playwright() as p:
     assert 'Keyboard' in pg.locator('.term').inner_text()
 
     m = page(375, 740, True)
+    m.wait_for_selector('#storyOverlay', timeout=5000)
+    m.screenshot(path='/tmp/m0_story.png')
+    m.click('#storyOverlay [data-sskip]')
+    m.evaluate("document.querySelector('#tutCard [data-skip]')?.click()")
     m.screenshot(path='/tmp/m1.png')
     m.click('[data-room=laptop]'); m.screenshot(path='/tmp/m2.png')
     m.evaluate("accept('m2')"); m.wait_for_timeout(200); m.screenshot(path='/tmp/m3.png')

@@ -12,8 +12,8 @@
 │   ├── firebase-messaging-sw.js  Service Worker PWA + Web Push FCM
 │   ├── icon-192.png / 512   ikon aplikasi PWA
 │   └── assets/
-│       ├── css/app.css      desain UI/UX glassmorphism, HP roleplay, Perumahan 3D
-│       └── js/              modul terpisah: icons.js, engine.js, missions.js, room3d.js, world3d.js, phone.js, app.js, guide.js, tambah.js
+│       ├── css/app.css      desain UI/UX workstation realistis, Font Awesome 6, HP roleplay, Kamar & Perumahan 3D
+│       └── js/              modul terpisah: icons.js, engine.js, missions.js, room3d.js, world3d.js, phone.js, apps.js, app.js, guide.js, tambah.js
 ├── firebase/
 │   └── database.rules.json  disalin manual ke Firebase Console
 ├── api/                     fungsi serverless Vercel (key rahasia aman di server)
@@ -22,7 +22,8 @@
 │   ├── generate.js          POST /api/generate generate materi/tugas massal (admin)
 │   ├── chat.js              POST /api/chat     ngobrol & telepon suara dengan karakter AI
 │   ├── notify.js            GET/POST /api/notify Web Push FCM ke semua siswa
-│   └── proxy.js             GET  /api/proxy    proxy web aman untuk Browser Chrome OS (VPN/Dark Reader/AdBlocker)
+│   ├── proxy.js             GET  /api/proxy    proxy web & mesin pencari aman untuk Browser Chrome OS
+│   └── yt.js                GET  /api/yt       pencarian video YouTube untuk aplikasi YouTube desktop
 ├── catatan/
 │   └── POINT.md             catatan proyek
 └── dev/                     kode sumber (`dev/src/`) dan pengujian (`test_missions.js`, `e2e.py`)
@@ -94,6 +95,14 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - **Tahap 21 — Sistem Sponsor Smartlink Anti-Spam & Tab Baru/Iklan Browser Chrome**:
   - **Smartlink Pass Anti-Spam (`SmartAd`)**: akses fitur Premium (**OS Windows 11/macOS/Kali**, **HP iPhone/ROG**, **VPN Pro SG/JP/US/DE**, **Mode Privat/Incognito**, **Mode 18+**, dan **Bonus Sponsor DANE +Rp25.000**) cukup mengunjungi halaman sponsor selama ±4 detik lalu kembali ke tab DBA Life agar akses **otomatis terbuka selama 15 menit penuh** tanpa spam berulang.
   - **Chrome Tab Baru (`chrome://newtab`) & Tab/Banner Sponsor (`chrome://sponsor`)**: tombol `+` kini membuka halaman Tab Baru lengkap (pencarian, pintasan cepat, & kartu sponsor), dilengkapi banner sponsor yang bisa ditutup dan tab sponsor otomatis (maksimal 1x tiap 10 menit saat AdBlocker nonaktif agar tetap nyaman & anti-spam).
+- **Tahap 22 — Simulator WFH Realistis, Loading Screen, Cerita Intro Bersuara, Kamar Gaming 3D Luas, Teman Berkunjung, XAMPP/phpMyAdmin/Laravel Herd/YouTube & Font Awesome 6**:
+  - **Loading Screen Resmi**: layar boot `DBA SIMULATOR / DATABASE ADMINISTRATOR SIMULATOR · POWERED BY RAIHAN EVERMORE` dengan bilah progres pemuatan mesin SQLite & kamar 3D.
+  - **Cerita Intro Animasi Bersuara (`StoryIntro`)**: kisah 4 babak bergambar animasi & narasi suara TTS Bahasa Indonesia sebelum tutorial (berperan sebagai Freelancer DBA WFH), dapat diputar ulang kapan saja dari Menu/Pengaturan.
+  - **Kamar 3D Luas (`11m x 8m`), Kamar Gaming & Perangkat Interaktif**: perluasan zona kerja & ruang santai, **Lampu Kamar** + saklar dinding, **PC Gaming Dual Monitor RGB**, **Kursi Gaming**, **AC Split Inverter** (dengan partikel angin dingin), **Smart TV 55"** (layar menyala), **Sofa Ruang Tamu**, **Mini Kulkas**, jam dinding 3D bergerak real-time, animasi **pintu membuka/menutup** terhubung mulus ke **Perumahan 3D**, serta tombol **atur kamera 4 arah (Atas/Bawah/Kiri/Kanan)** + mode tampak **Atas**.
+  - **Animasi Realistis, Lapar & Waktu Bermain**: mata berkedip, napas halus, memegang cangkir kopi, indikator **Lapar/Kenyang** (perut keroncongan & gestur pegang perut saat lapar, menguap saat lelah), serta penghitung **Waktu Bermain** (`playSec`) & jam WFH realtime.
+  - **Teman Berkunjung ke Kamar 3D**: undang Bu Rina, Pak Dimas, Sari, Nadia, atau Raka masuk melalui pintu 3D, ngobrol teks maupun suara (mikrofon + TTS gender), minta **Ajarkan SQL**, atau ikut **Kuis Dadakan** sambil animasi bicara.
+  - **Aplikasi Desktop Praktik Database & YouTube (`dev/src/apps.js`, `api/yt.js`)**: **XAMPP Control Panel** (Start/Stop Apache, MySQL, dll.), **phpMyAdmin** (terhubung live ke database SQLite, Browse/Structure/SQL/Insert/Export `.sql`/Operations + simulasi error `#2002` saat MySQL mati), **Laravel Herd** (Sites `.test`, PHP 8.1–8.4, Services, Terminal Artisan `migrate`/`db:show`/`tinker`), dan **YouTube** (pencarian video live + pemutar embed & daftar tutorial SQL/Laravel/Lo-Fi).
+  - **AI Pemantau Layar (Auto-Voice), Mixer Volume & Ikon Font Awesome 6**: Kak Dini otomatis memandu lewat suara saat membuka aplikasi atau query error (bisa On/Off), slider volume terpisah untuk **Musik Latar (BGM)**, **Voice/TTS**, dan **Efek/Notifikasi**, nada dering telepon berulang, serta penggantian emoji menjadi ikon **Font Awesome 6** yang bersih & realistis (tanpa membatasi fitur yang ada — sponsor bersifat opsional berhadiah Boost XP +50% & DANE +Rp25.000).
 
 ## AI Gemini (aman, lewat Environment Variables Vercel)
 API key Gemini **tidak pernah** ditulis di kode atau dikirim ke browser. Browser memanggil `/api/*`, lalu server Vercel yang memanggil Gemini.

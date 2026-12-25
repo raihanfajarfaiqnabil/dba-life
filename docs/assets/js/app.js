@@ -3,11 +3,27 @@ Object.assign(ICONS.ui, {
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>'
 });
 const ic = n => `<svg class="ic" viewBox="0 0 24 24">${ICONS.ui[n] || ''}</svg>`;
-const logo = n => ICONS.logo[n] ? `<img src="${ICONS.logo[n]}" alt="">` : ic(n);
+const logo = n => (typeof n === 'string' && n.startsWith('fa-')) ? `<i class="${n}"></i>` : ICONS.logo[n] ? `<img src="${ICONS.logo[n]}" alt="">` : ic(n);
+const emitEvent = (key, text) => { try { dispatchEvent(new CustomEvent('dbalife-event', { detail: { key, text } })); } catch {} };
+const fmtPlay = s => {
+  s = Math.max(0, Math.floor(s || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+  return (h ? String(h).padStart(2, '0') + ':' : '') + String(m).padStart(2, '0') + ':' + String(sc).padStart(2, '0');
+};
 
 /* ---------- Status pemain ---------- */
 const AVATARS = { sky: '#0284c7', emerald: '#059669', violet: '#7c3aed', rose: '#e11d48', amber: '#d97706' };
-const P = Object.assign({ name: 'DBA Junior', energy: 100, focus: 100, xp: 0, money: 50000, done: {}, items: {}, mute: false, wp: 0, customWp: '', photo: '', files: [], mode18: false, day: 1, minutes: 480, cur: null, birthYear: null, avatar: 'sky' }, store.get('dbsim_save', {}));
+const P = Object.assign({
+  name: 'DBA Junior', energy: 100, focus: 100, hunger: 85, xp: 0, money: 50000, done: {}, items: {},
+  mute: false, wp: 0, customWp: '', photo: '', files: [], mode18: false, day: 1, minutes: 480, cur: null,
+  birthYear: null, avatar: 'sky', playSec: 0, autoVoice: true,
+  vol: { bgm: 0.65, voice: 0.95, sfx: 0.8 },
+  roomDev: { light: true, ac: false, tv: false, pc: false }
+}, store.get('dbsim_save', {}));
+P.vol = Object.assign({ bgm: 0.65, voice: 0.95, sfx: 0.8 }, P.vol || {});
+P.roomDev = Object.assign({ light: true, ac: false, tv: false, pc: false }, P.roomDev || {});
+if (typeof P.hunger !== 'number') P.hunger = 85;
+if (typeof P.playSec !== 'number') P.playSec = 0;
 const work = store.get('dbsim_work', {});   // { idMisi: {db, backups, sql, code} }
 const RANKS = [[0,'Magang'],[300,'DBA Junior'],[900,'DBA'],[1800,'DBA Senior'],[3000,'Database Architect']];
 const rank = () => RANKS.filter(r => P.xp >= r[0]).pop()[1];
@@ -54,7 +70,7 @@ const SmartAd = (() => {
       if (unlocked) return;
       unlocked = true; cleanup(); m.hidden = true;
       grant(); beep('ok');
-      toast(`⭐ Akses Premium aktif 15 menit! (${feature})`);
+      toast(`Terima kasih! Boost XP +50% aktif 15 menit.`);
       onUnlock?.();
     };
     const onBack = () => {
@@ -63,15 +79,15 @@ const SmartAd = (() => {
       if (elapsed >= 3500) finish();
     };
     m.innerHTML = `<div class="mbox" style="max-width:440px">
-      <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0">⭐ Fitur Premium · DBA Life</h3><button data-close>✕</button></div>
+      <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0">Dukung DBA Life</h3><button data-close>✕</button></div>
       <div class="ad-modal-hero">
-        <div class="ad-badge">SPONSOR RESMI · BEBAS SPAM</div>
+        <div class="ad-badge">SPONSOR OPSIONAL · BEBAS SPAM</div>
         <div style="font-size:16px;font-weight:700;margin-top:6px">${esc(feature)}</div>
-        <div style="font-size:12.5px;opacity:.92;margin-top:4px">Kunjungi halaman sponsor sebentar (±4 detik), lalu <b>kembali ke tab ini</b>. Semua fitur Premium otomatis terbuka selama <b>15 menit penuh</b> tanpa iklan berulang!</div>
+        <div style="font-size:12.5px;opacity:.92;margin-top:4px">Semua fitur tetap <b>gratis</b>. Kalau mau mendukung game ini, kunjungi sponsor sebentar (±4 detik) lalu <b>kembali ke tab ini</b> untuk hadiah <b>Rp25.000 DANE</b> + <b>Boost XP +50% selama 15 menit</b>.</div>
       </div>
-      <div id="adStatus" class="mut" style="font-size:12px;margin-bottom:10px">Termasuk: OS Windows 11/macOS/Kali, HP iPhone/ROG, VPN Pro, Browser Privat, Mode 18+, & Bonus DANE.</div>
+      <div id="adStatus" class="mut" style="font-size:12px;margin-bottom:10px">Hadiah bisa diklaim 1x tiap 15 menit agar tetap adil & tidak spam.</div>
       <div class="row">
-        <button class="pri" id="adGo" style="flex:1">🚀 Kunjungi Sponsor & Buka Akses</button>
+        <button class="pri" id="adGo" style="flex:1">Kunjungi Sponsor & Klaim Hadiah</button>
         <button data-close>Nanti</button>
       </div>
     </div>`;
@@ -114,7 +130,7 @@ const SmartAd = (() => {
       (P.daneLog ||= []).unshift({ label: '🎁 Bonus Sponsor DBA Life', amt: 25000, ts: Date.now() });
       if (P.daneLog.length > 30) P.daneLog.length = 30;
       save(); PhoneUI.render();
-      toast('🎁 Bonus Sponsor +Rp25.000 masuk ke DANE & Premium aktif 15 mnt!');
+      toast('Bonus Sponsor +Rp25.000 masuk ke DANE & Boost XP +50% aktif 15 menit!');
       onDone?.();
     }, { force: true });
   }
@@ -166,42 +182,57 @@ function save() {
   queueCloudSave();
 }
 
-/* ---------- Suara (dibuat dengan WebAudio, aktif setelah sentuhan pertama) ---------- */
-let ac;
+/* ---------- Suara (WebAudio dengan Volume SFX & BGM terpisah) ---------- */
+let ac, lastToastSfx = 0;
 function beep(kind = 'click') {
-  if (P.mute) return;
+  const sfxVol = P.vol?.sfx ?? 0.8;
+  if (P.mute || sfxVol <= 0.01) return;
   try {
     ac ||= new AudioContext(); ac.resume();
     const notes = {
-      click: [[600, .03]], ok: [[523, .1], [659, .1], [784, .2]], err: [[180, .18]],
-      mail: [[880, .08], [1175, .12]], ring: [[660, .12], [880, .12], [660, .12], [880, .18]],
-      step: [[130, .04]], phone: [[740, .06], [988, .09]], door: [[220, .09], [160, .12]],
+      click: [[620, .028]], ok: [[523, .09], [659, .09], [784, .18]], err: [[175, .17]],
+      mail: [[880, .08], [1175, .13]], notif: [[880, .07], [1318, .12]],
+      ring: [[659, .11], [784, .11], [988, .11], [784, .15]],
+      visit: [[659, .18], [523, .28]],
+      switch: [[940, .03], [1240, .03]],
+      stomach: [[95, .16], [72, .22], [86, .14]],
+      step: [[130, .035]], phone: [[740, .06], [988, .09]], door: [[210, .09], [150, .14]],
       guitar: [[330, .12], [440, .12], [554, .14], [659, .22]], purr: [[110, .14], [125, .14]]
-    }[kind] || [[600, .03]];
+    }[kind] || [[620, .028]];
     let t = ac.currentTime;
     for (const [f, d] of notes) {
       const o = ac.createOscillator(), g = ac.createGain();
-      o.frequency.value = f; o.type = kind === 'err' ? 'sawtooth' : kind === 'guitar' ? 'triangle' : 'sine';
-      g.gain.setValueAtTime(kind === 'step' ? .035 : .06, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); t += d * .8;
+      o.frequency.value = f;
+      o.type = (kind === 'err' || kind === 'stomach') ? 'sawtooth' : (kind === 'guitar' || kind === 'visit') ? 'triangle' : 'sine';
+      const baseGain = kind === 'step' ? .035 : kind === 'stomach' ? .04 : .075;
+      g.gain.setValueAtTime(Math.max(0.002, baseGain * sfxVol), t);
+      g.gain.exponentialRampToValueAtTime(.0008, t + d);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); t += d * .82;
     }
   } catch {}
 }
-/* ---------- Musik Latar Lo-Fi Ambient (WebAudio murni, tanpa file MP3) ---------- */
+/* ---------- Musik Latar Lo-Fi Ambient (WebAudio dengan pengatur volume) ---------- */
 const BGM = (() => {
-  let on = false, timer = null, step = 0;
+  let on = false, timer = null, step = 0, masterGain = null;
   const chords = [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 329.63], [196.00, 246.94, 293.66, 329.63]];
+  const curVol = () => Math.max(0, Math.min(1, P.vol?.bgm ?? 0.65));
   function playChord() {
-    if (!on || P.mute) return;
+    if (!on || P.mute || curVol() <= 0.01) return;
     try {
       ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume();
       const t = ac.currentTime, flt = ac.createBiquadFilter();
-      flt.type = 'lowpass'; flt.frequency.value = 780; flt.connect(ac.destination);
+      if (!masterGain || masterGain.context !== ac) {
+        masterGain = ac.createGain();
+        masterGain.gain.value = curVol();
+        masterGain.connect(ac.destination);
+      }
+      masterGain.gain.setValueAtTime(curVol(), t);
+      flt.type = 'lowpass'; flt.frequency.value = 780; flt.connect(masterGain);
       for (const f of chords[step % chords.length]) {
         const o = ac.createOscillator(), g = ac.createGain();
         o.type = 'triangle'; o.frequency.value = f * 0.5;
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(0.018, t + 0.45);
+        g.gain.linearRampToValueAtTime(0.025, t + 0.45);
         g.gain.exponentialRampToValueAtTime(0.0008, t + 3.2);
         o.connect(g).connect(flt); o.start(t); o.stop(t + 3.3);
       }
@@ -210,6 +241,10 @@ const BGM = (() => {
   }
   return {
     isOn: () => on,
+    setVolume(v) {
+      P.vol ||= {}; P.vol.bgm = Math.max(0, Math.min(1, +v || 0));
+      if (masterGain && ac) masterGain.gain.setValueAtTime(P.vol.bgm, ac.currentTime);
+    },
     start() { if (on || P.mute) return; on = true; playChord(); timer = setInterval(playChord, 3200); },
     stop() { on = false; clearInterval(timer); timer = null; },
     toggle() { if (on) this.stop(); else { P.mute = false; this.start(); } return on; }
@@ -218,36 +253,53 @@ const BGM = (() => {
 function toast(text, bad) {
   const d = document.createElement('div'); d.textContent = text; if (bad) d.style.borderColor = 'var(--bad)';
   $('#toast').append(d); setTimeout(() => d.remove(), 3800);
+  const now = Date.now();
+  if (now - lastToastSfx > 1400) { lastToastSfx = now; beep(bad ? 'err' : 'notif'); }
 }
 
 /* ---------- HUD dan ruangan ---------- */
 function hud() {
-  const bar = (v, c) => `<div class="bar"><i style="width:${v}%;background:${c}"></i></div>`;
-  const h = Math.floor(P.minutes / 60) % 24, mm = String(P.minutes % 60).padStart(2, '0');
+  const bar = (v, c) => `<div class="bar"><i style="width:${Math.max(0, Math.min(100, v))}%;background:${c}"></i></div>`;
   const logged = authUser && !authUser.isAnonymous;
   const av = P.photo ? `<img class="avimg" src="${esc(P.photo)}" alt="">` : `<span class="dot" style="background:${AVATARS[P.avatar] || AVATARS.sky}"></span>`;
-  $('#hud').innerHTML = `<button id="menuBtn" title="Menu Utama">☰</button>
-  <button id="toggle" class="pri">${$('#os').style.display === 'block' ? ic('house') + ' Kamar' : ic('laptop') + ' Laptop'}</button>
-  <button id="hpBtn" title="Ambil / Simpan HP (bisa sambil buka Laptop!)">📱 HP</button>
-  <button id="fsBtn" title="Layar Penuh Perangkat">⛶</button>
-  <button id="acctBtn" class="pill" title="Profil & Akun">${av}<b>${esc(P.name)}</b>${logged ? '<span style="color:var(--ok)" title="Akun terdaftar">✓</span>' : ''} <span class="tag">${rank()}</span></button>
-  <span class="stat" title="Energi">${ic('zap')}${bar(P.energy, P.energy < 25 ? 'var(--bad)' : 'var(--ok)')}</span>
-  <span class="stat" title="Fokus">${ic('brain')}${bar(P.focus, 'var(--acc)')}</span>
-  <span class="stat">${ic('star')}${P.xp} XP</span><span class="stat">${ic('wallet')}Rp${P.money.toLocaleString('id')}</span>
-  <span class="stat">Hari ${P.day}, ${fmtClock(P.minutes)}</span>`;
+  const wifiOn = P.sys?.wifiOn !== false;
+  const hung = Math.round(P.hunger ?? 85);
+  $('#hud').innerHTML = `<button id="menuBtn" title="Menu Utama"><i class="fa-solid fa-bars"></i></button>
+  <button id="toggle" class="pri">${$('#os').style.display === 'block' ? '<i class="fa-solid fa-house"></i> Kamar' : '<i class="fa-solid fa-laptop-code"></i> Laptop'}</button>
+  <button id="hpBtn" title="Ambil / Simpan HP (bisa sambil buka Laptop)"><i class="fa-solid fa-mobile-screen-button"></i> HP</button>
+  <button id="fsBtn" title="Layar Penuh Perangkat"><i class="fa-solid fa-expand"></i></button>
+  <button id="acctBtn" class="pill" title="Profil & Akun">${av}<b>${esc(P.name)}</b>${logged ? '<i class="fa-solid fa-circle-check" style="color:var(--ok)" title="Akun terdaftar"></i>' : ''} <span class="tag">${rank()}</span></button>
+  <span class="stat" title="Energi (${Math.round(P.energy)}%)"><i class="fa-solid fa-bolt" style="color:var(--ok)"></i>${bar(P.energy, P.energy < 25 ? 'var(--bad)' : 'var(--ok)')}</span>
+  <span class="stat" title="Kenyang / Lapar (${hung}%)"><i class="fa-solid fa-utensils" style="color:${hung < 30 ? 'var(--bad)' : 'var(--warn)'}"></i>${bar(hung, hung < 30 ? 'var(--bad)' : 'var(--warn)')}</span>
+  <span class="stat" title="Fokus (${Math.round(P.focus)}%)"><i class="fa-solid fa-brain" style="color:var(--acc)"></i>${bar(P.focus, 'var(--acc)')}</span>
+  <span class="stat" title="Pengalaman"><i class="fa-solid fa-star" style="color:#fbbf24"></i>${P.xp} XP</span>
+  <span class="stat" title="Saldo DANE"><i class="fa-solid fa-wallet" style="color:var(--acc2)"></i>Rp${P.money.toLocaleString('id')}</span>
+  <button id="hudWifi" class="tray-btn" title="Pengaturan Wi-Fi & IP"><i class="fa-solid fa-wifi" style="color:${wifiOn ? 'var(--ok)' : 'var(--bad)'}"></i> ${wifiOn ? 'Wi-Fi' : 'Offline'}</button>
+  <span class="stat" title="Waktu WFH"><i class="fa-regular fa-clock"></i>H${P.day} ${fmtClock(P.minutes)}</span>
+  <span class="stat" title="Waktu Bermain"><i class="fa-solid fa-stopwatch"></i><span id="playClock">${fmtPlay(P.playSec)}</span></span>`;
   $('#menuBtn').onclick = () => openMenu();
   $('#toggle').onclick = () => { if (typeof World3D !== 'undefined' && World3D.isActive()) World3D.exit(); showOS($('#os').style.display !== 'block'); };
   $('#hpBtn').onclick = () => PhoneUI.toggle();
   $('#fsBtn').onclick = () => toggleFullscreen();
   $('#acctBtn').onclick = () => openAccount();
+  $('#hudWifi').onclick = () => launch('netcfg');
   const c = $('#clock'); if (c) c.textContent = fmtClock(P.minutes);
 }
-function tick(min, energy = 0, focus = 0) {
+function tick(min, energy = 0, focus = 0, hungerDelta = null) {
   P.minutes += min; while (P.minutes >= 1440) { P.minutes -= 1440; P.day++; }
   P.energy = Math.max(0, Math.min(100, P.energy + energy));
   P.focus = Math.max(0, Math.min(100, P.focus + focus));
+  const hd = hungerDelta !== null ? hungerDelta : (min > 0 ? -Math.min(8, min * 0.14) : 0);
+  P.hunger = Math.max(0, Math.min(100, (P.hunger ?? 85) + hd));
   hud();
-  Room3D.updateDayNight();
+  Room3D.updateDayNight?.();
+  Room3D.setMood?.({ hungry: P.hunger < 30, tired: P.energy < 25 });
+  if (P.hunger < 25 && hd < 0) {
+    beep('stomach');
+    emitEvent('need:hungry');
+  } else if (P.energy < 25 && energy < 0) {
+    emitEvent('need:tired');
+  }
 }
 function tired() {
   if (P.energy > 0) return false;
@@ -260,15 +312,28 @@ function typing() {
   Room3D.setState('type');
 }
 
+const SHOP_ICONS = {
+  plant: 'fa-solid fa-seedling', lamp: 'fa-solid fa-lightbulb', monitor: 'fa-solid fa-desktop',
+  cat: 'fa-solid fa-cat', espresso: 'fa-solid fa-mug-hot', server: 'fa-solid fa-server',
+  rgb: 'fa-solid fa-wand-magic-sparkles', guitar: 'fa-solid fa-guitar',
+  gamingpc: 'fa-solid fa-computer', gamingchair: 'fa-solid fa-chair',
+  ac: 'fa-solid fa-wind', tv: 'fa-solid fa-tv', sofa: 'fa-solid fa-couch', fridge: 'fa-solid fa-snowflake'
+};
 const SHOP = [
   ['plant','Tanaman hias',80000,'+5 fokus saat peregangan'],
   ['lamp','Lampu meja',120000,'Lampu hangat & -20% lelah'],
   ['monitor','Monitor kedua',400000,'+15% gaji misi'],
-  ['cat','Kucing kantor',600000,'+10 fokus tiap tidur (klik untuk elus!)'],
+  ['cat','Kucing kantor',600000,'+10 fokus tiap tidur (klik untuk elus)'],
   ['espresso','Mesin Espresso',500000,'Kopi gratis & +35 energi'],
   ['server','Mini Server Rack',950000,'+20% XP semua misi'],
-  ['rgb','LED Strip RGB',250000,'Estetika kamar 3D'],
-  ['guitar','Gitar Akustik',300000,'Klik gitar untuk main musik (+8 fokus)']
+  ['rgb','LED Strip RGB',250000,'Estetika kamar gaming 3D'],
+  ['guitar','Gitar Akustik',300000,'Klik gitar untuk main musik (+8 fokus)'],
+  ['gamingpc','PC Gaming Dual Monitor RGB',850000,'Setup kamar gaming nyata & +25% XP misi'],
+  ['gamingchair','Kursi Gaming Ergonomis',450000,'Nyaman WFH berjam-jam (-25% lelah)'],
+  ['ac','AC Split Inverter',650000,'Kamar sejuk (klik di kamar 3D untuk On/Off)'],
+  ['tv','Smart TV 55" Ruang Santai',700000,'Hiburan ruang santai +5 fokus (klik On/Off)'],
+  ['sofa','Sofa Ruang Tamu',500000,'Tempat duduk nyaman saat teman berkunjung'],
+  ['fridge','Mini Kulkas Camilan',400000,'Ambil makanan gratis kapan saja saat perut lapar']
 ];
 function room() {
   const it = P.items, eq = P.equipped || {}, sc = $('#scene');
@@ -289,19 +354,22 @@ function room() {
   <g class="hot mug2d" data-act="coffee" tabindex="0" role="button" aria-label="Minum kopi"><rect x="440" y="284" width="30" height="31" rx="5" fill="#fff"/><path d="M470 290q17 8 0 17" stroke="#fff" stroke-width="5" fill="none"/><path class="steam" d="M450 278q-7-9 0-18m12 18q-7-9 0-18" stroke="#fff" opacity=".6" stroke-width="3" fill="none"/></g>
   ${has('plant') ? '<g><path d="M100 280q-35-20-20-55 22 12 22 45 2-48 28-52 12 32-22 62" fill="#22c55e"/><path d="M85 280h38l-6 35H91z" fill="#c2410c"/></g>' : ''}
   ${has('lamp') ? '<g><path d="M152 315V250l25-22" stroke="#e2e8f0" stroke-width="6" fill="none"/><path d="M165 215l35 14-18 22z" fill="#fbbf24"/></g>' : ''}
-  ${has('monitor') ? '<g><rect x="480" y="225" width="80" height="60" rx="4" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/><path d="M490 240h40M490 253h55M490 266h30" stroke="#34d399" stroke-width="3"/><path d="M520 285v30" stroke="#cbd5e1" stroke-width="8"/></g>' : ''}
+  ${has('monitor') || has('gamingpc') ? '<g><rect x="480" y="225" width="80" height="60" rx="4" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/><path d="M490 240h40M490 253h55M490 266h30" stroke="#34d399" stroke-width="3"/><path d="M520 285v30" stroke="#cbd5e1" stroke-width="8"/></g>' : ''}
   ${has('cat') ? '<g class="hot" data-act="petCat" fill="#f59e0b"><ellipse cx="80" cy="390" rx="38" ry="22"/><circle cx="112" cy="370" r="18"/><path d="M97 362l3-22 14 12M112 352l14-12 3 23"/><circle cx="107" cy="369" r="2.5" fill="#111"/><circle cx="119" cy="369" r="2.5" fill="#111"/></g>' : ''}
   ${has('espresso') ? '<g class="hot" data-act="coffee"><rect x="500" y="280" width="32" height="35" rx="4" fill="#ef4444"/><rect x="505" y="286" width="22" height="10" fill="#1e293b"/></g>' : ''}
   ${has('server') ? '<g><rect x="18" y="220" width="44" height="95" rx="4" fill="#0f172a" stroke="#475569" stroke-width="2"/><circle cx="30" cy="240" r="3" fill="#34d399"/><circle cx="42" cy="240" r="3" fill="#38bdf8"/><circle cx="30" cy="262" r="3" fill="#34d399"/></g>' : ''}
   </svg>`;
   $$('#scene [data-act]').forEach(e => { e.onclick = () => ACT[e.dataset.act](); e.onkeydown = k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); e.onclick(); } }; });
   if (!P.lite && $('#os').style.display !== 'block' && !(typeof World3D !== 'undefined' && World3D.isActive())) {
-    Room3D.mount(sc).then(ok => { sc.classList.toggle('is3d', ok); });
+    Room3D.mount(sc).then(ok => {
+      sc.classList.toggle('is3d', ok);
+      Room3D.setMood?.({ hungry: (P.hunger ?? 85) < 30, tired: P.energy < 25 });
+    });
   } else {
     Room3D.unmount(); sc.classList.remove('is3d');
   }
   const cBtn = $('[data-room=coffee]');
-  if (cBtn) cBtn.textContent = it.espresso ? '☕ Espresso' : '☕ Kopi';
+  if (cBtn) cBtn.innerHTML = `<i class="fa-solid fa-mug-hot"></i> ${it.espresso ? 'Espresso' : 'Kopi'}`;
 }
 // Cegah tombol aksi ditekan beruntun saat animasinya masih berjalan
 let busyUntil = 0;
@@ -311,7 +379,38 @@ const ACT = {
   takePhone: () => PhoneUI.toggle(),
   menu: () => openMenu(),
   decor: () => openDecor(),
-  outside: () => World3D.enter(),
+  visitor: () => openVisitorPicker(),
+  outside() {
+    beep('door');
+    if (typeof Room3D.openDoor === 'function' && Room3D.isActive()) {
+      say('Berjalan ke pintu dan membuka pintu keluar...');
+      Room3D.openDoor(() => World3D.enter());
+    } else World3D.enter();
+  },
+  light() {
+    const on = Room3D.toggle ? Room3D.toggle('light') : !(P.roomDev.light !== false);
+    P.roomDev.light = on; beep('switch'); save();
+    say(on ? 'Lampu kamar dinyalakan.' : 'Lampu kamar dimatikan.');
+  },
+  ac() {
+    if (!P.items.ac) return openDecor();
+    const on = Room3D.toggle ? Room3D.toggle('ac') : !P.roomDev.ac;
+    P.roomDev.ac = on; beep('switch'); if (on) tick(2, 0, 5, 0); save();
+    say(on ? 'AC kamar menyala sejuk! (+5 fokus)' : 'AC kamar dimatikan.');
+  },
+  tv() {
+    if (!P.items.tv) return openDecor();
+    const on = Room3D.toggle ? Room3D.toggle('tv') : !P.roomDev.tv;
+    P.roomDev.tv = on; beep('switch'); if (on) tick(5, 0, 6, 0); save();
+    say(on ? 'Smart TV menyala di ruang santai! (+6 fokus)' : 'Smart TV dimatikan.');
+  },
+  gamingpc() {
+    if (!P.items.gamingpc) return openDecor();
+    const on = Room3D.toggle ? Room3D.toggle('pc') : !P.roomDev.pc;
+    P.roomDev.pc = on; beep('switch'); save();
+    say(on ? 'PC Gaming RGB menyala! Siap ngoding ngebut.' : 'PC Gaming masuk mode sleep.');
+    if (on) showOS(true);
+  },
   coffee() {
     if (busy()) return;
     const free = !!P.items.espresso;
@@ -320,8 +419,8 @@ const ACT = {
     const s = $('#scene'); s.classList.remove('drinking'); void s.offsetWidth; s.classList.add('drinking');
     setTimeout(() => s.classList.remove('drinking'), 2300);
     Room3D.setState('coffee');
-    tick(10, free ? 35 : 25, free ? 20 : 15);
-    say(free ? 'Ahh, espresso buatan sendiri! Semangat penuh!' : 'Ahh, kopi hangat. Semangat lagi!');
+    tick(10, free ? 35 : 25, free ? 20 : 15, 6);
+    say(free ? 'Espresso buatan sendiri! Semangat penuh!' : 'Kopi hangat nikmat. Semangat lagi!');
     beep('ok'); save();
   },
   sleep() {
@@ -329,33 +428,40 @@ const ACT = {
     s.classList.add('sleeping'); Room3D.setState('sleep'); say('Tidur nyenyak dulu...');
     setTimeout(() => {
       s.classList.remove('sleeping'); Room3D.setState('sit');
-      P.energy = 100; P.focus = Math.min(100, 90 + (P.items.cat ? 10 : 0)); P.day++; P.minutes = 480;
-      room(); say('Selamat pagi! Cek Email Tugas atau sapa tetangga di Perumahan.'); save();
+      P.energy = 100; P.focus = Math.min(100, 90 + (P.items.cat ? 10 : 0));
+      P.hunger = Math.max(20, (P.hunger ?? 80) - 18);
+      P.day++; P.minutes = 480;
+      room(); say('Selamat pagi! Cek Email Tugas atau sarapan dulu sebelum kerja WFH.'); save();
     }, 3000);
   },
   stretch() {
     const s = $('#scene'); s.classList.remove('stretching'); void s.offsetWidth; s.classList.add('stretching');
     setTimeout(() => s.classList.remove('stretching'), 2300);
     Room3D.setState('stretch');
-    tick(15, 5, 20 + (P.items.plant ? 5 : 0));
+    tick(15, 5, 20 + (P.items.plant ? 5 : 0), -4);
     say('Peregangan bikin badan segar dan fokus kembali!'); save();
   },
   walk() {
-    const x = -0.8 + Math.random() * 3.0, z = -0.4 + Math.random() * 2.4;
+    const x = -0.8 + Math.random() * 4.5, z = -0.4 + Math.random() * 3.0;
     Room3D.setState('walk', { x, z });
     say(Room3D.isActive() ? 'Jalan-jalan di kamar (klik lantai juga bisa!)' : 'Berjalan sebentar merilekskan pikiran...');
   },
   eat() {
     if (busy()) return;
-    if (P.money < 8000) return toast('Uang tidak cukup untuk roti (Rp8.000)', true);
-    P.money -= 8000; Room3D.perform('eat'); tick(10, 20, 3); say('Nyam... roti isi, energi naik! (+20)'); beep('ok'); save();
+    const free = !!P.items.fridge;
+    if (!free && P.money < 8000) return toast('Uang tidak cukup untuk makanan (Rp8.000)', true);
+    if (!free) P.money -= 8000;
+    Room3D.perform('eat');
+    tick(10, 20, 6, 38);
+    say(free ? 'Ambil camilan dari mini kulkas. Perut kenyang!' : 'Nyam... roti isi hangat, perut kenyang & energi naik!');
+    beep('ok'); save();
   },
-  water() { if (busy()) return; Room3D.perform('water'); tick(3, 5, 5); say('Glek, glek. Tetap terhidrasi!'); save(); },
-  read() { if (busy()) return; Room3D.perform('read'); tick(20, -3, 12); say('Baca buku database sebentar. (+12 fokus)'); save(); },
-  plant() { if (busy()) return; Room3D.perform('plant'); tick(5, 0, 6); say('Tanamannya segar lagi. (+6 fokus)'); save(); },
+  water() { if (busy()) return; Room3D.perform('water'); tick(3, 5, 5, 8); say('Segar! Tetap terhidrasi saat WFH.'); save(); },
+  read() { if (busy()) return; Room3D.perform('read'); tick(20, -3, 12, -3); say('Baca buku database sebentar. (+12 fokus)'); save(); },
+  plant() { if (busy()) return; Room3D.perform('plant'); tick(5, 0, 6, -1); say('Tanamannya segar lagi. (+6 fokus)'); save(); },
   dance() { Room3D.setState('dance'); say('Joget sebentar biar tidak kaku!'); },
-  petCat() { if (busy()) return; Room3D.perform('petCat'); tick(5, 0, 5); beep('purr'); say('Meong~ Kucingnya senang dielus! (+5 fokus)'); save(); },
-  playGuitar() { tick(10, -2, 8); beep('guitar'); Room3D.setState('wave'); say('Genjreng gitar sebentar... pikiran langsung segar! (+8 fokus)'); save(); },
+  petCat() { if (busy()) return; Room3D.perform('petCat'); tick(5, 0, 5, 0); beep('purr'); say('Meong~ Kucingnya senang dielus! (+5 fokus)'); save(); },
+  playGuitar() { tick(10, -2, 8, -2); beep('guitar'); Room3D.setState('wave'); say('Genjreng gitar sebentar... pikiran langsung segar! (+8 fokus)'); save(); },
   social: () => PhoneUI.show('chat'),
   phone: () => PhoneUI.show('call'),
   shop: () => openDecor()
@@ -363,45 +469,57 @@ const ACT = {
 
 function openMenu() {
   const m = $('#modal'), ori = P.orient || 'auto';
-  m.innerHTML = `<div class="mbox">
-    <div class="row" style="margin-bottom:10px"><h3 style="flex:1;margin:0">🎮 Menu Utama · DBA Life</h3><button data-close>✕</button></div>
+  m.innerHTML = `<div class="mbox" style="max-width:480px">
+    <div class="row" style="margin-bottom:10px">
+      <h3 style="flex:1;margin:0"><i class="fa-solid fa-gamepad"></i> Menu Utama · DBA Simulator</h3>
+      <span class="tag"><i class="fa-solid fa-stopwatch"></i> ${fmtPlay(P.playSec)}</span>
+      <button data-close><i class="fa-solid fa-xmark"></i></button>
+    </div>
     <div style="display:grid;gap:8px">
-      <button class="pri" id="mResume">▶️ Lanjutkan Main</button>
-      <button id="mPrem" style="background:linear-gradient(90deg,#f59e0b,#eab308);color:#0f172a;font-weight:700;border-color:#fde047">${SmartAd.hasPass() ? `⭐ Premium Aktif (${SmartAd.minsLeft()} mnt) · +Bonus DANE` : '⭐ Buka Akses Premium (Sponsor 15 mnt)'}</button>
+      <button class="pri" id="mResume"><i class="fa-solid fa-play"></i> Lanjutkan Main</button>
+      <button id="mPrem" class="sponsor-btn"><i class="fa-solid fa-star"></i> ${SmartAd.hasPass() ? `Boost Sponsor aktif (${SmartAd.minsLeft()} mnt) · XP +50%` : 'Dukung Sponsor (opsional) · +Rp25.000 & XP +50%'}</button>
       <div class="row">
-        <button id="mLap" style="flex:1">💻 Laptop OS</button>
-        <button id="mHp" style="flex:1">📱 Ambil HP</button>
+        <button id="mLap" style="flex:1"><i class="fa-solid fa-laptop-code"></i> Laptop OS</button>
+        <button id="mHp" style="flex:1"><i class="fa-solid fa-mobile-screen-button"></i> Ambil HP</button>
       </div>
       <div class="row">
-        <button id="mDecor" style="flex:1">🛋️ Dekorasi</button>
-        <button id="mStore" style="flex:1">🛒 Toko OS & HP</button>
+        <button id="mXampp" style="flex:1"><i class="fa-solid fa-server"></i> XAMPP</button>
+        <button id="mPma" style="flex:1"><i class="fa-solid fa-database"></i> phpMyAdmin</button>
+        <button id="mHerd" style="flex:1"><i class="fa-brands fa-laravel"></i> Herd</button>
       </div>
       <div class="row">
-        <button id="mDane" style="flex:1">💳 DANE Wallet</button>
-        <button id="mOut" style="flex:1">🏘️ Perumahan 3D</button>
+        <button id="mYt" style="flex:1"><i class="fa-brands fa-youtube" style="color:#ef4444"></i> YouTube</button>
+        <button id="mVis" style="flex:1"><i class="fa-solid fa-user-group"></i> Undang Teman</button>
+        <button id="mOut" style="flex:1"><i class="fa-solid fa-door-open"></i> Keluar Rumah</button>
       </div>
       <div class="row">
-        <button id="mPriv" style="flex:1">🕵️ Browser Privat</button>
-        <button id="mNet" style="flex:1">📶 Wi-Fi & Waktu</button>
+        <button id="mDecor" style="flex:1"><i class="fa-solid fa-couch"></i> Kamar Gaming &amp; Dekor</button>
+        <button id="mStore" style="flex:1"><i class="fa-solid fa-bag-shopping"></i> Toko OS &amp; HP</button>
+      </div>
+      <div class="row">
+        <button id="mDane" style="flex:1"><i class="fa-solid fa-wallet"></i> DANE Wallet</button>
+        <button id="mPriv" style="flex:1"><i class="fa-solid fa-user-secret"></i> Browser Privat</button>
+        <button id="mNet" style="flex:1"><i class="fa-solid fa-wifi"></i> Wi-Fi &amp; Waktu</button>
       </div>
       <div class="card" style="margin:2px 0;padding:10px">
-        <b style="font-size:12.5px">📐 Tampilan & Orientasi Layar</b>
+        <b style="font-size:12.5px"><i class="fa-solid fa-display"></i> Tampilan &amp; Orientasi Layar</b>
         <div class="row" style="margin-top:6px">
-          <button id="mFs" class="pri" style="flex:1">${document.fullscreenElement ? '❐ Lepas Fullscreen' : '⛶ Fullscreen Perangkat'}</button>
+          <button id="mFs" class="pri" style="flex:1"><i class="fa-solid fa-expand"></i> ${document.fullscreenElement ? 'Lepas Fullscreen' : 'Fullscreen Perangkat'}</button>
         </div>
         <div class="row" style="margin-top:6px">
-          <button data-ori="auto" class="${ori === 'auto' ? 'pri' : ''}" style="flex:1">🔄 Auto</button>
-          <button data-ori="landscape" class="${ori === 'landscape' ? 'pri' : ''}" style="flex:1">💻 Horizontal</button>
-          <button data-ori="portrait" class="${ori === 'portrait' ? 'pri' : ''}" style="flex:1">📱 Vertikal</button>
+          <button data-ori="auto" class="${ori === 'auto' ? 'pri' : ''}" style="flex:1">Auto</button>
+          <button data-ori="landscape" class="${ori === 'landscape' ? 'pri' : ''}" style="flex:1">Horizontal</button>
+          <button data-ori="portrait" class="${ori === 'portrait' ? 'pri' : ''}" style="flex:1">Vertikal</button>
         </div>
       </div>
       <div class="row">
-        <button id="m3d" style="flex:1">${P.lite ? '🖼️ 2D Ringan' : '🧊 3D'}</button>
-        <button id="mBgm" style="flex:1">${BGM.isOn() ? '🎵 Lo-Fi: On' : '🎵 Lo-Fi: Off'}</button>
+        <button id="mStory" style="flex:1"><i class="fa-solid fa-film"></i> Cerita Intro</button>
+        <button id="m3d" style="flex:1"><i class="fa-solid fa-cube"></i> ${P.lite ? '2D Ringan' : '3D Aktif'}</button>
+        <button id="mBgm" style="flex:1"><i class="fa-solid fa-music"></i> ${BGM.isOn() ? 'Lo-Fi: On' : 'Lo-Fi: Off'}</button>
       </div>
       <div class="row">
-        <button id="mProf" style="flex:1">👤 Profil & Login</button>
-        <button id="mSet" style="flex:1">⚙️ Pengaturan</button>
+        <button id="mProf" style="flex:1"><i class="fa-solid fa-user"></i> Profil &amp; Login</button>
+        <button id="mSet" style="flex:1"><i class="fa-solid fa-sliders"></i> Audio &amp; Pengaturan</button>
       </div>
     </div>
   </div>`;
@@ -412,14 +530,20 @@ function openMenu() {
   $('#mPrem', m).onclick = () => { close(); SmartAd.claimBonus(); };
   $('#mLap', m).onclick = () => { close(); showOS(true); };
   $('#mHp', m).onclick = () => { close(); PhoneUI.show('home'); };
+  $('#mXampp', m).onclick = () => { close(); launch('xampp'); };
+  $('#mPma', m).onclick = () => { close(); launch('pma'); };
+  $('#mHerd', m).onclick = () => { close(); launch('herd'); };
+  $('#mYt', m).onclick = () => { close(); launch('youtube'); };
+  $('#mVis', m).onclick = () => { close(); openVisitorPicker(); };
   $('#mDecor', m).onclick = () => { close(); openDecor(); };
   $('#mStore', m).onclick = () => { close(); launch('shop'); };
   $('#mDane', m).onclick = () => { close(); launch('dane'); };
-  $('#mOut', m).onclick = () => { close(); World3D.enter(); };
-  $('#mPriv', m).onclick = () => { close(); SmartAd.require('Browser Mode Privat (Incognito)', () => { P.net ||= {}; P.net.priv = true; save(); launch('browser'); }); };
+  $('#mOut', m).onclick = () => { close(); ACT.outside(); };
+  $('#mPriv', m).onclick = () => { close(); P.net ||= {}; P.net.priv = true; save(); launch('browser'); };
   $('#mNet', m).onclick = () => { close(); launch('netcfg'); };
   $('#mFs', m).onclick = () => { toggleFullscreen(); setTimeout(openMenu, 200); };
   $$('[data-ori]', m).forEach(b => b.onclick = () => { applyOrientation(b.dataset.ori); save(); openMenu(); toast(`Orientasi: ${b.dataset.ori}`); });
+  $('#mStory', m).onclick = () => { close(); window.StoryIntro?.start(); };
   $('#m3d', m).onclick = () => { P.lite = !P.lite; save(); room(); openMenu(); };
   $('#mBgm', m).onclick = () => { BGM.toggle(); P.bgm = BGM.isOn(); save(); openMenu(); };
   $('#mProf', m).onclick = () => openAccount();
@@ -430,20 +554,26 @@ function openDecor() {
   const m = $('#modal');
   P.roomCfg ||= { wall: 'navy', floor: 'oak' };
   P.equipped ||= {};
-  const walls = [['navy', 'Navy'], ['cream', 'Krem Hangat'], ['sage', 'Sage'], ['cyber', 'Cyberpunk'], ['loft', 'Loft Bata']];
+  const walls = [['navy', 'Navy'], ['cream', 'Krem Hangat'], ['sage', 'Sage'], ['cyber', 'Gaming Cyber'], ['loft', 'Loft Bata']];
   const floors = [['oak', 'Kayu Oak'], ['walnut', 'Walnut Gelap'], ['slate', 'Batu Slate'], ['marble', 'Marmer']];
-  const emojis = { plant: '🪴', lamp: '💡', monitor: '🖥️', cat: '🐱', espresso: '☕', server: '🗄️', rgb: '🌈', guitar: '🎸' };
-  m.innerHTML = `<div class="mbox" style="max-width:500px">
-    <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0">🛋️ Modifikasi Kamar & Perlengkapan</h3><span class="tag ok">Rp${P.money.toLocaleString('id')}</span><button data-close>✕</button></div>
-    <div class="card"><b>🎨 Cat Dinding 3D</b><div class="row" style="margin-top:6px">${walls.map(([k, n]) => `<button data-wall="${k}" class="${(P.roomCfg.wall || 'navy') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
-    <div class="card"><b>🪵 Gaya Lantai 3D</b><div class="row" style="margin-top:6px">${floors.map(([k, n]) => `<button data-fl="${k}" class="${(P.roomCfg.floor || 'oak') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
-    <div class="card"><b>📦 Perlengkapan (Beli, Pakai & Gunakan)</b>
+  m.innerHTML = `<div class="mbox" style="max-width:520px">
+    <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-couch"></i> Kamar Gaming &amp; Perlengkapan 3D</h3><span class="tag ok">Rp${P.money.toLocaleString('id')}</span><button data-close><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="card"><b><i class="fa-solid fa-toggle-on"></i> Kontrol Perangkat Kamar</b>
+      <div class="row" style="margin-top:6px">
+        <button id="dvLight" class="${P.roomDev?.light !== false ? 'pri' : ''}"><i class="fa-solid fa-lightbulb"></i> Lampu: ${P.roomDev?.light !== false ? 'ON' : 'OFF'}</button>
+        ${P.items.ac ? `<button id="dvAc" class="${P.roomDev?.ac ? 'pri' : ''}"><i class="fa-solid fa-wind"></i> AC: ${P.roomDev?.ac ? 'ON' : 'OFF'}</button>` : ''}
+        ${P.items.tv ? `<button id="dvTv" class="${P.roomDev?.tv ? 'pri' : ''}"><i class="fa-solid fa-tv"></i> TV: ${P.roomDev?.tv ? 'ON' : 'OFF'}</button>` : ''}
+      </div>
+    </div>
+    <div class="card"><b><i class="fa-solid fa-fill-drip"></i> Cat Dinding 3D</b><div class="row" style="margin-top:6px">${walls.map(([k, n]) => `<button data-wall="${k}" class="${(P.roomCfg.wall || 'navy') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="card"><b><i class="fa-solid fa-border-all"></i> Gaya Lantai 3D</b><div class="row" style="margin-top:6px">${floors.map(([k, n]) => `<button data-fl="${k}" class="${(P.roomCfg.floor || 'oak') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="card"><b><i class="fa-solid fa-box-open"></i> Perlengkapan (Beli, Pasang &amp; Gunakan)</b>
       ${SHOP.map(([id, name, price, desc]) => {
         const owned = !!P.items[id], eq = P.equipped[id] !== false;
         return `<div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
-          <span style="font-size:22px">${emojis[id] || '📦'}</span>
+          <span style="width:28px;text-align:center;font-size:18px;color:var(--acc)"><i class="${SHOP_ICONS[id] || 'fa-solid fa-cube'}"></i></span>
           <div style="flex:1"><b>${esc(name)}</b><div class="mut" style="font-size:11.5px">${esc(desc)}</div></div>
-          ${owned ? `<button data-eq="${id}" class="${eq ? 'pri' : ''}">${eq ? '✔ Dipasang' : 'Simpan'}</button>` : `<button class="pri" data-dbuy="${id}">Rp${price.toLocaleString('id')}</button>`}
+          ${owned ? `<button data-eq="${id}" class="${eq ? 'pri' : ''}">${eq ? '<i class="fa-solid fa-check"></i> Dipasang' : 'Simpan'}</button>` : `<button class="pri" data-dbuy="${id}">Rp${price.toLocaleString('id')}</button>`}
         </div>`;
       }).join('')}
     </div>
@@ -452,6 +582,9 @@ function openDecor() {
   const close = () => { m.hidden = true; };
   $('[data-close]', m).onclick = close;
   m.onclick = e => { if (e.target === m) close(); };
+  $('#dvLight', m).onclick = () => { ACT.light(); openDecor(); };
+  $('#dvAc', m)?.addEventListener('click', () => { ACT.ac(); openDecor(); });
+  $('#dvTv', m)?.addEventListener('click', () => { ACT.tv(); openDecor(); });
   $$('[data-wall]', m).forEach(b => b.onclick = () => { P.roomCfg.wall = b.dataset.wall; Room3D.syncProps(); save(); openDecor(); });
   $$('[data-fl]', m).forEach(b => b.onclick = () => { P.roomCfg.floor = b.dataset.fl; Room3D.syncProps(); save(); openDecor(); });
   $$('[data-eq]', m).forEach(b => b.onclick = () => { const k = b.dataset.eq; P.equipped[k] = P.equipped[k] === false ? true : false; Room3D.syncProps(); room(); save(); openDecor(); });
@@ -492,6 +625,7 @@ const APPS = {
   dane: ['DANE Wallet', 'wallet'], netcfg: ['Wi-Fi & Waktu', 'globe'], social: ['Teman & Chat', 'users'], phone: ['Telepon', 'phone'],
   shop: ['Toko & Upgrade', 'shopping-cart'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
 };
+if (typeof EXTRA_APP_META !== 'undefined') Object.assign(APPS, EXTRA_APP_META);
 function fmtClock(mins) {
   const h24 = Math.floor(mins / 60) % 24, mm = String(mins % 60).padStart(2, '0');
   if (P.sys?.h12) { const ap = h24 >= 12 ? 'PM' : 'AM', h12 = h24 % 12 || 12; return `${h12}:${mm} ${ap}`; }
@@ -510,35 +644,38 @@ function taskbar() {
   const wifiOn = P.sys?.wifiOn !== false;
   $('#task').innerHTML = `<button id="home" aria-label="Desktop">${ic('layout-grid')}</button>` +
     Object.entries(open).map(([k, w]) => `<button data-t="${k}" class="${w === top && w.style.display !== 'none' ? 'on' : ''}">${logo(APPS[k][1])}${APPS[k][0]}</button>`).join('') +
-    `<button id="trayWifi" class="tray-btn" style="margin-left:auto" title="Atur Wi-Fi & IP">${wifiOn ? '📶 ' + esc((P.sys?.ssid || 'DBA-Home-5G').slice(0, 12)) : '📵 Offline'}</button>` +
-    `<button id="clock" class="tray-btn" title="Atur Waktu">${fmtClock(P.minutes)}</button>`;
+    `<button id="trayAi" class="tray-btn" style="margin-left:auto" title="AI Pemantau Layar (Auto-Voice)"><i class="fa-solid fa-headset" style="color:${P.autoVoice !== false ? 'var(--ok)' : 'var(--mut)'}"></i> AI</button>` +
+    `<button id="trayWifi" class="tray-btn" title="Atur Wi-Fi & IP"><i class="fa-solid fa-wifi" style="color:${wifiOn ? 'var(--ok)' : 'var(--bad)'}"></i> ${wifiOn ? esc((P.sys?.ssid || 'DBA-Home-5G').slice(0, 12)) : 'Offline'}</button>` +
+    `<button id="clock" class="tray-btn" title="Atur Waktu"><i class="fa-regular fa-clock"></i> ${fmtClock(P.minutes)}</button>`;
   $('#home').onclick = () => { Object.values(open).forEach(w => w.style.display = 'none'); taskbar(); };
   $$('#task [data-t]').forEach(b => b.onclick = () => launch(b.dataset.t));
+  $('#trayAi').onclick = () => { P.autoVoice = P.autoVoice === false; save(); taskbar(); toast(P.autoVoice ? 'AI Pemantau Layar aktif' : 'AI Pemantau Layar dimatikan'); };
   $('#trayWifi').onclick = () => launch('netcfg');
   $('#clock').onclick = () => launch('netcfg');
   hud();
 }
 function launch(k) {
+  if (!APPS[k] || !RENDER[k]) return;
   if ($('#os').style.display !== 'block') showOS(true);
   let w = open[k];
   if (!w) {
     const i = Object.keys(open).length;
     w = open[k] = document.createElement('section'); w.className = 'win';
-    const W = Math.min(720, innerWidth - 40), H = Math.min(560, innerHeight - 120);
+    const W = Math.min(760, innerWidth - 40), H = Math.min(560, innerHeight - 120);
     Object.assign(w.style, { width: W + 'px', height: H + 'px', left: Math.max(8, Math.min(110 + i * 28, innerWidth - W - 8)) + 'px', top: (8 + (i % 5) * 16) + 'px' });
     w.innerHTML = `<header class="tbar">${logo(APPS[k][1])}<b>${APPS[k][0]}</b>
-      <button class="wctl" data-w="sl" title="Belah layar kiri">◧</button>
-      <button class="wctl" data-w="sr" title="Belah layar kanan">◨</button>
-      <button class="wctl" data-w="max" title="Layar penuh / lepas">⛶</button>
-      <button class="wctl" data-w="min" aria-label="Kecilkan">_</button>
-      <button class="wctl" data-w="x" aria-label="Tutup">✕</button></header><div class="body"></div>`;
+      <button class="wctl" data-w="sl" title="Belah layar kiri"><i class="fa-solid fa-table-columns"></i></button>
+      <button class="wctl" data-w="sr" title="Belah layar kanan"><i class="fa-solid fa-columns"></i></button>
+      <button class="wctl" data-w="max" title="Layar penuh / lepas"><i class="fa-solid fa-expand"></i></button>
+      <button class="wctl" data-w="min" aria-label="Kecilkan"><i class="fa-solid fa-minus"></i></button>
+      <button class="wctl" data-w="x" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></header><div class="body"></div>`;
     $('#os').append(w);
     w.addEventListener('pointerdown', () => { w.style.zIndex = ++z; });
     const setMode = mode => {
       const was = w.classList.contains(mode);
       w.classList.remove('max', 'snap-l', 'snap-r');
       if (!was && mode) w.classList.add(mode);
-      $('[data-w=max]', w).textContent = w.classList.contains('max') ? '❐' : '⛶';
+      $('[data-w=max]', w).innerHTML = w.classList.contains('max') ? '<i class="fa-solid fa-compress"></i>' : '<i class="fa-solid fa-expand"></i>';
     };
     $('[data-w=sl]', w).onclick = () => setMode('snap-l');
     $('[data-w=sr]', w).onclick = () => setMode('snap-r');
@@ -550,6 +687,7 @@ function launch(k) {
     RENDER[k]($('.body', w));
   } else RENDER[k]($('.body', w));
   w.style.display = 'flex'; w.style.zIndex = ++z; taskbar(); beep();
+  emitEvent('app:' + k);
 }
 function drag(w, h) {
   h.onpointerdown = e => {
@@ -617,9 +755,11 @@ async function submit() {
   }
   if (!P.done[m.id]) {
     const baseXp = Math.round(xpOf(m) * (work[m.id]?.peek ? .5 : 1));
-    const xp = Math.round(baseXp * (P.items.server ? 1.2 : 1));
+    const xpMult = (P.items.server ? 1.2 : 1) * (P.items.gamingpc ? 1.25 : 1) * (SmartAd.hasPass() ? 1.5 : 1);
+    const xp = Math.round(baseXp * xpMult);
     const pay = Math.round(xpOf(m) * 1000 * (P.items.monitor ? 1.15 : 1));
-    P.done[m.id] = Date.now(); P.xp += xp; P.money += pay; tick(30, P.items.lamp ? -8 : -10, -5);
+    const energyCost = Math.round((P.items.lamp ? 8 : 10) * (P.items.gamingchair ? 0.75 : 1));
+    P.done[m.id] = Date.now(); P.xp += xp; P.money += pay; tick(30, -energyCost, -5);
     if (m.quiz?.length && !P.rev[m.id]) P.rev[m.id] = { box: -1, due: Date.now() + DAY };
     toast(`Misi selesai! +${xp} XP, gaji +Rp${pay.toLocaleString('id')}${m.quiz?.length ? ' · kuis review besok' : ''}`);
   } else toast('Benar! (misi ini sudah pernah diselesaikan)');
@@ -628,12 +768,19 @@ async function submit() {
 
 /* ---------- Komponen hasil query dan eksekusi ---------- */
 function table(r) {
-  return r.message ? `<div class="msg">✔ ${esc(r.message)}</div>` : `<div class="res"><table class="t"><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${r.values.slice(0, 200).map(v => `<tr>${v.map(x => `<td>${x === null ? '<span class="mut">NULL</span>' : esc(x)}</td>`).join('')}</tr>`).join('')}</table></div><div class="mut">${r.values.length} baris</div>`;
+  return r.message ? `<div class="msg"><i class="fa-solid fa-check"></i> ${esc(r.message)}</div>` : `<div class="res"><table class="t"><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${r.values.slice(0, 200).map(v => `<tr>${v.map(x => `<td>${x === null ? '<span class="mut">NULL</span>' : esc(x)}</td>`).join('')}</tr>`).join('')}</table></div><div class="mut">${r.values.length} baris</div>`;
 }
 function exec(sql) {
   if (tired()) throw new Error('Energi habis');
   typing(); tick(3, -1.5, -1);
-  try { return engine.run(sql); } finally { save(); refresh('erd', 'users', 'monitor', 'backup'); }
+  try {
+    const out = engine.run(sql);
+    emitEvent('sql:ok');
+    return out;
+  } catch (e) {
+    emitEvent('sql:err');
+    throw e;
+  } finally { save(); refresh('erd', 'users', 'monitor', 'backup'); }
 }
 function insert(ta, text) { ta.focus(); ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
 
@@ -783,7 +930,7 @@ const RENDER = {
       bing: ['🅱️ Bing', 'bing'],
       wiki: ['📚 Wikipedia', 'wiki']
     };
-    const VPNS = { off: ['VPN Off', P.sys.ip || '192.168.1.10'], id: ['🇮🇩 Jakarta', '103.47.132.18'], sg: ['🇸🇬 Singapore ⭐', '128.199.84.21'], jp: ['🇯🇵 Tokyo ⭐', '45.76.199.12'], us: ['🇺🇸 New York ⭐', '104.21.44.90'], de: ['🇩🇪 Frankfurt ⭐', '138.201.81.5'] };
+    const VPNS = { off: ['VPN Off', P.sys.ip || '192.168.1.10'], id: ['🇮🇩 Jakarta', '103.47.132.18'], sg: ['🇸🇬 Singapore', '128.199.84.21'], jp: ['🇯🇵 Tokyo', '45.76.199.12'], us: ['🇺🇸 New York', '104.21.44.90'], de: ['🇩🇪 Frankfurt', '138.201.81.5'] };
     const tabs = el._tabs ||= [{ title: 'Localhost:3000', url: 'http://localhost:3000/' }];
     let cur = Math.min(el._cur || 0, tabs.length - 1), panel = el._panel || '';
     const maybeSpawnSponsorTab = () => {
@@ -920,7 +1067,7 @@ const RENDER = {
       $('#cbEng', el).onchange = e => { P.net.engine = e.target.value; save(); toast(`Mesin pencari: ${ENGINES[P.net.engine][0]}`); render(); };
       $('[data-priv]', el).onclick = () => {
         if (P.net.priv) { P.net.priv = false; save(); toast('Mode Privat dimatikan'); render(); return; }
-        SmartAd.require('Browser Mode Privat (Incognito)', () => { P.net.priv = true; save(); toast('🕵️ Mode Privat (Incognito) aktif'); render(); });
+        P.net.priv = true; save(); toast('🕵️ Mode Privat (Incognito) aktif'); render();
       };
       $('[data-netset]', el).onclick = () => launch('netcfg');
       $$('[data-ti]', el).forEach(b => b.onclick = e => { if (e.target.dataset.tx) return; cur = +b.dataset.ti; render(); });
@@ -932,9 +1079,7 @@ const RENDER = {
       $$('[data-pan]', el).forEach(b => b.onclick = () => { panel = panel === b.dataset.pan ? '' : b.dataset.pan; render(); });
       $$('[data-vpn]', el).forEach(b => b.onclick = () => {
         const k = b.dataset.vpn;
-        if (['sg', 'jp', 'us', 'de'].includes(k)) {
-          SmartAd.require(`VPN Pro (${VPNS[k][0]})`, () => { P.net.vpn = k; save(); toast(`VPN: ${VPNS[k][0]}`); render(); });
-        } else { P.net.vpn = k; save(); toast(`VPN: ${VPNS[k][0]}`); render(); }
+        P.net.vpn = k; save(); toast(`VPN: ${VPNS[k][0]}`); render();
       });
       $$('[data-prx]', el).forEach(b => b.onclick = () => { P.net.proxy = b.dataset.prx; save(); toast(`Proxy: ${P.net.proxy.toUpperCase()}`); render(); });
       $$('[data-ex]', el).forEach(c => c.onchange = () => { P.net.ext[c.dataset.ex] = c.checked; save(); render(); });
@@ -1469,7 +1614,7 @@ const RENDER = {
     if (tab === 'os') {
       const ownedLap = P.ownedLap ||= { linux: 1 };
       const ownedPh = P.ownedPh ||= { android: 1 };
-      const premBadge = SmartAd.hasPass() ? `<span class="ad-badge">⭐ Premium Aktif (${SmartAd.minsLeft()} mnt)</span>` : `<span class="ad-badge">⭐ Sponsor</span>`;
+      const premBadge = SmartAd.hasPass() ? `<span class="ad-badge">⭐ Boost Sponsor ${SmartAd.minsLeft()} mnt</span>` : '';
       body.innerHTML = `<div class="row" style="margin-bottom:6px"><h4 style="margin:0;flex:1">💻 Ganti / Beli OS Laptop</h4>${premBadge}</div>` +
         LAP_OS.map(([id, n, pr, desc]) => {
           const own = !!ownedLap[id], active = (P.laptopOs || 'linux') === id, prem = pr > 0;
@@ -1482,32 +1627,26 @@ const RENDER = {
         }).join('');
       $$('[data-uselap]', body).forEach(b => b.onclick = () => {
         const id = b.dataset.uselap, run = () => { P.laptopOs = id; applyWallpaper(); save(); RENDER.shop(el); toast(`OS Laptop diganti ke ${id.toUpperCase()}!`); };
-        if (id !== 'linux') SmartAd.require(`OS Laptop Premium (${id.toUpperCase()})`, run); else run();
+        run();
       });
       $$('[data-buylap]', body).forEach(b => b.onclick = () => {
         const it = LAP_OS.find(x => x[0] === b.dataset.buylap);
         if (P.money < it[2]) return toast('Saldo DANE belum cukup! Top Up di DANE atau klaim Bonus Sponsor.', true);
-        SmartAd.require(`Beli OS Premium: ${it[1]}`, () => {
-          if (P.money < it[2]) return toast('Saldo DANE belum cukup!', true);
-          P.money -= it[2]; ownedLap[it[0]] = 1; P.laptopOs = it[0];
-          applyWallpaper(); beep('ok'); save(); RENDER.shop(el); toast(`Berhasil beli & pasang ${it[1]}!`);
-        });
+        P.money -= it[2]; ownedLap[it[0]] = 1; P.laptopOs = it[0];
+        applyWallpaper(); beep('ok'); save(); RENDER.shop(el); toast(`Berhasil beli & pasang ${it[1]}!`);
       });
       $$('[data-useph]', body).forEach(b => b.onclick = () => {
         const id = b.dataset.useph, run = () => { P.phoneOs = id; PhoneUI.render(); save(); RENDER.shop(el); toast(`HP diganti ke ${id.toUpperCase()}!`); };
-        if (id !== 'android') SmartAd.require(`OS HP Premium (${id.toUpperCase()})`, run); else run();
+        run();
       });
       $$('[data-buyph]', body).forEach(b => b.onclick = () => {
         const it = PH_OS.find(x => x[0] === b.dataset.buyph);
         if (P.money < it[2]) return toast('Saldo DANE belum cukup! Top Up di DANE atau klaim Bonus Sponsor.', true);
-        SmartAd.require(`Beli HP Premium: ${it[1]}`, () => {
-          if (P.money < it[2]) return toast('Saldo DANE belum cukup!', true);
-          P.money -= it[2]; ownedPh[it[0]] = 1; P.phoneOs = it[0];
-          PhoneUI.render(); beep('ok'); save(); RENDER.shop(el); toast(`Berhasil beli & pakai ${it[1]}!`);
-        });
+        P.money -= it[2]; ownedPh[it[0]] = 1; P.phoneOs = it[0];
+        PhoneUI.render(); beep('ok'); save(); RENDER.shop(el); toast(`Berhasil beli & pakai ${it[1]}!`);
       });
     } else {
-      body.innerHTML = SHOP.map(([id, name, price, desc]) => `<div class="card row"><span style="font-size:24px">${emojis[id] || '📦'}</span><div style="flex:1"><b>${esc(name)}</b><div class="mut" style="font-size:12px">${esc(desc)}</div></div>${P.items[id] ? '<span class="tag ok">✔ Dimiliki</span>' : `<button class="pri" data-sbuy="${id}">Rp${price.toLocaleString('id')}</button>`}</div>`).join('');
+      body.innerHTML = SHOP.map(([id, name, price, desc]) => `<div class="card row"><span style="width:30px;text-align:center;font-size:20px;color:var(--acc)"><i class="${SHOP_ICONS[id] || 'fa-solid fa-cube'}"></i></span><div style="flex:1"><b>${esc(name)}</b><div class="mut" style="font-size:12px">${esc(desc)}</div></div>${P.items[id] ? '<span class="tag ok"><i class="fa-solid fa-check"></i> Dimiliki</span>' : `<button class="pri" data-sbuy="${id}">Rp${price.toLocaleString('id')}</button>`}</div>`).join('');
       $$('[data-sbuy]', body).forEach(b => b.onclick = () => {
         const s = SHOP.find(x => x[0] === b.dataset.sbuy);
         if (P.money < s[2]) return toast('Uang belum cukup. Top Up di DANE atau selesaikan misi.', true);
@@ -1520,41 +1659,66 @@ const RENDER = {
     const rows = Object.entries(scores).map(([id, s]) => ({ ...s, id })).filter(s => typeof s?.xp === 'number').sort((a, b) => b.xp - a.xp).slice(0, 30);
     const certs = LEVELS.map(lv => {
       const all = missions().filter(m => m.level === lv), done = all.filter(m => P.done[m.id]).length, ok = all.length > 0 && done >= all.length;
-      return `<div class="row" style="margin-top:6px"><span style="flex:1"><b>${lv}</b> <span class="mut">(${done}/${all.length} misi)</span></span>${ok ? `<button class="pri" data-cert="${lv}">🎓 Unduh Sertifikat</button>` : '<span class="tag">Belum selesai</span>'}</div>`;
+      return `<div class="row" style="margin-top:6px"><span style="flex:1"><b>${lv}</b> <span class="mut">(${done}/${all.length} misi)</span></span>${ok ? `<button class="pri" data-cert="${lv}"><i class="fa-solid fa-award"></i> Unduh Sertifikat</button>` : '<span class="tag">Belum selesai</span>'}</div>`;
     }).join('');
-    el.innerHTML = `<div class="card"><b>${esc(P.name)}</b> · ${rank()}<div>${Object.keys(P.done).length} dari ${missions().length} misi selesai · ${P.xp} XP</div></div>
-    <div class="card"><b>🎓 Sertifikat Kelulusan per Level</b><div class="mut" style="font-size:12px">Selesaikan semua misi di satu level untuk membuka & mengunduh sertifikat PNG resmi!</div>${certs}</div>
+    el.innerHTML = `<div class="card"><b>${esc(P.name)}</b> · ${rank()}<div>${Object.keys(P.done).length} dari ${missions().length} misi selesai · ${P.xp} XP · <i class="fa-solid fa-stopwatch"></i> ${fmtPlay(P.playSec)}</div></div>
+    <div class="card"><b><i class="fa-solid fa-certificate"></i> Sertifikat Kelulusan per Level</b><div class="mut" style="font-size:12px">Selesaikan semua misi di satu level untuk membuka &amp; mengunduh sertifikat PNG resmi!</div>${certs}</div>
     <p class="mut">${Cloud.online ? 'Peringkat realtime (Firebase)' : 'Mode lokal: hanya perangkat ini. Isi konfigurasi Firebase untuk peringkat online.'}</p>
-    <div class="res" style="max-height:none"><table class="t"><tr><th>#</th><th>Nama</th><th>Rank</th><th>Misi</th><th>XP</th></tr>${rows.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}${s.verified ? ' <span style="color:var(--ok)" title="Akun terdaftar">✓</span>' : ''}</td><td>${esc(s.rank)}</td><td>${esc(s.done)}</td><td>${esc(s.xp)}</td></tr>`).join('')}</table></div>`;
+    <div class="res" style="max-height:none"><table class="t"><tr><th>#</th><th>Nama</th><th>Rank</th><th>Misi</th><th>XP</th></tr>${rows.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}${s.verified ? ' <i class="fa-solid fa-circle-check" style="color:var(--ok)" title="Akun terdaftar"></i>' : ''}</td><td>${esc(s.rank)}</td><td>${esc(s.done)}</td><td>${esc(s.xp)}</td></tr>`).join('')}</table></div>`;
     $$('[data-cert]', el).forEach(b => b.onclick = () => downloadCert(b.dataset.cert));
   },
   settings(el) {
     const logged = authUser && !authUser.isAnonymous;
     const wps = P.mode18 ? ['Biru', 'Hijau', 'Ungu', 'Cyberpunk 18+'] : ['Biru', 'Hijau', 'Ungu'];
+    const vol = P.vol ||= { bgm: 0.65, voice: 0.95, sfx: 0.8 };
+    const pBgm = Math.round((vol.bgm ?? 0.65) * 100);
+    const pVoc = Math.round((vol.voice ?? 0.95) * 100);
+    const pSfx = Math.round((vol.sfx ?? 0.8) * 100);
     el.innerHTML = `<div class="card row"><div style="flex:1"><b>${esc(P.name)}</b><div class="mut">${logged ? 'Login: ' + esc(authUser.email) : 'Mode tamu (opsional login untuk simpan ke cloud & tambah teman)'}</div></div><button class="pri" data-acct>${logged ? 'Kelola Akun' : 'Login / Daftar'}</button></div>
     <div class="card"><label>Nama karakter<input class="n" maxlength="24" value="${esc(P.name)}"></label></div>
-    <div class="card"><b>🎨 Wallpaper & Tampilan</b>
+    <div class="card"><b><i class="fa-solid fa-sliders"></i> Mixer Volume Audio, Musik &amp; Voice</b>
+      <div class="vol-row"><span><i class="fa-solid fa-music"></i> Musik Latar</span><input type="range" id="vBgm" min="0" max="100" value="${pBgm}"><b id="vBgmT">${pBgm}%</b></div>
+      <div class="vol-row"><span><i class="fa-solid fa-microphone-lines"></i> Suara / Voice</span><input type="range" id="vVoc" min="0" max="100" value="${pVoc}"><b id="vVocT">${pVoc}%</b></div>
+      <div class="vol-row"><span><i class="fa-solid fa-bell"></i> Efek &amp; Notif</span><input type="range" id="vSfx" min="0" max="100" value="${pSfx}"><b id="vSfxT">${pSfx}%</b></div>
+      <div class="row" style="margin-top:8px">
+        <button data-mu><i class="fa-solid ${P.mute ? 'fa-volume-xmark' : 'fa-volume-high'}"></i> ${P.mute ? 'Audio: Bisu' : 'Audio: Aktif'}</button>
+        <button data-bgm><i class="fa-solid fa-headphones"></i> ${BGM.isOn() ? 'Lo-Fi: Aktif' : 'Lo-Fi: Mati'}</button>
+        <button id="vTest"><i class="fa-solid fa-play"></i> Tes Suara</button>
+      </div>
+      <label class="row" style="margin-top:8px;cursor:pointer"><input type="checkbox" id="chkAutoV" style="width:auto" ${P.autoVoice !== false ? 'checked' : ''}><span><i class="fa-solid fa-headset"></i> AI Pemantau Layar (Auto-Voice memandu saat membuka aplikasi &amp; ngoding)</span></label>
+    </div>
+    <div class="card"><b><i class="fa-solid fa-palette"></i> Wallpaper &amp; Tampilan</b>
       <div class="row" style="margin-top:6px">${wps.map((w, i) => `<button data-wp="${i}" class="${!P.customWp && +P.wp === i ? 'pri' : ''}">${w}</button>`).join('')}
-        <label style="display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid var(--acc);border-radius:10px;cursor:pointer;min-height:36px">🖼️ Upload Wallpaper <input type="file" id="wpUp" accept="image/*" hidden></label>
+        <label style="display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid var(--acc);border-radius:10px;cursor:pointer;min-height:36px"><i class="fa-solid fa-image"></i> Upload Wallpaper <input type="file" id="wpUp" accept="image/*" hidden></label>
         ${P.customWp ? '<button data-clrwp>Reset Wallpaper</button>' : ''}
       </div>
-      <div class="row" style="margin-top:8px"><button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button><button data-bgm>${BGM.isOn() ? '🎵 Musik Lo-Fi: aktif' : '🎵 Musik Lo-Fi: mati'}</button><button data-lite>${P.lite ? 'Grafis: 2D Ringan' : 'Grafis: 3D'}</button><button data-files>📁 File Explorer</button></div>
-    </div>
-    <div class="card"><b>🔓 Mode 18+ & Easter Egg Khusus</b>
-      <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" id="chk18" style="width:auto" ${P.mode18 ? 'checked' : ''}><span>Aktifkan Mode 18+ (buka mode pasangan sopan Nadia/Raka, tema Cyberpunk, & Easter Egg rahasia di Terminal)</span></label>
-      <div class="mut" style="font-size:11.5px;margin-top:4px">${P.mode18 ? '✨ Aktif! Coba wallpaper Cyberpunk, ngobrol/telepon Nadia & Raka, atau ketik `matrix`, `hack`, `secret` di Terminal!' : 'Centang hanya jika kamu berusia 18+ tahun. Tetap ramah dan sopan.'}</div>
-    </div>
-    <div class="card"><b>🔔 Notifikasi Push & Install Aplikasi</b>
-      <div class="mut" style="font-size:12px;margin:4px 0 8px">Aktifkan notifikasi agar tetap diingatkan saat ada tugas baru atau misi yang belum selesai (termasuk saat di luar browser via FCM).</div>
-      <div class="row">
-        <button class="pri" data-notif>${('Notification' in window && Notification.permission === 'granted') ? '✔ Notifikasi Aktif (Tes)' : '🔔 Aktifkan Notifikasi'}</button>
-        <button data-inst>${Push.installEvent ? '📲 Install ke Perangkat' : '📲 Cara Install App'}</button>
+      <div class="row" style="margin-top:8px">
+        <button data-lite><i class="fa-solid fa-cube"></i> ${P.lite ? 'Grafis: 2D Ringan' : 'Grafis: 3D'}</button>
+        <button data-files><i class="fa-solid fa-folder-open"></i> File Explorer</button>
+        <button id="setStory"><i class="fa-solid fa-film"></i> Tonton Cerita Intro</button>
       </div>
     </div>
-    <div class="card"><a href="tambah.html" style="color:var(--acc)">Panel Pengajar (tambah materi dan praktik)</a></div>
-    <div class="card"><button data-rst>Hapus semua progres</button></div>`;
+    <div class="card"><b><i class="fa-solid fa-unlock-keyhole"></i> Mode 18+ &amp; Easter Egg Khusus</b>
+      <label class="row" style="margin-top:6px;cursor:pointer"><input type="checkbox" id="chk18" style="width:auto" ${P.mode18 ? 'checked' : ''}><span>Aktifkan Mode 18+ (buka mode pasangan sopan Nadia/Raka, tema Cyberpunk, &amp; Easter Egg rahasia di Terminal)</span></label>
+      <div class="mut" style="font-size:11.5px;margin-top:4px">${P.mode18 ? 'Aktif! Coba wallpaper Cyberpunk, ngobrol/telepon Nadia & Raka, atau ketik `matrix`, `hack`, `secret` di Terminal!' : 'Centang hanya jika kamu berusia 18+ tahun. Tetap ramah dan sopan.'}</div>
+    </div>
+    <div class="card"><b><i class="fa-solid fa-bell"></i> Notifikasi Push &amp; Install Aplikasi</b>
+      <div class="mut" style="font-size:12px;margin:4px 0 8px">Aktifkan notifikasi agar tetap diingatkan saat ada tugas baru atau misi yang belum selesai (termasuk saat di luar browser via FCM).</div>
+      <div class="row">
+        <button class="pri" data-notif><i class="fa-solid fa-bell"></i> ${('Notification' in window && Notification.permission === 'granted') ? 'Notifikasi Aktif (Tes)' : 'Aktifkan Notifikasi'}</button>
+        <button data-inst><i class="fa-solid fa-download"></i> ${Push.installEvent ? 'Install ke Perangkat' : 'Cara Install App'}</button>
+      </div>
+    </div>
+    <div class="card"><a href="tambah.html" style="color:var(--acc)"><i class="fa-solid fa-chalkboard-user"></i> Panel Pengajar (tambah materi dan praktik)</a></div>
+    <div class="card"><button data-rst><i class="fa-solid fa-trash"></i> Hapus semua progres</button></div>`;
     $('[data-acct]', el).onclick = () => openAccount();
     $('.n', el).onchange = e => { P.name = e.target.value.trim() || 'DBA Junior'; save(); publishScore(); room(); };
+    $('#vBgm', el).oninput = e => { const v = +e.target.value; $('#vBgmT', el).textContent = v + '%'; BGM.setVolume(v / 100); save(); };
+    $('#vVoc', el).oninput = e => { const v = +e.target.value; $('#vVocT', el).textContent = v + '%'; P.vol.voice = v / 100; save(); };
+    $('#vSfx', el).oninput = e => { const v = +e.target.value; $('#vSfxT', el).textContent = v + '%'; P.vol.sfx = v / 100; save(); };
+    $('#vTest', el).onclick = () => { beep('notif'); speak('Tes suara DBA Simulator. Volume voice dan notifikasi berjalan normal.', 'female'); };
+    $('#chkAutoV', el).onchange = e => { P.autoVoice = e.target.checked; save(); taskbar(); toast(P.autoVoice ? 'AI Pemantau Layar aktif' : 'AI Pemantau Layar dimatikan'); };
+    $('#setStory', el).onclick = () => window.StoryIntro?.start();
     $$('[data-wp]', el).forEach(b => b.onclick = () => { P.wp = +b.dataset.wp; P.customWp = ''; applyWallpaper(); save(); RENDER.settings(el); });
     $('[data-clrwp]', el)?.addEventListener('click', () => { P.customWp = ''; applyWallpaper(); save(); RENDER.settings(el); toast('Wallpaper direset'); });
     $('#wpUp', el).onchange = async e => {
@@ -1575,15 +1739,12 @@ const RENDER = {
         save(); await syncCloud(); RENDER.settings(el); refresh('social', 'phone');
         return toast('Mode 18+ dimatikan.');
       }
-      e.target.checked = false;
-      SmartAd.require('Mode 18+ & Easter Egg Khusus', async () => {
-        P.mode18 = true;
-        save(); await syncCloud(); RENDER.settings(el); refresh('social', 'phone');
-        toast('Mode 18+ & Easter Egg aktif! Cek Terminal & Tema Cyberpunk.');
-      });
+      P.mode18 = true;
+      save(); await syncCloud(); RENDER.settings(el); refresh('social', 'phone');
+      toast('Mode 18+ & Easter Egg aktif! Cek Terminal & Tema Cyberpunk.');
     };
     $('[data-mu]', el).onclick = () => { P.mute = !P.mute; if (P.mute) BGM.stop(); save(); RENDER.settings(el); };
-    $('[data-bgm]', el).onclick = () => { const on = BGM.toggle(); P.bgm = on; save(); RENDER.settings(el); toast(on ? 'Musik latar Lo-Fi aktif 🎵' : 'Musik latar dimatikan'); };
+    $('[data-bgm]', el).onclick = () => { const on = BGM.toggle(); P.bgm = on; save(); RENDER.settings(el); toast(on ? 'Musik latar Lo-Fi aktif' : 'Musik latar dimatikan'); };
     $('[data-lite]', el).onclick = () => { P.lite = !P.lite; save(); RENDER.settings(el); toast(P.lite ? 'Mode 2D Ringan aktif' : 'Mode 3D aktif'); };
     $('[data-files]', el).onclick = () => launch('files');
     $('[data-notif]', el).onclick = async () => {
@@ -1594,23 +1755,25 @@ const RENDER = {
       } catch (er) { toast(er.message, true); }
     };
     $('[data-inst]', el).onclick = async () => {
-      if (await Push.install()) return toast('Aplikasi DBA Life terpasang!');
+      if (await Push.install()) return toast('Aplikasi DBA Simulator terpasang!');
       toast('Di Chrome/Edge: klik ikon Install di address bar. Di HP/iOS: klik Bagikan / menu ⋮ lalu "Tambah ke Layar Utama".');
     };
     $('[data-rst]', el).onclick = () => { if (!confirm('Yakin hapus semua progres?')) return; localStorage.removeItem('dbsim_save'); localStorage.removeItem('dbsim_work'); localStorage.removeItem('dbsim_aichat'); location.reload(); };
   }
 };
+if (typeof EXTRA_APPS !== 'undefined') Object.assign(RENDER, EXTRA_APPS);
 
 /* ---------- Akun, Profil, Sosial & Cloud Sync ---------- */
 let scores = {}, uid = null, authUser = null, cloudTimer = null;
 let socialTab = 'ai', activeChat = null, chatRef = null, friends = {}, friendReqs = {};
 const aiChat = store.get('dbsim_aichat', {});
 
-/* ---------- Telepon Suara (TTS gender-matched) & Matrix Easter Egg ---------- */
+/* ---------- Telepon Suara (TTS gender-matched + volume) & Tamu Berkunjung 3D ---------- */
 let callState = null, callTimer = null, callTts = true;
 function stopSpeak() { try { window.speechSynthesis?.cancel(); } catch {} }
-function speak(text, gender = 'female') {
-  if (!callTts || P.mute || !('speechSynthesis' in window)) return;
+function speak(text, gender = 'female', onEnd) {
+  const vol = Math.max(0, Math.min(1, P.vol?.voice ?? 0.95));
+  if (!callTts || P.mute || vol <= 0.01 || !('speechSynthesis' in window)) { onEnd?.(); return; }
   try {
     stopSpeak();
     const u = new SpeechSynthesisUtterance(String(text).replace(/[*_`#]/g, ''));
@@ -1623,10 +1786,12 @@ function speak(text, gender = 'female') {
       : pool.find(v => /gadis|damayanti|female|wanita|woman|samantha|zira|google bahasa/i.test(v.name));
     if (match) u.voice = match;
     else if (idVs[0]) u.voice = idVs[0];
-    u.pitch = gender === 'male' ? 0.82 : 1.18;
+    u.pitch = gender === 'male' ? 0.84 : 1.15;
     u.rate = gender === 'male' ? 0.98 : 1.02;
+    u.volume = vol;
+    if (onEnd) u.onend = u.onerror = onEnd;
     speechSynthesis.speak(u);
-  } catch {}
+  } catch { onEnd?.(); }
 }
 function startCall(npcId) {
   endCall();
@@ -1661,15 +1826,145 @@ function endCall() {
 }
 function incomingCall(npcId, note) {
   if (callState || $('.incoming')) return;
-  const names = { rina: '👩‍💼 Bu Rina', dimas: '👨‍💻 Pak Dimas', sari: '😊 Sari', nadia: '🌸 Nadia', raka: '🎸 Raka' };
+  const names = { rina: 'Bu Rina', dimas: 'Pak Dimas', sari: 'Sari', nadia: 'Nadia', raka: 'Raka' };
   const d = document.createElement('div'); d.className = 'incoming';
-  d.innerHTML = `<div><b>${names[npcId] || 'Senior'} menelepon...</b><div class="mut" style="font-size:12px">${esc(note || 'Ingin bicara denganmu')}</div></div>
-    <button class="pri" data-ans style="background:#059669;border-color:#34d399">📞 Angkat di HP</button><button data-dec>Tolak</button>`;
+  d.innerHTML = `<i class="fa-solid fa-phone-volume" style="font-size:20px;color:var(--ok)"></i>
+    <div><b>${names[npcId] || 'Senior'} menelepon...</b><div class="mut" style="font-size:12px">${esc(note || 'Ingin bicara denganmu')}</div></div>
+    <button class="pri" data-ans style="background:#059669;border-color:#34d399"><i class="fa-solid fa-phone"></i> Angkat</button><button data-dec>Tolak</button>`;
   document.body.append(d); beep('ring');
-  const kill = () => d.remove();
+  const ringLoop = setInterval(() => beep('ring'), 2600);
+  const kill = () => { clearInterval(ringLoop); d.remove(); };
   const auto = setTimeout(kill, 14000);
   $('[data-ans]', d).onclick = () => { clearTimeout(auto); kill(); startCall(npcId); PhoneUI.show('call'); };
   $('[data-dec]', d).onclick = () => { clearTimeout(auto); kill(); };
+}
+
+/* ---------- Teman Berkunjung ke Kamar 3D (Ngobrol Teks/Voice, Mengajar & Bertanya) ---------- */
+const VISITORS = [
+  { id: 'rina', name: 'Bu Rina', role: 'Senior Mentor DBA', gender: 'female', color: 0x0284c7, hair: 0x2b1d16 },
+  { id: 'dimas', name: 'Pak Dimas', role: 'IT Lead & Server', gender: 'male', color: 0x334155, hair: 0x1e1b18 },
+  { id: 'sari', name: 'Sari', role: 'Rekan Klien & Sales', gender: 'female', color: 0x059669, hair: 0x3b2316 },
+  { id: 'nadia', name: 'Nadia', role: 'Teman Dekat', gender: 'female', color: 0xe11d48, hair: 0x231712 },
+  { id: 'raka', name: 'Raka', role: 'Sahabat Developer', gender: 'male', color: 0xd97706, hair: 0x1f1916 }
+];
+const VIS_LESSONS = [
+  'Tips DBA: Selalu buat INDEX pada kolom yang sering dipakai di klausa WHERE atau JOIN agar query tidak melakukan full table scan.',
+  'Ingat aturan emas DBA: sebelum menjalankan UPDATE atau DELETE di production, selalu cek dulu datanya memakai SELECT dengan kondisi WHERE yang sama!',
+  'Normalisasi 3NF membantu mencegah data ganda dan anomali update, sedangkan denormalisasi dipakai terkendali untuk laporan analitik super cepat.',
+  'Di XAMPP & phpMyAdmin, selalu pastikan service MySQL port 3306 aktif dan rutin lakukan Export backup file dot sql sebelum migrasi besar.',
+  'Gunakan transaksi BEGIN, COMMIT, dan ROLLBACK saat mengubah saldo atau stok supaya data tetap konsisten kalau terjadi error di tengah jalan.'
+];
+const VIS_QUIZZES = [
+  { q: 'Klausa SQL mana yang dipakai untuk memfilter hasil agregasi GROUP BY?', opts: ['WHERE', 'HAVING', 'ORDER BY'], ans: 1 },
+  { q: 'Port default layanan MySQL di XAMPP adalah?', opts: ['80', '3306', '5432'], ans: 1 },
+  { q: 'Perintah untuk mengambil data unik tanpa duplikat adalah?', opts: ['SELECT DISTINCT', 'SELECT UNIQUE ALL', 'GROUP ONLY'], ans: 0 },
+  { q: 'Di Laravel Herd, perintah untuk menjalankan migrasi tabel adalah?', opts: ['php artisan migrate', 'php artisan serve', 'composer db'], ans: 0 }
+];
+let curVisitor = null;
+function openVisitorPicker() {
+  if ($('#os').style.display === 'block') showOS(false);
+  const m = $('#modal');
+  m.innerHTML = `<div class="mbox" style="max-width:460px">
+    <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-user-group"></i> Undang Teman Berkunjung ke Kamar</h3><button data-close><i class="fa-solid fa-xmark"></i></button></div>
+    <p class="mut" style="font-size:12.5px;margin-bottom:10px">Teman akan datang lewat pintu kamar 3D! Kamu bisa ngobrol teks/suara, minta diajarkan materi SQL, atau ikut kuis dadakan.</p>
+    ${VISITORS.map(v => `<div class="card row" style="padding:10px"><span class="dot" style="background:#${v.color.toString(16).padStart(6, '0')}"></span><div style="flex:1"><b>${v.name}</b><div class="mut" style="font-size:11.5px">${v.role} · ${v.gender === 'female' ? 'Suara Wanita' : 'Suara Pria'}</div></div><button class="pri" data-inv="${v.id}"><i class="fa-solid fa-door-open"></i> Undang</button></div>`).join('')}
+  </div>`;
+  m.hidden = false;
+  const close = () => { m.hidden = true; };
+  $('[data-close]', m).onclick = close;
+  m.onclick = e => { if (e.target === m) close(); };
+  $$('[data-inv]', m).forEach(b => b.onclick = () => { close(); inviteVisitor(b.dataset.inv); });
+}
+function inviteVisitor(id) {
+  const v = VISITORS.find(x => x.id === id) || VISITORS[0];
+  if ($('#os').style.display === 'block') showOS(false);
+  curVisitor = { ...v, log: [{ who: v.name, text: `Halo ${P.name}! Aku mampir ke kamarmu nih. Mau ngobrol, belajar SQL, atau tes kuis singkat?` }] };
+  beep('visit');
+  Room3D.visitor?.enter({ name: v.name, color: v.color, gender: v.gender, hair: v.hair });
+  say(`${v.name} masuk lewat pintu kamar!`);
+  renderVisitorBar();
+  Room3D.visitor?.talk(true);
+  speak(curVisitor.log[0].text, v.gender, () => Room3D.visitor?.talk(false));
+  emitEvent('visitor:in');
+}
+function renderVisitorBar() {
+  const bar = $('#visitorBar');
+  if (!bar) return;
+  if (!curVisitor) { bar.hidden = true; bar.innerHTML = ''; return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  bar.hidden = false;
+  bar.innerHTML = `<div class="row" style="margin-bottom:4px">
+      <b style="flex:1;font-size:13px"><i class="fa-solid fa-user-check" style="color:var(--ok)"></i> ${esc(curVisitor.name)} <span class="mut" style="font-weight:400">· di kamar</span></b>
+      <button id="visBye" style="min-height:26px;padding:2px 8px;font-size:11.5px"><i class="fa-solid fa-door-open"></i> Pamit</button>
+    </div>
+    <div class="vis-log" id="visLog">${curVisitor.log.slice(-6).map(x => `<div><b>${esc(x.who)}:</b> ${esc(x.text)}</div>`).join('')}</div>
+    <div id="visQuiz"></div>
+    <div class="row" style="margin-bottom:6px">
+      <button id="visTeach" style="flex:1;min-height:28px;font-size:12px"><i class="fa-solid fa-chalkboard-user"></i> Ajarkan SQL</button>
+      <button id="visAsk" style="flex:1;min-height:28px;font-size:12px"><i class="fa-solid fa-circle-question"></i> Tanya Kuis</button>
+    </div>
+    <form id="visForm" class="row" style="flex-wrap:nowrap">
+      <input name="m" maxlength="240" placeholder="Ngobrol teks / klik mic..." required autocomplete="off" style="padding:6px 8px;font-size:12.5px">
+      ${SR ? '<button type="button" id="visMic" style="min-height:32px;padding:4px 8px" title="Bicara langsung"><i class="fa-solid fa-microphone"></i></button>' : ''}
+      <button class="pri" style="min-height:32px;padding:4px 10px"><i class="fa-solid fa-paper-plane"></i></button>
+    </form>`;
+  const log = $('#visLog', bar); log.scrollTop = 1e9;
+  const reply = text => {
+    if (!curVisitor) return;
+    curVisitor.log.push({ who: curVisitor.name, text });
+    renderVisitorBar();
+    Room3D.visitor?.talk(true);
+    speak(text, curVisitor.gender, () => Room3D.visitor?.talk(false));
+  };
+  $('#visBye', bar).onclick = () => {
+    const nm = curVisitor.name;
+    stopSpeak(); Room3D.visitor?.talk(false);
+    curVisitor = null; bar.hidden = true;
+    beep('door');
+    Room3D.visitor?.leave(() => say(`${nm} sudah pulang lewat pintu.`));
+    say(`${nm} berpamitan dan berjalan keluar...`);
+  };
+  $('#visTeach', bar).onclick = () => {
+    const tip = VIS_LESSONS[Math.floor(Math.random() * VIS_LESSONS.length)];
+    P.focus = Math.min(100, P.focus + 6); P.xp += 10; save();
+    reply(tip);
+    toast('+10 XP & +6 Fokus dari belajar bareng!');
+  };
+  $('#visAsk', bar).onclick = () => {
+    const qz = VIS_QUIZZES[Math.floor(Math.random() * VIS_QUIZZES.length)];
+    reply(`Aku punya pertanyaan buatmu: ${qz.q}`);
+    const qBox = $('#visQuiz', bar);
+    if (!qBox) return;
+    qBox.innerHTML = `<div class="card" style="padding:8px;margin:6px 0"><div style="font-size:12px;margin-bottom:6px"><b>${esc(qz.q)}</b></div><div class="row">${qz.opts.map((o, idx) => `<button data-vq="${idx}" style="flex:1;min-height:28px;font-size:11.5px">${esc(o)}</button>`).join('')}</div></div>`;
+    $$('[data-vq]', qBox).forEach(btn => btn.onclick = () => {
+      const ok = +btn.dataset.vq === qz.ans;
+      qBox.innerHTML = '';
+      if (ok) { P.xp += 35; P.focus = Math.min(100, P.focus + 10); save(); beep('ok'); reply(`Tepat sekali! Jawabannya memang ${qz.opts[qz.ans]}. Keren!`); toast('+35 XP & +10 Fokus!'); }
+      else { beep('err'); reply(`Hampir! Jawaban yang tepat adalah ${qz.opts[qz.ans]}. Tidak apa-apa, kita belajar bareng!`); }
+    });
+  };
+  const sendChat = async msg => {
+    if (!curVisitor || !msg.trim()) return;
+    curVisitor.log.push({ who: P.name, text: msg });
+    renderVisitorBar();
+    try {
+      const r = await AI.call('chat', { npc: curVisitor.id, call: true, message: msg, history: [], ctx: { name: P.name, rank: rank(), mission: mission()?.title || '' } }, 25000);
+      reply(r.reply);
+    } catch {
+      const fallback = ['Semangat WFH-nya ya! Kalau butuh tips SQL atau XAMPP tinggal klik Ajarkan SQL.', 'Kamar kerja kamu keren banget! Jangan lupa istirahat dan jaga perut tetap kenyang ya.', 'Coba cek Email Tugas atau latihan query di phpMyAdmin bareng aku!'];
+      reply(fallback[Math.floor(Math.random() * fallback.length)]);
+    }
+  };
+  $('#visForm', bar).onsubmit = e => { e.preventDefault(); const v = e.target.m.value.trim(); e.target.m.value = ''; sendChat(v); };
+  $('#visMic', bar)?.addEventListener('click', () => {
+    try {
+      const rec = new SR(); rec.lang = 'id-ID'; rec.interimResults = false;
+      const b = $('#visMic', bar); b.innerHTML = '<i class="fa-solid fa-circle" style="color:#ef4444"></i>';
+      rec.onresult = ev => { const t = ev.results[0]?.[0]?.transcript; if (t) sendChat(t); };
+      rec.onerror = rec.onend = () => { b.innerHTML = '<i class="fa-solid fa-microphone"></i>'; };
+      rec.start();
+    } catch { toast('Mikrofon tidak tersedia di browser ini', true); }
+  });
 }
 let matrixStop = null;
 function toggleMatrix(forceOn) {
@@ -1875,15 +2170,32 @@ function openAccount(tab = 'register') {
   });
 }
 
+function setSplash(pct, msg) {
+  const f = $('#splashFill'), t = $('#splashMsg');
+  if (f) f.style.width = pct + '%';
+  if (t && msg) t.textContent = msg;
+}
+function hideSplash() {
+  const sp = $('#bootSplash');
+  if (!sp || sp.classList.contains('done')) return;
+  setSplash(100, 'Workstation WFH siap!');
+  sp.classList.add('done');
+  setTimeout(() => sp.remove(), 550);
+}
+
 async function boot() {
+  setSplash(25, 'Memuat mesin database SQLite...');
   Push.initPWA();
   applyWallpaper();
   applyOrientation();
   try { await loadSQL(); loadEngine(); }
-  catch (e) { $('#say').textContent = 'Gagal memuat mesin database. Periksa koneksi internet lalu muat ulang.'; console.error(e); return; }
+  catch (e) { setSplash(100, 'Gagal memuat mesin database.'); hideSplash(); $('#say').textContent = 'Gagal memuat mesin database. Periksa koneksi internet lalu muat ulang.'; console.error(e); return; }
+  setSplash(65, 'Menghubungkan layanan cloud & kamar WFH 3D...');
   await Cloud.init();
-  room(); hud(); say('Halo! Ketuk laptop, buka Email Tugas, dan mulai bekerja.');
-  $$('[data-room]').forEach(b => b.onclick = () => ACT[b.dataset.room]());
+  setSplash(92, 'Menyiapkan ruang kerja & aplikasi DBA...');
+  room(); hud(); say('Halo! Ketuk laptop, atur kamar 3D, atau undang teman berkunjung.');
+  $$('[data-room]').forEach(b => b.onclick = () => ACT[b.dataset.room]?.());
+  hideSplash();
   if (Cloud.online) {
     try {
       const existing = await new Promise(ok => { const off = Cloud.auth.onAuthStateChanged(u => { off(); ok(u); }); });
@@ -1900,12 +2212,34 @@ async function boot() {
     uid = store.get('dbsim_uid') || 'lokal-' + Math.random().toString(36).slice(2, 9); store.set('dbsim_uid', uid);
   }
   hud();
+  // Waktu bermain realtime + jam WFH & rasa lapar realistis
+  let secTick = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    P.playSec = (P.playSec || 0) + 1;
+    const pc = $('#playClock');
+    if (pc) pc.textContent = fmtPlay(P.playSec);
+    secTick++;
+    if (secTick % 15 === 0) {
+      P.minutes = (P.minutes + 1) % 1440;
+      if (P.minutes === 0) P.day++;
+      P.hunger = Math.max(0, (P.hunger ?? 85) - 0.35);
+      Room3D.updateDayNight?.();
+      Room3D.setMood?.({ hungry: P.hunger < 30, tired: P.energy < 25 });
+      const c = $('#clock'); if (c) c.textContent = fmtClock(P.minutes);
+      if (P.hunger < 22 && secTick % 60 === 0) {
+        beep('stomach');
+        emitEvent('need:hungry');
+      }
+    }
+    if (secTick % 60 === 0 && engine) save();
+  }, 1000);
   let known = null;
   const changed = () => {
     const n = missions().length, left = missions().filter(m => !P.done[m.id]).length + dueReviews().length;
     if (known !== null && n > known) {
       toast('Ada tugas baru dari pengajar!'); beep('mail');
-      Push.notifyLocal('Tugas Baru di DBA Life!', 'Pengajar baru saja menambahkan tugas/materi baru. Yuk kerjakan!');
+      Push.notifyLocal('Tugas Baru di DBA Simulator!', 'Pengajar baru saja menambahkan tugas/materi baru. Yuk kerjakan!');
     }
     known = n; Push.syncPending(uid, left, P.name);
     refresh('mail', 'materi', 'review'); if ($('#os').style.display === 'block') desktop();
@@ -1919,7 +2253,7 @@ async function boot() {
     const last = store.get('dbsim_last_remind', 0);
     if ((left || due) && Date.now() - last >= 3 * 3600 * 1000) {
       store.set('dbsim_last_remind', Date.now());
-      Push.notifyLocal('Pengingat DBA Life', `Masih ada ${left} misi & ${due} review kuis yang menunggumu!`);
+      Push.notifyLocal('Pengingat DBA Simulator', `Masih ada ${left} misi & ${due} review kuis yang menunggumu!`);
     }
   };
   setTimeout(remind, 8000);

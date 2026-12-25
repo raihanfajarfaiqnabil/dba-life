@@ -1,26 +1,28 @@
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#070c18;--panel:rgba(21,31,56,.88);--panel2:rgba(13,20,38,.95);--line:rgba(148,163,184,.2);
-  --txt:#f1f5f9;--mut:#94a3b8;--acc:#38bdf8;--acc2:#818cf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--wall:#1e293b;
+  --bg:#0b0f17;--panel:rgba(19,25,36,.9);--panel2:rgba(15,20,29,.96);--line:rgba(148,163,184,.18);
+  --txt:#edf2f7;--mut:#94a3b8;--acc:#0ea5e9;--acc2:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--wall:#1b2230;
 }
-html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px/1.5 Inter,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px/1.5 'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;background:rgba(30,41,59,.82);border:1px solid var(--line);border-radius:10px;padding:7px 13px;min-height:36px;transition:transform .14s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
-button:hover{border-color:var(--acc);background:rgba(30,41,59,.98)}
+button{cursor:pointer;background:rgba(28,36,50,.88);border:1px solid var(--line);border-radius:9px;padding:7px 12px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s ease,border-color .15s ease,background .15s ease}
+button:hover{border-color:rgba(56,189,248,.65);background:rgba(36,46,64,.96)}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.45;cursor:default;transform:none}
-button.pri{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:rgba(56,189,248,.6);color:#fff;font-weight:600;box-shadow:0 4px 14px rgba(14,165,233,.28)}
-button.pri:hover{filter:brightness(1.1);box-shadow:0 6px 18px rgba(14,165,233,.4)}
+button.pri{background:#0284c7;border-color:rgba(56,189,248,.55);color:#fff;font-weight:600;box-shadow:0 2px 10px rgba(2,132,199,.28)}
+button.pri:hover{background:#0369a1;box-shadow:0 4px 14px rgba(2,132,199,.38)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-input,select,textarea{background:rgba(7,12,24,.88);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;transition:border-color .15s}
+input,select,textarea{background:rgba(9,13,20,.92);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%;transition:border-color .15s}
+input[type=range]{padding:0;accent-color:var(--acc);cursor:pointer;height:6px;background:rgba(148,163,184,.22);border:0}
 input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
-.ic{width:17px;height:17px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic{width:16px;height:16px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.fa-solid,.fa-brands,.fa-regular{line-height:1}
 .mut{color:var(--mut)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.card{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.card{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:10px;box-shadow:0 4px 16px rgba(0,0,0,.22)}
 .tag{font-size:11px;border-radius:99px;padding:2px 9px;border:1px solid var(--line);color:var(--mut);background:rgba(255,255,255,.04)}
-.tag.ok{color:var(--ok);border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.1)}
+.tag.ok{color:var(--ok);border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.1)}
 pre,code,.mono{font-family:ui-monospace,Consolas,Menlo,monospace}
-pre{background:#050914;border:1px solid rgba(148,163,184,.14);border-radius:10px;padding:10px 12px;overflow:auto;white-space:pre-wrap;margin:8px 0;font-size:12.5px}
+pre{background:#06090f;border:1px solid rgba(148,163,184,.14);border-radius:9px;padding:10px 12px;overflow:auto;white-space:pre-wrap;margin:8px 0;font-size:12.5px}
 
 /* HUD Glass */
 #hud{position:fixed;top:0;left:0;right:0;height:52px;background:rgba(9,14,28,.82);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 12px;z-index:50;overflow-x:auto;white-space:nowrap}
@@ -235,8 +237,57 @@ body.orient-landscape .room-dock{padding:4px 10px 6px}
 @media(prefers-reduced-motion:reduce){.dini *{animation:none!important}}
 
 /* ---------- Smartlink Sponsor & Premium Badge ---------- */
-.ad-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,#1e1b4b,#312e81,#0f172a);border:1px solid #818cf880;font-size:12px;color:#e0e7ff;flex-wrap:wrap}
-.ad-bar b{color:#fde047}
-.ad-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:linear-gradient(90deg,#f59e0b,#eab308);color:#0f172a}
-.ad-modal-hero{background:linear-gradient(135deg,#1e1b4b,#312e81 55%,#0284c7);border-radius:14px;padding:14px;color:#fff;margin-bottom:10px;border:1px solid #818cf880}
+.ad-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;background:rgba(22,30,44,.94);border:1px solid rgba(245,158,11,.45);font-size:12px;color:#e2e8f0;flex-wrap:wrap}
+.ad-bar b{color:#fbbf24}
+.ad-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:#f59e0b;color:#0f172a}
+.ad-modal-hero{background:linear-gradient(135deg,#0f172a,#1e293b 55%,#0c4a6e);border-radius:12px;padding:14px;color:#fff;margin-bottom:10px;border:1px solid rgba(56,189,248,.35)}
+.sponsor-btn{background:#f59e0b;color:#0f172a;font-weight:700;border-color:#fbbf24}
+.sponsor-btn:hover{background:#d97706;color:#fff}
+
+/* ---------- Font Awesome App Icons ---------- */
+.aico i{font-size:23px;color:#0f172a}
+.aico i.fa-youtube{color:#dc2626}.aico i.fa-laravel{color:#ef4444}.aico i.fa-server{color:#ea580c}.aico i.fa-database{color:#0284c7}
+#task button i,.tbar i{font-size:15px}
+.papp span i{font-size:22px;color:var(--acc)}
+
+/* ---------- Loading Screen (DBA SIMULATOR · POWERED BY RAIHAN EVERMORE) ---------- */
+#bootSplash{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 30%,#172033 0%,#080c14 70%);display:grid;place-items:center;padding:20px;transition:opacity .45s ease,visibility .45s ease}
+#bootSplash.done{opacity:0;visibility:hidden;pointer-events:none}
+.splash-card{width:min(440px,100%);text-align:center;padding:30px 24px;border-radius:18px;background:rgba(15,21,32,.9);border:1px solid rgba(148,163,184,.2);box-shadow:0 28px 70px rgba(0,0,0,.7)}
+.splash-emblem{width:68px;height:68px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(145deg,#0284c7,#0369a1);display:grid;place-items:center;font-size:30px;color:#fff;box-shadow:0 12px 30px rgba(2,132,199,.38);animation:splashPulse 2s ease-in-out infinite}
+@keyframes splashPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.splash-kicker{font-size:11px;letter-spacing:2px;color:var(--acc2);font-weight:700}
+.splash-title{font-size:28px;font-weight:800;letter-spacing:1.2px;margin:6px 0 2px;color:#f8fafc}
+.splash-sub{font-size:12px;letter-spacing:1.8px;color:var(--mut);margin-bottom:18px}
+.splash-bar{width:100%;height:7px;background:#05080f;border-radius:99px;overflow:hidden;border:1px solid rgba(148,163,184,.18)}
+.splash-bar i{display:block;height:100%;width:18%;background:linear-gradient(90deg,#0284c7,#38bdf8,#22c55e);transition:width .35s ease}
+.splash-msg{font-size:12.5px;color:#cbd5e1;margin-top:10px;min-height:18px}
+.splash-brand{margin-top:20px;padding-top:14px;border-top:1px solid rgba(148,163,184,.16);font-size:11.5px;letter-spacing:1.6px;color:var(--mut);font-weight:600}
+.splash-brand span{color:#38bdf8;font-weight:800}
+
+/* ---------- Camera Pan Controls (Kiri/Kanan/Atas/Bawah) ---------- */
+#camPad{display:grid;grid-template-columns:repeat(3,34px);gap:3px;margin-top:4px;background:rgba(11,18,32,.78);padding:4px;border-radius:10px;border:1px solid var(--line)}
+#camPad button{width:34px;height:34px;min-height:34px;min-width:34px;padding:0;font-size:13px;border-radius:8px}
+#camPad .sp{pointer-events:none;visibility:hidden}
+
+/* ---------- Story Intro Sinematik ---------- */
+#storyOverlay{position:fixed;inset:0;z-index:160;background:rgba(7,11,18,.94);backdrop-filter:blur(12px);display:grid;place-items:center;padding:16px}
+.story-card{width:min(620px,100%);max-height:92vh;overflow:auto;background:#111827;border:1px solid rgba(148,163,184,.26);border-radius:18px;padding:18px;box-shadow:0 28px 80px rgba(0,0,0,.78);animation:winIn .25s ease}
+.story-stage{width:100%;aspect-ratio:16/9;background:#070b13;border-radius:12px;border:1px solid rgba(148,163,184,.18);overflow:hidden;margin-bottom:12px;display:grid;place-items:center}
+.story-stage svg{width:100%;height:100%;display:block}
+.story-dots{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.story-dots i{width:24px;height:4px;border-radius:99px;background:#334155;transition:background .2s}
+.story-dots i.on{background:#38bdf8}
+
+/* ---------- Panel Tamu Berkunjung di Kamar ---------- */
+.vis-bar{position:absolute;left:12px;top:56px;z-index:9;width:min(340px,calc(100vw - 24px));background:rgba(13,19,30,.94);backdrop-filter:blur(12px);border:1px solid rgba(56,189,248,.4);border-radius:14px;padding:10px 12px;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+.vis-bar[hidden]{display:none}
+.vis-log{max-height:110px;overflow-y:auto;font-size:12.5px;margin:6px 0;padding:6px 8px;background:#070b13;border-radius:8px;border:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
+
+/* ---------- Volume Mixer ---------- */
+.vol-row{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:12.5px}
+.vol-row span:first-child{width:118px;flex-shrink:0}
+.vol-row input{flex:1}
+.vol-row b{width:38px;text-align:right;font-size:12px;color:var(--acc2)}
+
 
