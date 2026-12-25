@@ -14,8 +14,23 @@ const rank = () => RANKS.filter(r => P.xp >= r[0]).pop()[1];
 const isAdult = () => !!P.mode18 || (typeof P.birthYear === 'number' && new Date().getFullYear() - P.birthYear >= 18);
 function applyWallpaper() {
   const os = $('#os'); if (!os) return;
-  os.className = 'wp' + (+P.wp || 0) + (P.customWp ? ' has-wp' : '');
+  os.className = 'wp' + (+P.wp || 0) + ' os-' + (P.laptopOs || 'linux') + (P.customWp ? ' has-wp' : '');
   os.style.backgroundImage = P.customWp ? `url("${P.customWp.replace(/"/g, '%22')}")` : '';
+}
+function applyOrientation(mode) {
+  if (mode !== undefined) P.orient = mode;
+  document.body.classList.remove('orient-portrait', 'orient-landscape');
+  if (P.orient === 'portrait' || P.orient === 'landscape') document.body.classList.add('orient-' + P.orient);
+  try {
+    if (screen.orientation?.lock && (P.orient === 'portrait' || P.orient === 'landscape')) screen.orientation.lock(P.orient).catch(() => {});
+    else if (screen.orientation?.unlock && (!P.orient || P.orient === 'auto')) screen.orientation.unlock();
+  } catch {}
+}
+function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => toast('Browser tidak mengizinkan fullscreen otomatis', true));
+    else document.exitFullscreen?.();
+  } catch {}
 }
 
 let cloudContent = { missions: {}, materi: {} };
@@ -125,16 +140,18 @@ function hud() {
   $('#hud').innerHTML = `<button id="menuBtn" title="Menu Utama">☰</button>
   <button id="toggle" class="pri">${$('#os').style.display === 'block' ? ic('house') + ' Kamar' : ic('laptop') + ' Laptop'}</button>
   <button id="hpBtn" title="Ambil / Simpan HP (bisa sambil buka Laptop!)">📱 HP</button>
+  <button id="fsBtn" title="Layar Penuh Perangkat">⛶</button>
   <button id="acctBtn" class="pill" title="Profil & Akun">${av}<b>${esc(P.name)}</b>${logged ? '<span style="color:var(--ok)" title="Akun terdaftar">✓</span>' : ''} <span class="tag">${rank()}</span></button>
   <span class="stat" title="Energi">${ic('zap')}${bar(P.energy, P.energy < 25 ? 'var(--bad)' : 'var(--ok)')}</span>
   <span class="stat" title="Fokus">${ic('brain')}${bar(P.focus, 'var(--acc)')}</span>
   <span class="stat">${ic('star')}${P.xp} XP</span><span class="stat">${ic('wallet')}Rp${P.money.toLocaleString('id')}</span>
-  <span class="stat">Hari ${P.day}, ${String(h).padStart(2,'0')}:${mm}</span>`;
+  <span class="stat">Hari ${P.day}, ${fmtClock(P.minutes)}</span>`;
   $('#menuBtn').onclick = () => openMenu();
   $('#toggle').onclick = () => { if (typeof World3D !== 'undefined' && World3D.isActive()) World3D.exit(); showOS($('#os').style.display !== 'block'); };
   $('#hpBtn').onclick = () => PhoneUI.toggle();
+  $('#fsBtn').onclick = () => toggleFullscreen();
   $('#acctBtn').onclick = () => openAccount();
-  const c = $('#clock'); if (c) c.textContent = `${String(h).padStart(2,'0')}:${mm}`;
+  const c = $('#clock'); if (c) c.textContent = fmtClock(P.minutes);
 }
 function tick(min, energy = 0, focus = 0) {
   P.minutes += min; while (P.minutes >= 1440) { P.minutes -= 1440; P.day++; }
@@ -243,22 +260,41 @@ const ACT = {
 };
 
 function openMenu() {
-  const m = $('#modal');
+  const m = $('#modal'), ori = P.orient || 'auto';
   m.innerHTML = `<div class="mbox">
     <div class="row" style="margin-bottom:10px"><h3 style="flex:1;margin:0">🎮 Menu Utama · DBA Life</h3><button data-close>✕</button></div>
     <div style="display:grid;gap:8px">
       <button class="pri" id="mResume">▶️ Lanjutkan Main</button>
-      <button id="mLap">💻 Buka Laptop (Kerjakan Misi & OS)</button>
-      <button id="mHp">📱 Ambil Smartphone (Telepon & Chat)</button>
-      <button id="mDecor">🛋️ Modifikasi Kamar & Toko Perlengkapan</button>
-      <button id="mOut">🏘️ Keluar ke Perumahan 3D (Multiplayer)</button>
       <div class="row">
-        <button id="mStretch" style="flex:1">🧘 Peregangan</button>
-        <button id="mWalk" style="flex:1">🚶 Jalan di Kamar</button>
+        <button id="mLap" style="flex:1">💻 Laptop OS</button>
+        <button id="mHp" style="flex:1">📱 Ambil HP</button>
       </div>
       <div class="row">
-        <button id="m3d" style="flex:1">${P.lite ? '🖼️ Grafis: 2D Ringan' : '🧊 Grafis: 3D'}</button>
-        <button id="mBgm" style="flex:1">${BGM.isOn() ? '🎵 Lo-Fi: Aktif' : '🎵 Lo-Fi: Mati'}</button>
+        <button id="mDecor" style="flex:1">🛋️ Dekorasi</button>
+        <button id="mStore" style="flex:1">🛒 Toko OS & HP</button>
+      </div>
+      <div class="row">
+        <button id="mDane" style="flex:1">💳 DANE Wallet</button>
+        <button id="mOut" style="flex:1">🏘️ Perumahan 3D</button>
+      </div>
+      <div class="row">
+        <button id="mPriv" style="flex:1">🕵️ Browser Privat</button>
+        <button id="mNet" style="flex:1">📶 Wi-Fi & Waktu</button>
+      </div>
+      <div class="card" style="margin:2px 0;padding:10px">
+        <b style="font-size:12.5px">📐 Tampilan & Orientasi Layar</b>
+        <div class="row" style="margin-top:6px">
+          <button id="mFs" class="pri" style="flex:1">${document.fullscreenElement ? '❐ Lepas Fullscreen' : '⛶ Fullscreen Perangkat'}</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button data-ori="auto" class="${ori === 'auto' ? 'pri' : ''}" style="flex:1">🔄 Auto</button>
+          <button data-ori="landscape" class="${ori === 'landscape' ? 'pri' : ''}" style="flex:1">💻 Horizontal</button>
+          <button data-ori="portrait" class="${ori === 'portrait' ? 'pri' : ''}" style="flex:1">📱 Vertikal</button>
+        </div>
+      </div>
+      <div class="row">
+        <button id="m3d" style="flex:1">${P.lite ? '🖼️ 2D Ringan' : '🧊 3D'}</button>
+        <button id="mBgm" style="flex:1">${BGM.isOn() ? '🎵 Lo-Fi: On' : '🎵 Lo-Fi: Off'}</button>
       </div>
       <div class="row">
         <button id="mProf" style="flex:1">👤 Profil & Login</button>
@@ -273,9 +309,13 @@ function openMenu() {
   $('#mLap', m).onclick = () => { close(); showOS(true); };
   $('#mHp', m).onclick = () => { close(); PhoneUI.show('home'); };
   $('#mDecor', m).onclick = () => { close(); openDecor(); };
+  $('#mStore', m).onclick = () => { close(); launch('shop'); };
+  $('#mDane', m).onclick = () => { close(); launch('dane'); };
   $('#mOut', m).onclick = () => { close(); World3D.enter(); };
-  $('#mStretch', m).onclick = () => { close(); ACT.stretch(); };
-  $('#mWalk', m).onclick = () => { close(); ACT.walk(); };
+  $('#mPriv', m).onclick = () => { close(); P.net ||= {}; P.net.priv = true; launch('browser'); };
+  $('#mNet', m).onclick = () => { close(); launch('netcfg'); };
+  $('#mFs', m).onclick = () => { toggleFullscreen(); setTimeout(openMenu, 200); };
+  $$('[data-ori]', m).forEach(b => b.onclick = () => { applyOrientation(b.dataset.ori); save(); openMenu(); toast(`Orientasi: ${b.dataset.ori}`); });
   $('#m3d', m).onclick = () => { P.lite = !P.lite; save(); room(); openMenu(); };
   $('#mBgm', m).onclick = () => { BGM.toggle(); P.bgm = BGM.isOn(); save(); openMenu(); };
   $('#mProf', m).onclick = () => openAccount();
@@ -631,38 +671,40 @@ const RENDER = {
   },
   browser(el) {
     loadEngine();
-    P.net ||= { vpn: 'off', proxy: 'direct', engine: 'ddg', ext: { adblock: true, dark: false, sqlref: false } };
+    P.net ||= { vpn: 'off', proxy: 'direct', engine: 'google', priv: false, ext: { adblock: true, dark: false, sqlref: false } };
     P.sys ||= { wifiOn: true, ssid: 'DBA-Home-5G', ipMode: 'dhcp', ip: '192.168.1.10', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8', h12: false };
     const ENGINES = {
-      ddg: ['🦆 DuckDuckGo', 'https://lite.duckduckgo.com/lite/?q='],
-      google: ['🔍 Google', 'https://www.google.com/search?q='],
-      bing: ['🅱️ Bing', 'https://www.bing.com/search?q='],
-      wiki: ['📚 Wikipedia', 'https://id.wikipedia.org/w/index.php?search=']
+      google: ['🔍 Google', 'google'],
+      ddg: ['🦆 DuckDuckGo', 'ddg'],
+      bing: ['🅱️ Bing', 'bing'],
+      wiki: ['📚 Wikipedia', 'wiki']
     };
     const VPNS = { off: ['VPN Off', P.sys.ip || '192.168.1.10'], id: ['🇮🇩 Jakarta', '103.47.132.18'], sg: ['🇸🇬 Singapore', '128.199.84.21'], jp: ['🇯🇵 Tokyo', '45.76.199.12'], us: ['🇺🇸 New York', '104.21.44.90'], de: ['🇩🇪 Frankfurt', '138.201.81.5'] };
     const tabs = el._tabs ||= [{ title: 'Localhost:3000', url: 'http://localhost:3000/' }];
     let cur = Math.min(el._cur || 0, tabs.length - 1), panel = el._panel || '';
     const render = () => {
       el._cur = cur; el._panel = panel;
-      const tab = tabs[cur], vpnInfo = VPNS[P.net.vpn] || VPNS.off, eng = ENGINES[P.net.engine] || ENGINES.ddg;
+      const tab = tabs[cur], vpnInfo = VPNS[P.net.vpn] || VPNS.off, eng = ENGINES[P.net.engine] || ENGINES.google, priv = !!P.net.priv;
       el.innerHTML = `<div style="display:flex;flex-direction:column;height:100%;gap:5px">
         <div class="cb-tabs">
-          ${tabs.map((t, i) => `<button class="cb-tab ${i === cur ? 'on' : ''}" data-ti="${i}">${esc(t.title.slice(0, 18))}${tabs.length > 1 ? `<span data-tx="${i}">✕</span>` : ''}</button>`).join('')}
+          ${tabs.map((t, i) => `<button class="cb-tab ${i === cur ? 'on' : ''} ${priv ? 'cb-priv' : ''}" data-ti="${i}">${priv ? '🕵️ ' : ''}${esc(t.title.slice(0, 16))}${tabs.length > 1 ? `<span data-tx="${i}">✕</span>` : ''}</button>`).join('')}
           <button class="cb-tab" data-tnew title="Tab baru">+</button>
         </div>
         <form class="cb-bar" id="cbForm">
           <button type="button" data-r aria-label="Muat ulang">${ic('rotate-ccw')}</button>
-          <select id="cbEng" aria-label="Mesin pencari" style="width:auto;padding:5px 6px;font-size:12px">${Object.entries(ENGINES).map(([k, [n]]) => `<option value="${k}" ${(P.net.engine || 'ddg') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
-          <input name="u" value="${esc(tab.url)}" placeholder="Ketik URL atau cari di ${eng[0]}..." aria-label="Alamat">
+          <select id="cbEng" aria-label="Mesin pencari" style="width:auto;padding:5px 6px;font-size:12px">${Object.entries(ENGINES).map(([k, [n]]) => `<option value="${k}" ${(P.net.engine || 'google') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <input name="u" value="${esc(tab.url)}" placeholder="Cari di ${eng[0]} atau ketik URL..." aria-label="Alamat" class="${priv ? 'cb-priv' : ''}">
           <button class="pri" type="submit">Go</button>
+          <button type="button" data-priv class="${priv ? 'cb-priv' : ''}" title="Mode Privat / Incognito">🕵️</button>
           <button type="button" data-pan="vpn" class="${P.net.vpn !== 'off' ? 'pri' : ''}" title="VPN & Proxy">🛡️ ${P.net.vpn === 'off' ? 'VPN' : P.net.vpn.toUpperCase()}</button>
           <button type="button" data-pan="ext" title="Ekstensi Chrome">🧩</button>
         </form>
         <div class="cb-chips">
           <button data-bm="http://localhost:3000/">💻 localhost:3000</button>
+          <button data-bm="search:belajar SQL database">🔍 Google Search</button>
           <button data-bm="https://id.wikipedia.org/wiki/Basis_data">📚 Wikipedia DB</button>
           <button data-bm="https://www.sqlite.org/lang.html">🗄️ SQLite Docs</button>
-          <button data-bm="https://lite.duckduckgo.com/lite/">🦆 DuckDuckGo</button>
+          ${/^https?:\/\//i.test(tab.url) && !tab.url.startsWith('http://localhost') ? `<a href="${esc(tab.url)}" target="_blank" rel="noopener" style="color:var(--acc);font-size:11.5px;padding:3px 6px;white-space:nowrap">↗ Tab Asli</a>` : ''}
           <button data-netset style="margin-left:auto">${P.sys.wifiOn === false ? '📵 Wi-Fi Mati' : '📶 ' + esc(P.sys.ssid)} · IP ${esc(vpnInfo[1])}</button>
         </div>
         ${panel === 'vpn' ? `<div class="card" style="margin:0;padding:10px">
@@ -677,41 +719,45 @@ const RENDER = {
           </div>
           ${P.net.ext.sqlref ? '<div class="mut" style="font-size:11.5px;margin-top:6px"><code>SELECT ... FROM ... WHERE ... GROUP BY ... ORDER BY ... LIMIT ...</code></div>' : ''}
         </div>` : ''}
-        <iframe class="pv" title="Browser Chrome" style="flex:1" sandbox="allow-scripts allow-forms"></iframe>
+        <iframe class="pv" title="Browser Chrome" style="flex:1" sandbox="allow-scripts allow-forms allow-popups"></iframe>
       </div>`;
 
       const frame = $('iframe', el);
       const loadUrl = raw => {
-        let u = String(raw || '').trim();
-        if (!u) return;
-        const curEng = ENGINES[P.net.engine] || ENGINES.ddg;
-        if (!/^https?:\/\//i.test(u)) u = u.includes('.') && !u.includes(' ') ? 'https://' + u : curEng[1] + encodeURIComponent(u);
-        tab.url = u;
-        if (u.startsWith('http://localhost:3000')) {
-          tab.title = 'Localhost:3000';
+        const v = String(raw || '').trim();
+        if (!v) return;
+        const engKey = (ENGINES[P.net.engine] || ENGINES.google)[1];
+        if (v.startsWith('http://localhost:3000')) {
+          tab.url = v; tab.title = 'Localhost:3000';
           frame.removeAttribute('src');
           mount(frame, work[engineKey]?.code ?? mission()?.starter ?? WEB_SHOP);
         } else if (P.sys.wifiOn === false) {
-          tab.title = 'Offline';
+          tab.url = v; tab.title = 'Offline';
           frame.removeAttribute('src');
           frame.srcdoc = `<body style="font-family:system-ui;background:#0f172a;color:#e2e8f0;padding:28px;text-align:center"><h2>🦖 Tidak Ada Koneksi Internet</h2><p style="color:#94a3b8">Wi-Fi sedang dimatikan. Aktifkan Wi-Fi di <b>Wi-Fi & Waktu</b> (pojok kanan taskbar).</p></body>`;
+        } else if (v.startsWith('search:') || (!/^https?:\/\//i.test(v) && (!v.includes('.') || v.includes(' ')))) {
+          const q = v.replace(/^search:/, '').trim();
+          tab.url = 'search:' + q; tab.title = `${engKey}: ${q}`;
+          frame.removeAttribute('srcdoc');
+          if (location.protocol === 'file:') frame.srcdoc = `<body style="font-family:system-ui;padding:16px"><h3>Pencarian Web butuh Vercel (/api/proxy)</h3><p>${esc(q)}</p></body>`;
+          else frame.src = `/api/proxy?search=1&engine=${encodeURIComponent(engKey)}&q=${encodeURIComponent(q)}&dark=${P.net.ext.dark ? 1 : 0}&priv=${priv ? 1 : 0}`;
         } else {
+          const u = /^https?:\/\//i.test(v) ? v : 'https://' + v;
+          tab.url = u;
           try { tab.title = new URL(u).hostname.replace(/^www\./, ''); } catch { tab.title = 'Web'; }
           frame.removeAttribute('srcdoc');
-          if (location.protocol === 'file:') {
-            frame.srcdoc = `<body style="font-family:system-ui;padding:16px"><h3>Akses Internet butuh Vercel (/api/proxy)</h3><p>${esc(u)}</p></body>`;
-          } else {
-            frame.src = `/api/proxy?url=${encodeURIComponent(u)}&dark=${P.net.ext.dark ? 1 : 0}&adblock=${P.net.ext.adblock ? 1 : 0}`;
-          }
+          if (location.protocol === 'file:') frame.srcdoc = `<body style="font-family:system-ui;padding:16px"><h3>Akses Internet butuh Vercel (/api/proxy)</h3><p>${esc(u)}</p></body>`;
+          else frame.src = `/api/proxy?url=${encodeURIComponent(u)}&dark=${P.net.ext.dark ? 1 : 0}&adblock=${P.net.ext.adblock ? 1 : 0}&priv=${priv ? 1 : 0}`;
         }
-        const inp = $('#cbForm input', el); if (inp) inp.value = u;
+        const inp = $('#cbForm input', el); if (inp) inp.value = tab.url.startsWith('search:') ? tab.url.slice(7) : tab.url;
       };
 
       $('#cbEng', el).onchange = e => { P.net.engine = e.target.value; save(); toast(`Mesin pencari: ${ENGINES[P.net.engine][0]}`); render(); };
+      $('[data-priv]', el).onclick = () => { P.net.priv = !P.net.priv; save(); toast(P.net.priv ? '🕵️ Mode Privat (Incognito) aktif' : 'Mode Privat dimatikan'); render(); };
       $('[data-netset]', el).onclick = () => launch('netcfg');
       $$('[data-ti]', el).forEach(b => b.onclick = e => { if (e.target.dataset.tx) return; cur = +b.dataset.ti; render(); });
       $$('[data-tx]', el).forEach(b => b.onclick = e => { e.stopPropagation(); tabs.splice(+b.dataset.tx, 1); cur = Math.max(0, cur - 1); render(); });
-      $('[data-tnew]', el).onclick = () => { tabs.push({ title: 'Tab Baru', url: ENGINES[P.net.engine]?.[1] ? 'https://lite.duckduckgo.com/lite/' : 'http://localhost:3000/' }); cur = tabs.length - 1; render(); };
+      $('[data-tnew]', el).onclick = () => { tabs.push({ title: 'Pencarian', url: 'search:SQL database tutorial' }); cur = tabs.length - 1; render(); };
       $('[data-r]', el).onclick = () => loadUrl(tab.url);
       $('#cbForm', el).onsubmit = e => { e.preventDefault(); loadUrl(e.target.u.value); render(); };
       $$('[data-bm]', el).forEach(b => b.onclick = () => { tab.url = b.dataset.bm; render(); });
@@ -724,7 +770,9 @@ const RENDER = {
     if (!el._navBound) {
       el._navBound = true;
       addEventListener('message', e => {
-        if (e.data?.nav && open.browser && el.isConnected) { tabs[cur].url = e.data.nav; render(); }
+        if (!open.browser || !el.isConnected) return;
+        if (e.data?.nav) { tabs[cur].url = e.data.nav; render(); }
+        if (e.data?.search) { tabs[cur].url = 'search:' + e.data.search; render(); }
       });
     }
     render();
@@ -1222,15 +1270,62 @@ const RENDER = {
     $('#fmt12', el).onclick = () => { s.h12 = !s.h12; save(); taskbar(); RENDER.netcfg(el); };
   },
   shop(el) {
-    const emojis = { plant: '🪴', lamp: '💡', monitor: '🖥️', cat: '🐱', espresso: '☕', server: '🗄️', rgb: '🌈' };
-    el.innerHTML = `<div class="card row"><b style="flex:1">🛒 Toko & Upgrade Kamar 3D</b><span class="tag ok">Saldo: Rp${P.money.toLocaleString('id')}</span></div>` +
-      SHOP.map(([id, name, price, desc]) => `<div class="card row"><span style="font-size:24px">${emojis[id] || '📦'}</span><div style="flex:1"><b>${esc(name)}</b><div class="mut" style="font-size:12px">${esc(desc)}</div></div>${P.items[id] ? '<span class="tag ok">✔ Dimiliki</span>' : `<button class="pri" data-sbuy="${id}">Rp${price.toLocaleString('id')}</button>`}</div>`).join('');
-    $$('[data-sbuy]', el).forEach(b => b.onclick = () => {
-      const s = SHOP.find(x => x[0] === b.dataset.sbuy);
-      if (P.money < s[2]) return toast('Uang belum cukup. Selesaikan misi untuk gaji.', true);
-      P.money -= s[2]; P.items[s[0]] = 1; beep('ok'); toast(`Membeli ${s[1]}!`);
-      Room3D.syncProps(); save(); RENDER.shop(el);
-    });
+    const tab = el._stab || 'os';
+    const LAP_OS = [
+      ['linux', '🐧 DBA Linux OS', 0, 'OS bawaan ringan & cepat untuk DBA'],
+      ['win11', '🪟 Windows 11 Pro', 350000, 'Taskbar tengah bergaya Fluent Glass Windows 11'],
+      ['macos', '🍎 macOS Sonoma', 500000, 'Floating Dock modern & kaca buram elegan'],
+      ['kali', '🐉 Kali Cyber OS', 650000, 'Tema hacker neon hijau + bonus XP misi']
+    ];
+    const PH_OS = [
+      ['android', '🤖 Android 15', 0, 'HP bawaan dengan navigasi Material You'],
+      ['ios', '🍎 iPhone 16 Pro (iOS)', 450000, 'Dynamic Island & desain sudut halus khas iPhone'],
+      ['rog', '🎮 ROG Cyber Phone', 600000, 'Bezel neon RGB gaming & layar responsif']
+    ];
+    const emojis = { plant: '🪴', lamp: '💡', monitor: '🖥️', cat: '🐱', espresso: '☕', server: '🗄️', rgb: '🌈', guitar: '🎸' };
+    el.innerHTML = `<div class="card row"><b style="flex:1">🛒 Toko OS, Gadget & Kamar 3D</b><span class="tag ok">DANE: Rp${P.money.toLocaleString('id')}</span></div>
+      <div class="row" style="margin-bottom:10px">
+        <button data-st="os" class="${tab === 'os' ? 'pri' : ''}" style="flex:1">💻 OS Laptop & HP</button>
+        <button data-st="room" class="${tab === 'room' ? 'pri' : ''}" style="flex:1">🛋️ Perlengkapan Kamar</button>
+      </div><div id="shopBody"></div>`;
+    $$('[data-st]', el).forEach(b => b.onclick = () => { el._stab = b.dataset.st; RENDER.shop(el); });
+    const body = $('#shopBody', el);
+    if (tab === 'os') {
+      const ownedLap = P.ownedLap ||= { linux: 1 };
+      const ownedPh = P.ownedPh ||= { android: 1 };
+      body.innerHTML = `<h4>💻 Ganti / Beli OS Laptop</h4>` +
+        LAP_OS.map(([id, n, pr, desc]) => {
+          const own = !!ownedLap[id], active = (P.laptopOs || 'linux') === id;
+          return `<div class="card row"><div style="flex:1"><b>${n}</b><div class="mut" style="font-size:12px">${desc}</div></div>${active ? '<span class="tag ok">✔ Dipakai</span>' : own ? `<button class="pri" data-uselap="${id}">Pakai</button>` : `<button class="pri" data-buylap="${id}">Rp${pr.toLocaleString('id')}</button>`}</div>`;
+        }).join('') +
+        `<h4>📱 Ganti / Beli HP & OS Smartphone</h4>` +
+        PH_OS.map(([id, n, pr, desc]) => {
+          const own = !!ownedPh[id], active = (P.phoneOs || 'android') === id;
+          return `<div class="card row"><div style="flex:1"><b>${n}</b><div class="mut" style="font-size:12px">${desc}</div></div>${active ? '<span class="tag ok">✔ Dipakai</span>' : own ? `<button class="pri" data-useph="${id}">Pakai</button>` : `<button class="pri" data-buyph="${id}">Rp${pr.toLocaleString('id')}</button>`}</div>`;
+        }).join('');
+      $$('[data-uselap]', body).forEach(b => b.onclick = () => { P.laptopOs = b.dataset.uselap; applyWallpaper(); save(); RENDER.shop(el); toast(`OS Laptop diganti ke ${b.dataset.uselap.toUpperCase()}!`); });
+      $$('[data-buylap]', body).forEach(b => b.onclick = () => {
+        const it = LAP_OS.find(x => x[0] === b.dataset.buylap);
+        if (P.money < it[2]) return toast('Saldo DANE belum cukup! Top Up di DANE atau selesaikan misi.', true);
+        P.money -= it[2]; ownedLap[it[0]] = 1; P.laptopOs = it[0];
+        applyWallpaper(); beep('ok'); save(); RENDER.shop(el); toast(`Berhasil beli & pasang ${it[1]}!`);
+      });
+      $$('[data-useph]', body).forEach(b => b.onclick = () => { P.phoneOs = b.dataset.useph; PhoneUI.render(); save(); RENDER.shop(el); toast(`HP diganti ke ${b.dataset.useph.toUpperCase()}!`); });
+      $$('[data-buyph]', body).forEach(b => b.onclick = () => {
+        const it = PH_OS.find(x => x[0] === b.dataset.buyph);
+        if (P.money < it[2]) return toast('Saldo DANE belum cukup! Top Up di DANE atau selesaikan misi.', true);
+        P.money -= it[2]; ownedPh[it[0]] = 1; P.phoneOs = it[0];
+        PhoneUI.render(); beep('ok'); save(); RENDER.shop(el); toast(`Berhasil beli & pakai ${it[1]}!`);
+      });
+    } else {
+      body.innerHTML = SHOP.map(([id, name, price, desc]) => `<div class="card row"><span style="font-size:24px">${emojis[id] || '📦'}</span><div style="flex:1"><b>${esc(name)}</b><div class="mut" style="font-size:12px">${esc(desc)}</div></div>${P.items[id] ? '<span class="tag ok">✔ Dimiliki</span>' : `<button class="pri" data-sbuy="${id}">Rp${price.toLocaleString('id')}</button>`}</div>`).join('');
+      $$('[data-sbuy]', body).forEach(b => b.onclick = () => {
+        const s = SHOP.find(x => x[0] === b.dataset.sbuy);
+        if (P.money < s[2]) return toast('Uang belum cukup. Top Up di DANE atau selesaikan misi.', true);
+        P.money -= s[2]; P.items[s[0]] = 1; beep('ok'); toast(`Membeli ${s[1]}!`);
+        Room3D.syncProps(); save(); RENDER.shop(el);
+      });
+    }
   },
   board(el) {
     const rows = Object.entries(scores).map(([id, s]) => ({ ...s, id })).filter(s => typeof s?.xp === 'number').sort((a, b) => b.xp - a.xp).slice(0, 30);
@@ -1585,6 +1680,7 @@ function openAccount(tab = 'register') {
 async function boot() {
   Push.initPWA();
   applyWallpaper();
+  applyOrientation();
   try { await loadSQL(); loadEngine(); }
   catch (e) { $('#say').textContent = 'Gagal memuat mesin database. Periksa koneksi internet lalu muat ulang.'; console.error(e); return; }
   await Cloud.init();

@@ -56,6 +56,11 @@ Setelah mengubah `dev/src/`, jalankan `python3 dev/build.py` untuk menyinkronkan
   - **E-Wallet DANE (`dane`)**: tersedia di Laptop OS & Smartphone Roleplay — saldo sinkron, **Top Up Saldo** (VA/Minimarket/Debit), **Kirim Saldo**, **Bayar QRIS & Cashback Harian**, dan riwayat transaksi.
   - **Browser Chrome**: tambah pilihan **Mesin Pencari** (DuckDuckGo, Google, Bing, Wikipedia) & mode offline saat Wi-Fi mati.
   - **Perbaikan Layanan AI Gemini**: auto-discovery model via `ListModels`, fallback model otomatis, trim API key, dan diagnostik `/api/health?probe=1`.
+- **Tahap 18 — Fix Mesin Pencari & Proxy Web, Mode Privat/Incognito, Toko OS Laptop & HP, Fullscreen & Orientasi Layar**:
+  - **Fix Mesin Pencari & Proxy Web (`/api/proxy`)**: hasil pencarian Google, DuckDuckGo, Bing, dan Wikipedia sekarang diambil & dirender lewat server sehingga tidak lagi muncul error *"refused to connect"* (`X-Frame-Options`); link & form di dalam halaman situs otomatis diarahkan kembali melalui proxy, plus tombol **↗ Tab Asli**.
+  - **Mode Privat / Incognito (`🕵️`)**: jelajah & cari bebas dengan tema privat tanpa riwayat browsing, bisa langsung dibuka dari Chrome maupun `☰ Menu`.
+  - **Toko OS Laptop & Smartphone Baru (`Toko & Upgrade`)**: beli & ganti OS Laptop (**DBA Linux**, **Windows 11 Pro**, **macOS Sonoma**, **Kali Cyber OS**) yang langsung mengubah tampilan taskbar/window desktop, serta beli & ganti OS HP (**Android 15**, **iPhone 16 Pro iOS**, **ROG Cyber Phone**) yang langsung mengubah skin & UI HP roleplay.
+  - **Fullscreen Perangkat & Orientasi Layar Adaptif**: tombol **⛶ Layar Penuh** di HUD dan **Mode Orientasi** (**Auto**, **Horizontal/Miring**, **Vertikal**) di `☰ Menu` yang otomatis menyesuaikan tata letak UI/UX, ukuran HP roleplay, dan menu pada HP maupun desktop.
 
 ## AI Gemini (aman, lewat Environment Variables Vercel)
 API key Gemini **tidak pernah** ditulis di kode atau dikirim ke browser. Browser memanggil `/api/*`, lalu server Vercel yang memanggil Gemini.

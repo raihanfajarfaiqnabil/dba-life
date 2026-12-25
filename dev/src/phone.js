@@ -41,14 +41,16 @@ const PhoneUI = (() => {
     if (!open) return;
     const h = Math.floor(P.minutes / 60) % 24, mm = String(P.minutes % 60).padStart(2, '0');
     const reqs = Object.keys(friendReqs || {}).length;
-    el.innerHTML = `<div class="phone-shell">
+    const phOs = P.phoneOs || 'android';
+    const phLabel = { android: '🤖 Android 15', ios: '🍎 iPhone iOS', rog: '🎮 ROG Cyber' }[phOs] || '📱 DBA Phone';
+    el.innerHTML = `<div class="phone-shell ph-${phOs}">
       <div class="phone-notch">
         <span>${String(h).padStart(2, '0')}:${mm}</span>
         <span class="phone-pill"></span>
         <span>${syncOn ? '🔗' : ''} 5G 🔋</span>
       </div>
       <div class="phone-head">
-        ${screen !== 'home' ? '<button class="pbtn" data-ph="home">←</button>' : '<span style="font-size:12px;font-weight:700">📱 DBA Phone</span>'}
+        ${screen !== 'home' ? '<button class="pbtn" data-ph="home">←</button>' : `<span style="font-size:12px;font-weight:700">${phLabel}</span>`}
         <span style="flex:1;text-align:center;font-size:12px;color:var(--mut)">${{ home: 'Terhubung ke Laptop', call: 'Telepon Suara', chat: 'Pesan & Teman', dane: 'DANE E-Wallet', sync: 'Koneksi Laptop', music: 'Musik Lo-Fi' }[screen] || ''}</span>
         <button class="pbtn" data-pclose aria-label="Simpan HP">✕</button>
       </div>
