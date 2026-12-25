@@ -441,3 +441,7 @@ body:has(.modal:not([hidden])) #phoneBanner,body:has(#phoneWrap:not([hidden])) #
 body.immersive:not(:has(#tutCard)) .room-dock .acts>:not(#dockTog){display:none}
 body.immersive:not(:has(#tutCard)) .room-dock .acts{justify-content:center;width:max-content;margin-inline:auto}
 .cam-sens{display:flex;flex-direction:column;gap:2px;font-size:11px;color:#cbd5e1;width:100%;grid-column:1/-1}.cam-sens input[type=range]{width:100%;min-width:120px}.cam-sens input[type=checkbox]{width:auto;vertical-align:middle}
+#alarmBanner{position:fixed;left:50%;transform:translateX(-50%);top:104px;z-index:60;background:#7f1d1d;color:#fff;border:1px solid #f87171;border-radius:99px;padding:6px 14px;font-size:12px;width:max-content;max-width:94vw;text-align:center;animation:alarmPulse 1s infinite;pointer-events:none}
+#alarmBanner[hidden]{display:none}@keyframes alarmPulse{50%{box-shadow:0 0 18px #ef4444}}
+.alarm-box textarea{width:100%;margin:8px 0}
+body.alarm #say{visibility:hidden}

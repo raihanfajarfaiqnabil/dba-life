@@ -1,0 +1,36 @@
+# Setiap push ke main: bangun ulang docs/ dari dev/src, uji soal SQL, lalu simpan hasilnya.
+# Vercel otomatis men-deploy setiap commit di main.
+name: Build dan uji otomatis
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: otomatis-${{ github.ref }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Bangun docs
+        run: python3 dev/build.py
+      - name: Cek sintaks
+        run: for f in dev/src/*.js api/*.js; do node --check "$f"; done
+      - name: Uji soal SQL
+        run: npm test
+      - name: Simpan docs hasil build
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          git add docs
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build otomatis: perbarui docs dari dev/src"
+          git push

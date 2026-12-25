@@ -2369,6 +2369,7 @@ const Room3D = (() => {
     if (particlePool) particlePool.update(dt);
 
     placeCamera(dt, t);
+    window.Incident3D?.tick(THREE, scene, 'r', charG.position, t);
     window.Explore?.tick(THREE, scene, 'r', charG.position, t, [ROOM.minX + .6, ROOM.maxX - .6, ROOM.minZ + .6, ROOM.maxZ - .6], p => { const q = p.clone(); resolveRoomPos(q); return q.distanceTo(p) > .01; });
     if (pipeline) pipeline.render();
     else renderer.render(scene, cam);

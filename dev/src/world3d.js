@@ -1757,6 +1757,7 @@ const World3D = (() => {
       }
     }
 
+    window.Incident3D?.tick(THREE, scene, 'w', myPos, t);
     window.Explore?.tick(THREE, scene, 'w', myPos, t, [-17, 17, 0, 14], p => { const q = { x: p.x, z: p.z }; resolveWorldCollision(q, .6); return Math.hypot(q.x - p.x, q.z - p.z) > .01; });
     if (pipeline) pipeline.render();
     else renderer.render(scene, cam);

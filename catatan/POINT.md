@@ -71,3 +71,9 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - Selesai: lihat README bagian Tahap 26. Berkas baru: dev/src/autogen.js, dev/src/extras.js, .claude/skills/.
 - Diuji di browser headless (390x780 dan 1280x760); belum diuji di HP asli, Firebase asli, dan Gemini.
 - Ide lanjutan: interaksi server langsung di 3D, NPC pemberi tugas di perumahan, suara langkah dan lingkungan.
+
+## Tahap 27 (26 Des 2026)
+- Permintaan: lanjutkan, dan otomatiskan upload/deploy ke GitHub.
+- Selesai: misi alarm server 3D (dev/src/incident3d.js), GitHub Actions (.github/workflows/otomatis.yml), package.json untuk uji.
+- Cukup edit dev/src lalu push: build, uji, dan deploy berjalan otomatis.
+- Jangan tambahkan script bernama "build" di package.json: Vercel akan menjalankannya saat deploy.

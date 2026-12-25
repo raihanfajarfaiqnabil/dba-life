@@ -1,0 +1,11 @@
+{
+  "name": "dba-life",
+  "private": true,
+  "scripts": {
+    "docs": "python3 dev/build.py",
+    "test": "node dev/test_missions.js"
+  },
+  "devDependencies": {
+    "sql.js": "1.10.3"
+  }
+}
