@@ -62,3 +62,4 @@ iframe.pv{width:100%;border:0;background:#fff;border-radius:8px;min-height:240px
  .dico{width:78px}input,select,textarea,.term input{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.quiz{display:grid;gap:8px}.quiz button{text-align:left;padding:10px 12px}.quiz .right{border-color:var(--ok);background:rgba(52,211,153,.15)}.quiz .wrong{border-color:var(--bad);background:rgba(248,113,113,.15)}

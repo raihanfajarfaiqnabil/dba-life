@@ -64,6 +64,74 @@ $('#imp').onchange = async e => {
   e.target.value = '';
 };
 
+/* ---------- Generate massal dengan AI Gemini ---------- */
+const fai = $('#fai');
+el(fai, 'glevel').insertAdjacentHTML('beforeend', LEVELS.map(l => `<option>${l}</option>`).join(''));
+let generated = [];
+function toMission(x, batch) {
+  return {
+    title: String(x.title || '').slice(0, 100), level: LEVELS.includes(x.level) ? x.level : 'Pemula', from: String(x.from || 'Dosen').slice(0, 40),
+    story: String(x.story || '').slice(0, 2000), materi: String(x.materi || '').slice(0, 4000), setup: String(x.setup || '').slice(0, 10000),
+    solution: String(x.solution || '').slice(0, 6000), check: { type: x.checkType === 'state' ? 'state' : 'result', sql: String(x.checkSql || ''), ordered: !!x.ordered },
+    xp: Math.max(10, Math.min(1000, parseInt(x.xp) || 80)), app: 'sql', quiz: cleanQuiz(x.quiz), gen: true, batch, ts: Date.now()
+  };
+}
+function drawGenerated() {
+  const ok = generated.filter(g => g.ok && !g.saved).length;
+  $('#pubAll').hidden = !ok; $('#pubAll').textContent = `Terbitkan ${ok} yang lulus`;
+  $('#genList').innerHTML = generated.map((g, i) => `<details class="card"><summary>${g.saved ? '<span class="tag ok">Terbit</span>' : g.ok ? '<span class="tag ok">✔ Lulus</span>' : `<span class="tag" style="color:var(--bad)">✖ ${esc(g.err)}</span>`}
+    <span class="tag">${g.kind === 'materi' ? 'Materi' : 'Praktik'}</span> <span class="tag">${esc(g.data.level)}</span> <b>${esc(g.data.title)}</b></summary>
+    ${g.kind === 'materi' ? `<div>${esc(g.data.body).slice(0, 600)}...</div>` : `<div><b>Tugas:</b> ${esc(g.data.story)}</div><pre>${esc(g.data.solution)}</pre>`}
+    <div class="mut">${g.data.quiz.length} soal kuis</div>
+    ${!g.ok && g.kind !== 'materi' ? `<button type="button" data-edit="${i}">Perbaiki manual di form</button>` : ''}</details>`).join('');
+  $$('[data-edit]').forEach(b => b.onclick = () => {
+    const m = generated[b.dataset.edit].data;
+    const data = { ...m, id: '', type: m.check.type, csql: m.check.type === 'result' ? '' : m.check.sql };
+    for (const x of fp.elements) if (x.name) { if (x.type === 'checkbox') x.checked = !!m.check.ordered; else x.value = data[x.name] ?? ''; }
+    toggle(); fp.scrollIntoView({ behavior: 'smooth' });
+  });
+}
+fai.onsubmit = async e => {
+  e.preventDefault();
+  const total = Math.max(1, Math.min(40, parseInt(val(fai, 'count')) || 10)), kind = val(fai, 'kind');
+  const btn = $('#gen'); btn.disabled = true;
+  const batch = newId('b'), status = $('#genStatus');
+  let made = 0, fails = 0;
+  try {
+    while (made < total && fails < 3) {
+      const n = Math.min(5, total - made);
+      status.textContent = `Meminta AI membuat ${n} item... (${made}/${total})`;
+      const avoid = [...Object.values(content.missions), ...Object.values(content.materi), ...MISSIONS, ...generated.map(g => g.data)].map(x => x.title).filter(Boolean);
+      try {
+        const res = await AI.call('generate', { kind, topic: val(fai, 'topic'), level: val(fai, 'glevel'), count: n, avoid });
+        for (const x of res.items) {
+          if (kind === 'materi') {
+            const d = { title: String(x.title || '').slice(0, 100), level: LEVELS.includes(x.level) ? x.level : 'Pemula', body: String(x.body || '').slice(0, 8000), quiz: cleanQuiz(x.quiz), gen: true, batch, ts: Date.now() };
+            generated.push({ kind, data: d, ok: !!(d.title && d.body), err: 'Isi kosong' });
+          } else {
+            const d = toMission(x, batch); let ok = true, err = '';
+            try { validateMission(d); } catch (er) { ok = false; err = er.message; }
+            generated.push({ kind, data: d, ok, err });
+          }
+        }
+        made += res.items.length || n; drawGenerated();
+        status.textContent = `Kuota hari ini: ${res.quota.used}/${res.quota.limit}`;
+      } catch (er) { fails++; toast('AI: ' + er.message, true); status.textContent = 'Gagal: ' + er.message; if (/admin|login|GEMINI|Batas|Rules/i.test(er.message)) break; }
+    }
+    const good = generated.filter(g => g.ok && !g.saved).length;
+    if (made) status.textContent += ` · Selesai: ${good} siap terbit dari ${generated.filter(g => !g.saved).length}.`;
+  } finally { btn.disabled = false; }
+};
+$('#pubAll').onclick = async () => {
+  const todo = generated.filter(g => g.ok && !g.saved), upd = {};
+  for (const g of todo) upd[(g.kind === 'materi' ? 'materi/' : 'missions/') + (g.id = newId(g.kind === 'materi' ? 't' : 'g'))] = g.data;
+  try {
+    if (Cloud.online) await Cloud.db.ref('dbsim/content').update(upd);
+    else for (const g of todo) await Cloud.set('content/' + (g.kind === 'materi' ? 'materi' : 'missions'), g.id, g.data);
+    todo.forEach(g => g.saved = true); drawGenerated(); toast(`${todo.length} item diterbitkan ke semua siswa`);
+  } catch (er) { toast('Gagal menerbitkan: ' + er.message + ' (cek status admin & Rules)', true); }
+};
+
 (async () => {
   await Cloud.init();
   try { await loadSQL(); } catch { $('#mode').textContent = 'Gagal memuat mesin database. Periksa internet.'; return; }
@@ -75,6 +143,17 @@ $('#imp').onchange = async e => {
   };
   if (!Cloud.online) { $('#mode').textContent = 'Mode lokal: konten hanya tersimpan di browser ini'; return start(); }
   $('#mode').textContent = 'Terhubung ke Firebase';
-  Cloud.auth.onAuthStateChanged(u => { if (u && !u.isAnonymous) start(); else { $('#login').hidden = false; $('#panel').hidden = true; } });
+  Cloud.auth.onAuthStateChanged(async u => {
+    if (!(u && !u.isAnonymous)) { $('#login').hidden = false; $('#panel').hidden = true; return; }
+    start();
+    let admin = false;
+    try { admin = (await Cloud.db.ref('dbsim/admins/' + u.uid).once('value')).val() === true; } catch {}
+    $('#adminInfo').innerHTML = admin
+      ? `<p class="msg">✔ Login sebagai admin: ${esc(u.email)} · <a href="#" id="logout" style="color:var(--acc)">Keluar</a></p>`
+      : `<div class="card" style="border-color:var(--bad)"><b>Akun ini belum terdaftar sebagai admin.</b><br>Di Firebase Console → Realtime Database → Data, buat <code>dbsim/admins/${esc(u.uid)}</code> bernilai <code>true</code>, lalu muat ulang halaman.
+         <div class="row" style="margin-top:6px"><button type="button" id="copyUid">Salin UID</button><a href="#" id="logout" style="color:var(--acc)">Keluar</a></div></div>`;
+    $('#copyUid')?.addEventListener('click', () => navigator.clipboard.writeText(u.uid).then(() => toast('UID disalin')));
+    $('#logout').onclick = e => { e.preventDefault(); Cloud.auth.signOut(); };
+  });
   $('#login').onsubmit = async e => { e.preventDefault(); try { await Cloud.auth.signInWithEmailAndPassword(e.target.email.value, e.target.pw.value); } catch (err) { toast('Login gagal: ' + err.message, true); } };
 })();

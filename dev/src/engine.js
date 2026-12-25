@@ -50,6 +50,23 @@ function loadScript(src) {
   return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat ' + src)); document.head.append(s); });
 }
 
+/* ---------- AI Gemini lewat server Vercel (/api). Key Gemini TIDAK ada di browser ---------- */
+const AI = {
+  async call(path, body, timeoutMs = 70000) {
+    if (!Cloud.online || !Cloud.auth?.currentUser) throw new Error('Fitur AI butuh koneksi Firebase dan login');
+    if (location.protocol === 'file:') throw new Error('Fitur AI hanya jalan di website Vercel');
+    const token = await Cloud.auth.currentUser.getIdToken();
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const r = await fetch('/api/' + path, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify(body) });
+      let d = {}; try { d = await r.json(); } catch {}
+      if (!r.ok) throw new Error(d.error || (r.status === 404 ? 'Server AI tidak ditemukan (hanya tersedia di Vercel)' : 'HTTP ' + r.status));
+      return d;
+    } catch (e) { throw e.name === 'AbortError' ? new Error('AI terlalu lama merespons, coba lagi') : e; }
+    finally { clearTimeout(t); }
+  }
+};
+
 /* ---------- Mesin database: SQLite asli + perintah DBA simulasi ---------- */
 let SQL;
 async function loadSQL() {
@@ -228,6 +245,21 @@ function checkMission(mission, engine, web, code = '') {
     }
   } catch (e) { console.warn(e); }
   return false;
+}
+// Uji misi SQL: setup valid, belum lulus sebelum dikerjakan (state), dan lulus dengan kunci jawaban.
+function validateMission(m) {
+  if (!m.check?.sql?.trim()) throw new Error('Query cek kosong');
+  if (!m.solution?.trim()) throw new Error('Kunci jawaban kosong');
+  const e = new Engine(m.setup);
+  if (m.check.type === 'state' && checkMission(m, e)) throw new Error('Sudah lulus sebelum dikerjakan');
+  e.last = null; e.run(m.solution);
+  if (!checkMission(m, e)) throw new Error('Kunci jawaban tidak lulus penilaian');
+  return true;
+}
+// Kuis pilihan ganda yang valid saja.
+function cleanQuiz(q) {
+  return (Array.isArray(q) ? q : []).filter(x => x && typeof x.q === 'string' && Array.isArray(x.options) && x.options.length >= 2 && x.options.length <= 6 && Number.isInteger(x.answer) && x.answer >= 0 && x.answer < x.options.length)
+    .slice(0, 5).map(x => ({ q: x.q.slice(0, 400), options: x.options.map(o => String(o).slice(0, 200)), answer: x.answer, explain: String(x.explain || '').slice(0, 400) }));
 }
 
 /* ---------- Preview web: iframe terisolasi + jembatan db.query ---------- */

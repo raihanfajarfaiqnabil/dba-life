@@ -14,6 +14,19 @@ html,body{overflow:auto;height:auto}main{max-width:760px;margin:auto;padding:14p
 <p><a href="index.html" style="color:var(--acc)">Kembali ke simulator</a> · <span id="mode" class="mut">Memuat...</span></p>
 <form id="login" class="card" hidden><b>Login admin (Firebase Authentication)</b><label>Email<input type="email" name="email" required></label><label>Password<input type="password" name="pw" required></label><button class="pri">Masuk</button></form>
 <div id="panel" hidden>
+  <div id="adminInfo"></div>
+  <form id="fai" class="card"><h3>✨ Generate dengan AI Gemini</h3>
+    <p class="mut">Buat banyak materi + kuis + praktik sekaligus. Setiap praktik diuji otomatis dengan mesin SQL. Hanya yang lulus yang bisa diterbitkan. Siswa mendapat kombinasi tugas berbeda-beda, dan kuisnya muncul lagi sebagai review berkala.</p>
+    <label>Topik / arahan<input name="topic" maxlength="300" placeholder="contoh: JOIN dan agregasi untuk data rumah sakit; atau kosongkan untuk topik acak"></label>
+    <div class="row">
+      <label style="flex:1">Level<select name="glevel"><option value="campuran">Campuran</option></select></label>
+      <label style="flex:1">Jenis<select name="kind"><option value="paket">Materi + kuis + praktik SQL</option><option value="materi">Materi + kuis saja</option></select></label>
+      <label style="flex:1">Jumlah<input type="number" name="count" min="1" max="40" value="10"></label>
+    </div>
+    <div class="row"><button class="pri" id="gen">Generate</button><button type="button" id="pubAll" hidden>Terbitkan semua yang lulus</button></div>
+    <div id="genStatus" class="mut"></div>
+    <div id="genList"></div>
+  </form>
   <form id="fm" class="card"><h3>Materi</h3><input type="hidden" name="id">
     <label>Judul<input name="title" required maxlength="100"></label>
     <label>Level<select name="level"></select></label>

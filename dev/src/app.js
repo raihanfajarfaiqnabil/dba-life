@@ -8,9 +8,25 @@ const RANKS = [[0,'Magang'],[300,'DBA Junior'],[900,'DBA'],[1800,'DBA Senior'],[
 const rank = () => RANKS.filter(r => P.xp >= r[0]).pop()[1];
 
 let cloudContent = { missions: {}, materi: {} };
-const missions = () => MISSIONS.concat(Object.entries(cloudContent.missions).map(([id, m]) => ({ app: 'sql', from: 'Pengajar', story: '', materi: '', solution: '', level: 'Pemula', ...m, id })).filter(m => m.check && m.title));
+// Tugas hasil AI (gen) dibagi per pemain: tiap UID mendapat kombinasi berbeda (sekitar 60% dari bank soal).
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const GEN_SHARE = 60;
+const assigned = m => !m.gen || P.done[m.id] || P.cur === m.id || hash((uid || 'tamu') + ':' + m.id) % 100 < GEN_SHARE;
+const missions = () => MISSIONS.concat(Object.entries(cloudContent.missions).map(([id, m]) => ({ app: 'sql', from: 'Pengajar', story: '', materi: '', solution: '', level: 'Pemula', ...m, id })).filter(m => m.check && m.title && assigned(m)));
 const mission = () => missions().find(m => m.id === P.cur);
 const xpOf = m => +m.xp || 50 + LEVELS.indexOf(m.level) * 40;
+
+/* ---------- Review berkala (spaced repetition) untuk kuis materi/praktik ---------- */
+const DAY = 864e5, BOXES = [1, 3, 7, 14, 30];
+P.rev ||= {};
+const materiList = () => Object.entries(cloudContent.materi).filter(([, x]) => x?.title).map(([id, x]) => ({ ...x, id, extra: 1 }));
+const quizItems = () => [...materiList(), ...missions()].filter(x => x.quiz?.length);
+const dueReviews = () => quizItems().filter(x => P.rev[x.id] && P.rev[x.id].due <= Date.now());
+function schedule(id, passed) {
+  const r = P.rev[id] || { box: -1 };
+  const box = passed ? Math.min(BOXES.length - 1, r.box + 1) : 0;
+  P.rev[id] = { box, due: Date.now() + BOXES[box] * DAY };
+}
 
 let engine, engineKey;
 function loadEngine(force) {
@@ -120,13 +136,14 @@ const ACT = {
 const APPS = {
   mail: ['Email Tugas', 'mail'], materi: ['Materi', 'book-open'], sql: ['SQL Workbench', 'mysql'], code: ['Code Editor', 'vscode'],
   browser: ['Browser', 'chrome'], term: ['Terminal', 'linux'], erd: ['ER Diagram', 'postgresql'], monitor: ['Monitor Server', 'activity'],
-  users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
+  users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], review: ['Review & Kuis', 'brain'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
 };
 const open = {}; let z = 1;
 function showOS(on) { $('#os').style.display = on ? 'block' : 'none'; $('#room').style.display = on ? 'none' : 'flex'; if (!on) room(); else desktop(); hud(); beep(); }
 function desktop() {
-  const left = missions().filter(m => !P.done[m.id]).length;
-  $('#desk').innerHTML = Object.entries(APPS).map(([k, [n, i]]) => `<button class="dico" data-app="${k}"><span class="aico">${logo(i)}</span>${n}${k === 'mail' && left ? `<span class="badge">${left}</span>` : ''}</button>`).join('');
+  const left = missions().filter(m => !P.done[m.id]).length, due = dueReviews().length;
+  const badge = k => (k === 'mail' && left) ? left : (k === 'review' && due) ? due : 0;
+  $('#desk').innerHTML = Object.entries(APPS).map(([k, [n, i]]) => `<button class="dico" data-app="${k}"><span class="aico">${logo(i)}</span>${n}${badge(k) ? `<span class="badge">${badge(k)}</span>` : ''}</button>`).join('');
   $$('#desk [data-app]').forEach(b => b.onclick = () => launch(b.dataset.app));
 }
 function taskbar() {
@@ -205,8 +222,9 @@ async function submit() {
   beep('ok'); say('Mantap! Tugas selesai.');
   if (!P.done[m.id]) {
     const xp = Math.round(xpOf(m) * (work[m.id]?.peek ? .5 : 1)), pay = xpOf(m) * 1000;
-    P.done[m.id] = 1; P.xp += xp; P.money += pay; tick(30, -10, -5);
-    toast(`Misi selesai! +${xp} XP, gaji +Rp${pay.toLocaleString('id')}`);
+    P.done[m.id] = Date.now(); P.xp += xp; P.money += pay; tick(30, -10, -5);
+    if (m.quiz?.length && !P.rev[m.id]) P.rev[m.id] = { box: -1, due: Date.now() + DAY };
+    toast(`Misi selesai! +${xp} XP, gaji +Rp${pay.toLocaleString('id')}${m.quiz?.length ? ' · kuis review besok' : ''}`);
   } else toast('Benar! (misi ini sudah pernah diselesaikan)');
   save(); refresh('mail', 'sql', 'code', 'board'); desktop(); publishScore();
 }
@@ -248,6 +266,38 @@ function grade(code, check) {
   });
 }
 
+/* ---------- Kuis ---------- */
+let quizTarget = null;
+function runQuiz(el, item) {
+  if (!item) return RENDER.review(el);
+  const qs = item.quiz, isReview = !!P.rev[item.id]; let i = 0, right = 0;
+  const step = () => {
+    if (i >= qs.length) {
+      const passed = right / qs.length >= 2 / 3, xp = right * (isReview ? 10 : 5);
+      schedule(item.id, passed); P.xp += xp; save(); publishScore(); desktop();
+      beep(passed ? 'ok' : 'err');
+      el.innerHTML = `<div class="card"><h3>${passed ? '🎉 Lulus!' : '📚 Belum lulus'}</h3><p>Benar ${right} dari ${qs.length} · +${xp} XP</p>
+        <p class="mut">Review berikutnya: ${new Date(P.rev[item.id].due).toLocaleDateString('id', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <div class="row"><button class="pri" data-back>Kembali ke daftar</button><button data-mat>Baca materi lagi</button></div></div>`;
+      $('[data-back]', el).onclick = () => RENDER.review(el);
+      $('[data-mat]', el).onclick = () => launch('materi');
+      return;
+    }
+    const q = qs[i];
+    el.innerHTML = `<div class="card"><div class="mut">${esc(item.title)} · Soal ${i + 1}/${qs.length}</div><h3 style="margin:8px 0">${esc(q.q)}</h3>
+      <div class="quiz">${q.options.map((o, k) => `<button data-o="${k}">${String.fromCharCode(65 + k)}. ${esc(o)}</button>`).join('')}</div><div class="fb"></div></div>`;
+    $$('[data-o]', el).forEach(b => b.onclick = () => {
+      const k = +b.dataset.o, ok = k === q.answer; if (ok) right++;
+      $$('[data-o]', el).forEach(x => { x.disabled = true; if (+x.dataset.o === q.answer) x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      beep(ok ? 'ok' : 'err');
+      $('.fb', el).innerHTML = `<p class="${ok ? 'msg' : 'err'}">${ok ? '✔ Benar' : '✖ Kurang tepat'}${q.explain ? ': ' + esc(q.explain) : ''}</p><button class="pri" data-next>${i + 1 < qs.length ? 'Lanjut' : 'Lihat hasil'}</button>`;
+      $('[data-next]', el).onclick = () => { i++; step(); };
+    });
+  };
+  step();
+}
+
 /* ---------- Aplikasi ---------- */
 let mailLevel = 'Pemula';
 const RENDER = {
@@ -260,13 +310,28 @@ const RENDER = {
   },
   materi(el) {
     const cur = mission();
-    const all = Object.values(cloudContent.materi).map(x => ({ ...x, extra: 1 })).concat(missions().filter(m => m.materi));
+    const all = materiList().concat(missions().filter(m => m.materi));
     el.innerHTML = `<input placeholder="Cari materi..." aria-label="Cari materi"><div></div>`;
     const list = $('div', el), draw = q => {
       list.innerHTML = all.filter(x => (x.title + x.materi + x.body).toLowerCase().includes(q.toLowerCase()))
-        .map(x => `<details class="card" ${cur && x.id === cur.id ? 'open' : ''}><summary><b>${esc(x.title)}</b> <span class="tag">${esc(x.level || 'Umum')}</span>${x.extra ? ' <span class="tag ok">Dari pengajar</span>' : ''}</summary><div style="margin-top:8px">${md(x.materi || x.body)}</div></details>`).join('');
+        .map(x => `<details class="card" ${cur && x.id === cur.id ? 'open' : ''}><summary><b>${esc(x.title)}</b> <span class="tag">${esc(x.level || 'Umum')}</span>${x.extra ? ' <span class="tag ok">Dari pengajar</span>' : ''}${x.quiz?.length ? ' <span class="tag">Kuis</span>' : ''}</summary><div style="margin-top:8px">${md(x.materi || x.body)}</div>${x.quiz?.length ? `<button class="pri" data-quiz="${esc(x.id)}" style="margin-top:8px">${ic('brain')} Kerjakan kuis (${x.quiz.length} soal)</button>` : ''}</details>`).join('') || '<p class="mut">Belum ada materi.</p>';
+      $$('[data-quiz]', list).forEach(b => b.onclick = () => { quizTarget = b.dataset.quiz; launch('review'); });
     };
     $('input', el).oninput = e => draw(e.target.value); draw('');
+  },
+  review(el) {
+    const items = quizItems(), due = dueReviews();
+    const target = quizTarget && items.find(x => x.id === quizTarget); quizTarget = null;
+    if (target) return runQuiz(el, target);
+    const next = items.filter(x => P.rev[x.id] && P.rev[x.id].due > Date.now()).sort((a, b) => P.rev[a.id].due - P.rev[b.id].due);
+    const fresh = items.filter(x => !P.rev[x.id] && (x.extra || P.done[x.id]));
+    const row = (x, label) => `<div class="card row"><span style="flex:1"><b>${esc(x.title)}</b> <span class="tag">${esc(x.level || 'Umum')}</span><div class="mut">${label}</div></span><button class="pri" data-q="${esc(x.id)}">Mulai</button></div>`;
+    el.innerHTML = `<div class="card"><b>${ic('brain')} Review berkala</b><div class="mut">Materi yang sudah dipelajari muncul lagi setelah 1, 3, 7, 14, lalu 30 hari supaya tidak lupa. Jawaban benar memberi XP.</div></div>
+      <h4>Jatuh tempo hari ini (${due.length})</h4>${due.map(x => row(x, 'Waktunya review')).join('') || '<p class="mut">Tidak ada. Mantap!</p>'}
+      ${fresh.length ? `<h4>Belum pernah dikuis (${fresh.length})</h4>${fresh.slice(0, 20).map(x => row(x, 'Kuis pertama')).join('')}` : ''}
+      ${next.length ? `<h4>Berikutnya</h4>${next.slice(0, 10).map(x => `<div class="mut">• ${esc(x.title)}: ${new Date(P.rev[x.id].due).toLocaleDateString('id')}</div>`).join('')}` : ''}
+      ${!items.length ? '<p class="mut">Belum ada kuis. Pengajar bisa membuatnya dengan AI di panel pengajar.</p>' : ''}`;
+    $$('[data-q]', el).forEach(b => b.onclick = () => runQuiz(el, items.find(x => x.id === b.dataset.q)));
   },
   sql(el) {
     loadEngine(); const key = engineKey;
@@ -438,10 +503,10 @@ async function boot() {
   let known = null;
   const changed = () => {
     const n = missions().length; if (known !== null && n > known) { toast('Ada tugas baru dari pengajar!'); beep('mail'); }
-    known = n; refresh('mail', 'materi'); if ($('#os').style.display === 'block') desktop();
+    known = n; refresh('mail', 'materi', 'review'); if ($('#os').style.display === 'block') desktop();
   };
   Cloud.watch('content/missions', v => { cloudContent.missions = v; loadEngine(); changed(); });
-  Cloud.watch('content/materi', v => { cloudContent.materi = v; refresh('materi'); });
+  Cloud.watch('content/materi', v => { cloudContent.materi = v; refresh('materi', 'review'); if ($('#os').style.display === 'block') desktop(); });
   Cloud.watch('leaderboard', v => { scores = v; refresh('board'); });
   publishScore();
 }
