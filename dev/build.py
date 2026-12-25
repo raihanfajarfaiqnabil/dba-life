@@ -15,5 +15,5 @@ read = lambda n: (src/n).read_text()
 def build(out, tpl, *js):
     html = read(tpl).replace('/*CSS*/', read('app.css')).replace('/*ICONS*/', read('icons.json')).replace('/*JS*/', '\n'.join(map(read, js)))
     (root.parent/'docs'/out).write_text(html); print(out, len(html)//1024, 'KB')
-build('index.html', 'index.tpl.html', 'engine.js', 'missions.js', 'app.js')
+build('index.html', 'index.tpl.html', 'engine.js', 'missions.js', 'room3d.js', 'app.js')
 build('tambah.html', 'tambah.tpl.html', 'engine.js', 'missions.js', 'tambah.js')

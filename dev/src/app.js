@@ -94,18 +94,33 @@ function tick(min, energy = 0, focus = 0) {
   P.energy = Math.max(0, Math.min(100, P.energy + energy));
   P.focus = Math.max(0, Math.min(100, P.focus + focus));
   hud();
+  Room3D.updateDayNight();
 }
 function tired() {
   if (P.energy > 0) return false;
   toast('Kamu terlalu lelah. Kembali ke kamar lalu tidur atau minum kopi.', true); beep('err'); return true;
 }
 function say(t) { $('#say').textContent = t; }
-function typing() { const r = $('#scene'); r.classList.add('typing'); clearTimeout(typing.t); typing.t = setTimeout(() => r.classList.remove('typing'), 1500); }
+function typing() {
+  const r = $('#scene'); r.classList.add('typing');
+  clearTimeout(typing.t); typing.t = setTimeout(() => r.classList.remove('typing'), 1500);
+  Room3D.setState('type');
+}
 
-const SHOP = [['plant','Tanaman hias',80000],['lamp','Lampu meja',120000],['monitor','Monitor kedua',400000],['cat','Kucing kantor',600000]];
+const SHOP = [
+  ['plant','Tanaman hias',80000,'+5 fokus saat peregangan'],
+  ['lamp','Lampu meja',120000,'Lampu hangat & -20% lelah'],
+  ['monitor','Monitor kedua',400000,'+15% gaji misi'],
+  ['cat','Kucing kantor',600000,'+10 fokus tiap tidur'],
+  ['espresso','Mesin Espresso',500000,'Kopi gratis & +35 energi'],
+  ['server','Mini Server Rack',950000,'+20% XP semua misi'],
+  ['rgb','LED Strip RGB',250000,'Estetika kamar 3D']
+];
 function room() {
-  const it = P.items;
-  $('#scene').innerHTML = `<svg viewBox="0 0 600 420" role="img" aria-label="Ruang kerja DBA">
+  const it = P.items, sc = $('#scene');
+  let wrap = $('.svgwrap', sc);
+  if (!wrap) { wrap = document.createElement('div'); wrap.className = 'svgwrap'; wrap.style.cssText = 'display:contents'; sc.prepend(wrap); }
+  wrap.innerHTML = `<svg viewBox="0 0 600 420" role="img" aria-label="Ruang kerja DBA">
   <rect x="40" y="35" width="130" height="110" rx="6" fill="${P.minutes % 1440 > 1080 || P.minutes < 360 ? '#0b1023' : '#7dd3fc'}" stroke="#cbd5e1" stroke-width="7"/><path d="M105 35v110M40 90h130" stroke="#cbd5e1" stroke-width="4"/>
   <rect x="440" y="50" width="120" height="8" fill="#8b5e3c"/><rect x="452" y="20" width="14" height="30" fill="#f87171"/><rect x="468" y="14" width="12" height="36" fill="#38bdf8"/><rect x="482" y="24" width="16" height="26" fill="#fbbf24"/>
   <g fill="#e8eefc" font-size="12" text-anchor="middle"><rect x="240" y="30" width="120" height="62" rx="4" fill="#0f172a"/><text x="300" y="56">KEEP CALM</text><text x="300" y="76">&amp; BACKUP</text></g>
@@ -116,25 +131,68 @@ function room() {
   <rect x="60" y="315" width="480" height="18" rx="5" fill="#b7793f"/><rect x="85" y="333" width="16" height="87" fill="#8b5e3c"/><rect x="499" y="333" width="16" height="87" fill="#8b5e3c"/>
   <g class="hot" data-act="laptop" tabindex="0" role="button" aria-label="Buka laptop"><path d="M232 232h136l10 76H222z" fill="#cbd5e1"/><circle cx="300" cy="268" r="12" fill="#38bdf8"/><rect x="212" y="308" width="176" height="9" rx="3" fill="#94a3b8"/><text x="300" y="360" text-anchor="middle" fill="#fff" font-size="14">Ketuk laptop untuk bekerja</text></g>
   <circle class="hand l" cx="214" cy="306" r="13" fill="#f2c29b"/><circle class="hand r" cx="386" cy="306" r="13" fill="#f2c29b"/>
-  <g class="hot" data-act="coffee" tabindex="0" role="button" aria-label="Minum kopi"><rect x="440" y="284" width="30" height="31" rx="5" fill="#fff"/><path d="M470 290q17 8 0 17" stroke="#fff" stroke-width="5" fill="none"/><path class="steam" d="M450 278q-7-9 0-18m12 18q-7-9 0-18" stroke="#fff" opacity=".6" stroke-width="3" fill="none"/></g>
+  <g class="hot mug2d" data-act="coffee" tabindex="0" role="button" aria-label="Minum kopi"><rect x="440" y="284" width="30" height="31" rx="5" fill="#fff"/><path d="M470 290q17 8 0 17" stroke="#fff" stroke-width="5" fill="none"/><path class="steam" d="M450 278q-7-9 0-18m12 18q-7-9 0-18" stroke="#fff" opacity=".6" stroke-width="3" fill="none"/></g>
   ${it.plant ? '<g><path d="M100 280q-35-20-20-55 22 12 22 45 2-48 28-52 12 32-22 62" fill="#22c55e"/><path d="M85 280h38l-6 35H91z" fill="#c2410c"/></g>' : ''}
   ${it.lamp ? '<g><path d="M152 315V250l25-22" stroke="#e2e8f0" stroke-width="6" fill="none"/><path d="M165 215l35 14-18 22z" fill="#fbbf24"/></g>' : ''}
   ${it.monitor ? '<g><rect x="480" y="225" width="80" height="60" rx="4" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/><path d="M490 240h40M490 253h55M490 266h30" stroke="#34d399" stroke-width="3"/><path d="M520 285v30" stroke="#cbd5e1" stroke-width="8"/></g>' : ''}
   ${it.cat ? '<g fill="#f59e0b"><ellipse cx="80" cy="390" rx="38" ry="22"/><circle cx="112" cy="370" r="18"/><path d="M97 362l3-22 14 12M112 352l14-12 3 23"/><circle cx="107" cy="369" r="2.5" fill="#111"/><circle cx="119" cy="369" r="2.5" fill="#111"/></g>' : ''}
+  ${it.espresso ? '<g><rect x="500" y="280" width="32" height="35" rx="4" fill="#ef4444"/><rect x="505" y="286" width="22" height="10" fill="#1e293b"/></g>' : ''}
+  ${it.server ? '<g><rect x="18" y="220" width="44" height="95" rx="4" fill="#0f172a" stroke="#475569" stroke-width="2"/><circle cx="30" cy="240" r="3" fill="#34d399"/><circle cx="42" cy="240" r="3" fill="#38bdf8"/><circle cx="30" cy="262" r="3" fill="#34d399"/></g>' : ''}
   </svg>`;
   $$('#scene [data-act]').forEach(e => { e.onclick = () => ACT[e.dataset.act](); e.onkeydown = k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); e.onclick(); } }; });
-  $('#shop').innerHTML = SHOP.filter(s => !it[s[0]]).map(s => `<button data-buy="${s[0]}">${ic('shopping-cart')} ${s[1]} Rp${s[2].toLocaleString('id')}</button>`).join('');
+  const m3 = $('#mode3d');
+  if (m3) {
+    m3.textContent = P.lite ? '🖼️ 2D Ringan' : '🧊 3D';
+    m3.onclick = () => { P.lite = !P.lite; save(); room(); toast(P.lite ? 'Mode 2D Ringan aktif' : 'Mode 3D aktif'); };
+  }
+  if (!P.lite && $('#os').style.display !== 'block') {
+    Room3D.mount(sc).then(ok => { sc.classList.toggle('is3d', ok); if (m3 && !ok) m3.textContent = '🖼️ 2D'; });
+  } else {
+    Room3D.unmount(); sc.classList.remove('is3d');
+  }
+  const cBtn = $('[data-room=coffee]');
+  if (cBtn) cBtn.textContent = it.espresso ? '☕ Espresso (Gratis)' : '☕ Minum kopi (Rp10.000)';
+  $('#shop').innerHTML = SHOP.filter(s => !it[s[0]]).map(s => `<button data-buy="${s[0]}" title="${esc(s[3])}">${ic('shopping-cart')} ${s[1]} Rp${s[2].toLocaleString('id')}</button>`).join('');
   $$('[data-buy]').forEach(b => b.onclick = () => {
     const s = SHOP.find(x => x[0] === b.dataset.buy);
     if (P.money < s[2]) return toast('Uang belum cukup. Selesaikan misi untuk gaji.', true);
-    P.money -= s[2]; P.items[s[0]] = 1; beep('ok'); room(); save();
+    P.money -= s[2]; P.items[s[0]] = 1; beep('ok'); toast(`Membeli ${s[1]} (${s[3]})!`); room(); Room3D.syncProps(); save();
   });
 }
 const ACT = {
   laptop: () => showOS(true),
-  coffee() { if (P.money < 10000) return toast('Uang tidak cukup untuk kopi', true); P.money -= 10000; tick(10, 25, 15); say('Ahh, kopi. Semangat lagi!'); beep('ok'); save(); },
-  sleep() { const s = $('#scene'); if (s.classList.contains('sleeping')) return; s.classList.add('sleeping'); say('Tidur dulu...'); setTimeout(() => { s.classList.remove('sleeping'); P.energy = P.focus = 100; P.day++; P.minutes = 480; room(); say('Selamat pagi! Cek email untuk tugas hari ini.'); save(); }, 3000); },
-  stretch() { tick(15, 5, 20); say('Peregangan bikin fokus kembali.'); save(); }
+  coffee() {
+    const free = !!P.items.espresso;
+    if (!free && P.money < 10000) return toast('Uang tidak cukup untuk kopi', true);
+    if (!free) P.money -= 10000;
+    const s = $('#scene'); s.classList.remove('drinking'); void s.offsetWidth; s.classList.add('drinking');
+    setTimeout(() => s.classList.remove('drinking'), 2300);
+    Room3D.setState('coffee');
+    tick(10, free ? 35 : 25, free ? 20 : 15);
+    say(free ? 'Ahh, espresso buatan sendiri! Semangat penuh!' : 'Ahh, kopi hangat. Semangat lagi!');
+    beep('ok'); save();
+  },
+  sleep() {
+    const s = $('#scene'); if (s.classList.contains('sleeping')) return;
+    s.classList.add('sleeping'); Room3D.setState('sleep'); say('Tidur nyenyak dulu...');
+    setTimeout(() => {
+      s.classList.remove('sleeping'); Room3D.setState('sit');
+      P.energy = 100; P.focus = Math.min(100, 90 + (P.items.cat ? 10 : 0)); P.day++; P.minutes = 480;
+      room(); say('Selamat pagi! Cek Email Tugas atau sapa teman hari ini.'); save();
+    }, 3000);
+  },
+  stretch() {
+    const s = $('#scene'); s.classList.remove('stretching'); void s.offsetWidth; s.classList.add('stretching');
+    setTimeout(() => s.classList.remove('stretching'), 2300);
+    Room3D.setState('stretch');
+    tick(15, 5, 20 + (P.items.plant ? 5 : 0));
+    say('Peregangan bikin badan segar dan fokus kembali!'); save();
+  },
+  walk() {
+    const x = -0.8 + Math.random() * 3.0, z = -0.4 + Math.random() * 2.4;
+    Room3D.setState('walk', { x, z });
+    say(Room3D.isActive() ? 'Jalan-jalan di kamar (klik lantai juga bisa!)' : 'Berjalan sebentar merilekskan pikiran...');
+  }
 };
 
 /* ---------- Manajer jendela ---------- */
@@ -144,7 +202,7 @@ const APPS = {
   users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], review: ['Review & Kuis', 'brain'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
 };
 const open = {}; let z = 1;
-function showOS(on) { $('#os').style.display = on ? 'block' : 'none'; $('#room').style.display = on ? 'none' : 'flex'; if (!on) room(); else desktop(); hud(); beep(); }
+function showOS(on) { $('#os').style.display = on ? 'block' : 'none'; $('#room').style.display = on ? 'none' : 'flex'; if (on) { Room3D.unmount(); desktop(); } else room(); hud(); beep(); }
 function desktop() {
   const left = missions().filter(m => !P.done[m.id]).length, due = dueReviews().length;
   const badge = k => (k === 'mail' && left) ? left : (k === 'review' && due) ? due : 0;
@@ -226,8 +284,10 @@ async function submit() {
   }
   beep('ok'); say('Mantap! Tugas selesai.');
   if (!P.done[m.id]) {
-    const xp = Math.round(xpOf(m) * (work[m.id]?.peek ? .5 : 1)), pay = xpOf(m) * 1000;
-    P.done[m.id] = Date.now(); P.xp += xp; P.money += pay; tick(30, -10, -5);
+    const baseXp = Math.round(xpOf(m) * (work[m.id]?.peek ? .5 : 1));
+    const xp = Math.round(baseXp * (P.items.server ? 1.2 : 1));
+    const pay = Math.round(xpOf(m) * 1000 * (P.items.monitor ? 1.15 : 1));
+    P.done[m.id] = Date.now(); P.xp += xp; P.money += pay; tick(30, P.items.lamp ? -8 : -10, -5);
     if (m.quiz?.length && !P.rev[m.id]) P.rev[m.id] = { box: -1, due: Date.now() + DAY };
     toast(`Misi selesai! +${xp} XP, gaji +Rp${pay.toLocaleString('id')}${m.quiz?.length ? ' · kuis review besok' : ''}`);
   } else toast('Benar! (misi ini sudah pernah diselesaikan)');

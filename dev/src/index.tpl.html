@@ -11,9 +11,18 @@
 <nav id="hud"></nav>
 <main id="room">
   <div id="say" role="status">Memuat mesin database...</div>
-  <div id="scene" style="display:contents"></div>
-  <div class="acts"><button data-room="laptop" class="pri">Buka laptop</button><button data-room="coffee">Minum kopi (Rp10.000)</button><button data-room="stretch">Peregangan</button><button data-room="sleep">Tidur</button></div>
-  <div class="acts" id="shop"></div>
+  <div id="scene"></div>
+  <div class="room-dock">
+    <div class="acts">
+      <button data-room="laptop" class="pri">💻 Buka laptop</button>
+      <button data-room="coffee">☕ Minum kopi (Rp10.000)</button>
+      <button data-room="stretch">🧘 Peregangan</button>
+      <button data-room="sleep">🛏️ Tidur</button>
+      <button data-room="walk">🚶 Jalan</button>
+      <button id="mode3d" title="Ganti tampilan 3D / 2D Ringan">🧊 3D</button>
+    </div>
+    <div class="acts" id="shop"></div>
+  </div>
 </main>
 <div id="os"><div id="desk"></div><footer id="task"></footer></div>
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="Akun & Profil"></div>
