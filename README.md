@@ -91,6 +91,9 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
   - **Mode Privat / Incognito (`🕵️`)**: jelajah & cari bebas dengan tema privat tanpa riwayat browsing, bisa langsung dibuka dari Chrome maupun `☰ Menu`.
   - **Toko OS Laptop & Smartphone Baru (`Toko & Upgrade`)**: beli & ganti OS Laptop (**DBA Linux**, **Windows 11 Pro**, **macOS Sonoma**, **Kali Cyber OS**) yang langsung mengubah tampilan taskbar/window desktop, serta beli & ganti OS HP (**Android 15**, **iPhone 16 Pro iOS**, **ROG Cyber Phone**) yang langsung mengubah skin & UI HP roleplay.
   - **Fullscreen Perangkat & Orientasi Layar Adaptif**: tombol **⛶ Layar Penuh** di HUD dan **Mode Orientasi** (**Auto**, **Horizontal/Miring**, **Vertikal**) di `☰ Menu` yang otomatis menyesuaikan tata letak UI/UX, ukuran HP roleplay, dan menu pada HP maupun desktop.
+- **Tahap 21 — Sistem Sponsor Smartlink Anti-Spam & Tab Baru/Iklan Browser Chrome**:
+  - **Smartlink Pass Anti-Spam (`SmartAd`)**: akses fitur Premium (**OS Windows 11/macOS/Kali**, **HP iPhone/ROG**, **VPN Pro SG/JP/US/DE**, **Mode Privat/Incognito**, **Mode 18+**, dan **Bonus Sponsor DANE +Rp25.000**) cukup mengunjungi halaman sponsor selama ±4 detik lalu kembali ke tab DBA Life agar akses **otomatis terbuka selama 15 menit penuh** tanpa spam berulang.
+  - **Chrome Tab Baru (`chrome://newtab`) & Tab/Banner Sponsor (`chrome://sponsor`)**: tombol `+` kini membuka halaman Tab Baru lengkap (pencarian, pintasan cepat, & kartu sponsor), dilengkapi banner sponsor yang bisa ditutup dan tab sponsor otomatis (maksimal 1x tiap 10 menit saat AdBlocker nonaktif agar tetap nyaman & anti-spam).
 
 ## AI Gemini (aman, lewat Environment Variables Vercel)
 API key Gemini **tidak pernah** ditulis di kode atau dikirim ke browser. Browser memanggil `/api/*`, lalu server Vercel yang memanggil Gemini.
