@@ -1,6 +1,6 @@
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#0b0f17;--panel:rgba(19,25,36,.9);--panel2:rgba(15,20,29,.96);--line:rgba(148,163,184,.18);
+  --bg:#0b0f17;--panel:rgba(19,25,36,.9);--panel2:rgba(15,20,29,.96);--line:rgba(148,163,184,.18);--bd:rgba(148,163,184,.18);
   --txt:#edf2f7;--mut:#94a3b8;--acc:#0ea5e9;--acc2:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--wall:#1b2230;
 }
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px/1.5 'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
@@ -141,7 +141,7 @@ iframe.pv{width:100%;border:0;background:#fff;border-radius:10px;min-height:240p
 /* Perumahan 3D Multiplayer */
 #world{position:fixed;inset:52px 0 0 0;z-index:35;background:#070d1e;display:none}
 #worldCanvas{position:absolute;inset:0}
-.world-top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:4;pointer-events:none}
+.world-top{position:absolute;top:10px;right:10px;left:auto;max-width:calc(100vw - 310px);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center;z-index:4;pointer-events:none}
 .world-top>*{pointer-events:auto}
 .world-chat{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));display:flex;gap:6px;z-index:4;background:rgba(7,12,24,.88);backdrop-filter:blur(12px);padding:6px;border-radius:14px;border:1px solid var(--line)}
 .dpad{position:absolute;left:14px;bottom:74px;display:grid;grid-template-columns:repeat(3,40px);gap:4px;z-index:4}
@@ -155,17 +155,22 @@ iframe.pv{width:100%;border:0;background:#fff;border-radius:10px;min-height:240p
 .cb-chips{display:flex;gap:5px;overflow-x:auto;padding:3px 0}
 .cb-chips button{min-height:26px;padding:2px 8px;font-size:11.5px;white-space:nowrap}
 
-/* Window Fullscreen & Split-Screen */
-.win.max{left:0!important;top:0!important;width:100%!important;height:calc(100% - 56px)!important;border-radius:0;resize:none}
-.win.snap-l{left:0!important;top:0!important;width:50%!important;height:calc(100% - 56px)!important;border-radius:0;resize:none}
-.win.snap-r{left:50%!important;top:0!important;width:50%!important;height:calc(100% - 56px)!important;border-radius:0;resize:none}
+/* Window Fullscreen & Split-Screen (Fullscreen sejati tanpa terhalang HUD atas!) */
+.win.max{left:0!important;top:0!important;width:100%!important;height:calc(100% - 52px)!important;border-radius:0;resize:none;border:0}
+.win.snap-l{left:0!important;top:0!important;width:50%!important;height:calc(100% - 52px)!important;border-radius:0;resize:none}
+.win.snap-r{left:50%!important;top:0!important;width:50%!important;height:calc(100% - 52px)!important;border-radius:0;resize:none}
 .tbar .wctl{min-height:26px;padding:2px 7px;font-size:12px}
+body.win-full #hud{transform:translateY(-100%);opacity:0;pointer-events:none}
+body.win-full #os{inset:0!important;z-index:62}
+body.win-full #task{height:48px}
+body.win-full .win.max{height:calc(100% - 48px)!important}
+#hud{transition:transform .2s ease,opacity .2s ease}
 
-/* E-Wallet DANE */
-.dane-hero{background:linear-gradient(135deg,#0284c7,#0ea5e9 55%,#2563eb);color:#fff;border-radius:16px;padding:16px;margin-bottom:10px;box-shadow:0 10px 26px rgba(14,165,233,.32)}
-.dane-bal{font-size:26px;font-weight:800;letter-spacing:-.5px;margin:4px 0}
-.dane-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.dane-acts button{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28);color:#fff;font-weight:600}
+/* E-Wallet RAIE */
+.dane-hero,.raie-hero{background:linear-gradient(135deg,#0284c7,#2563eb 52%,#7c3aed);color:#fff;border-radius:16px;padding:16px;margin-bottom:10px;box-shadow:0 10px 26px rgba(37,99,235,.35)}
+.dane-bal,.raie-bal{font-size:26px;font-weight:800;letter-spacing:-.5px;margin:4px 0}
+.dane-acts,.raie-acts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.dane-acts button,.raie-acts button{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28);color:#fff;font-weight:600;font-size:12.5px}
 .tray-btn{min-height:30px;padding:3px 9px;font-size:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;white-space:nowrap}
 
 /* Laptop OS Themes (Beli & Ganti OS) */
@@ -191,37 +196,64 @@ iframe.pv{width:100%;border:0;background:#fff;border-radius:10px;min-height:240p
 body.orient-portrait #desk{flex-direction:row;align-content:flex-start;justify-content:center;overflow:auto}
 body.orient-portrait .win:not(.snap-l):not(.snap-r){left:8px!important;right:8px!important;width:calc(100% - 16px)!important}
 body.orient-landscape #desk{flex-direction:column;flex-wrap:wrap;align-content:flex-start}
-body.orient-landscape .room-dock{padding:4px 10px 6px}
+body.orient-landscape .room-dock{padding:4px 8px 6px}
 
-@media(max-width:760px){
- .win{inset:0 0 56px 0!important;width:auto!important;height:auto!important;border-radius:0;resize:none;min-width:0}
- #desk{flex-direction:row;align-content:flex-start;overflow:auto;justify-content:center}
- .dico{width:80px}input,select,textarea,.term input{font-size:16px}
- #say{font-size:12px;padding:6px 12px}
-}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-
-/* ---------- Gerak, kamera, tombol aksi, tutorial ---------- */
+/* ---------- Game-Style Analog Joystick, Action HUD, Quest Tracker & Camera Drawer ---------- */
 #room{position:fixed}
-#stick{position:absolute;left:14px;bottom:96px;width:108px;height:108px;border-radius:50%;background:#0b122499;border:2px solid #ffffff33;display:grid;place-items:center;touch-action:none;z-index:6;user-select:none}
-#stick i{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#7dd3fc,#2563eb);box-shadow:0 6px 16px #0008;pointer-events:none}
-#camTools{position:absolute;right:10px;top:64px;display:flex;flex-direction:column;gap:6px;z-index:6}
-#camTools button{min-width:42px;background:#0b1224cc;font-size:12.5px}#camTools button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
-#useBtn{position:absolute;right:14px;bottom:130px;z-index:7;border-radius:99px;padding:12px 18px;font-weight:700;box-shadow:0 8px 24px #0009}
-#stick[hidden],#camTools[hidden],#useBtn[hidden]{display:none}
+#stick,#wStick{position:absolute;left:16px;bottom:84px;width:112px;height:112px;border-radius:50%;background:radial-gradient(circle,rgba(15,23,42,.55),rgba(11,18,36,.84));border:2px solid rgba(148,163,184,.32);box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 0 18px rgba(56,189,248,.12);display:grid;place-items:center;touch-action:none;z-index:8;user-select:none;transition:border-color .15s}
+#stick.sprint,#wStick.sprint{border-color:#f59e0b;box-shadow:0 0 22px rgba(245,158,11,.4)}
+#stick i,#wStick i{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#7dd3fc,#2563eb);box-shadow:0 6px 16px #0009;pointer-events:none;border:2px solid rgba(255,255,255,.45)}
+#stick::after,#wStick::after{content:'ANALOG';position:absolute;bottom:-18px;font-size:9px;letter-spacing:1px;color:rgba(203,213,225,.65);font-weight:700;pointer-events:none}
+
+/* Cluster tombol aksi kanan bawah ala game 3D simulator */
+#actionHud,#wActionHud{position:absolute;right:14px;bottom:84px;z-index:8;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none}
+#actionHud>* ,#wActionHud>*{pointer-events:auto}
+#useBtn,#wActBtn{border-radius:99px;padding:10px 16px;min-height:42px;font-weight:700;font-size:13px;box-shadow:0 8px 24px rgba(2,132,199,.5);background:linear-gradient(135deg,#0284c7,#2563eb);border:1px solid #7dd3fc;color:#fff;animation:pulseRing 2s infinite}
+.act-pad{display:grid;grid-template-columns:repeat(2,46px);gap:18px 10px;padding-bottom:10px}
+.act-pad button{width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:rgba(11,18,32,.84);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.34);font-size:15px;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.act-pad button.on,.act-pad button[aria-pressed=true]{background:rgba(2,132,199,.88);border-color:#7dd3fc;color:#fff}
+.act-pad button small{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);font-size:9px;line-height:1;color:#cbd5e1;font-weight:700;text-shadow:0 1px 4px #000;pointer-events:none;white-space:nowrap}
+.hbadge{position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;font-size:9.5px;font-weight:800;line-height:1;min-width:16px;height:16px;border-radius:99px;display:grid;place-items:center;padding:0 4px;box-shadow:0 2px 8px rgba(239,68,68,.65);pointer-events:none}
+.hbadge:empty,.hbadge[hidden]{display:none}
+
+/* Camera Tools Drawer (collapsible agar tidak menutupi layar HP!) */
+#camTools{position:absolute;right:12px;top:52px;display:flex;flex-direction:column;gap:5px;z-index:9;background:rgba(9,14,28,.9);backdrop-filter:blur(14px);border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:7px;box-shadow:0 14px 36px rgba(0,0,0,.55)}
+#camTools button{min-width:40px;background:rgba(15,23,42,.92);font-size:12px;min-height:32px;padding:4px 8px}
+#camTools button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
+#camTools.collapsed{display:none!important}
+#stick[hidden],#wStick[hidden],#camTools[hidden],#useBtn[hidden],#wActBtn[hidden],#actionHud[hidden]{display:none!important}
+
+/* Quest / Alur Eksplorasi HUD */
+#questHud{position:fixed;left:10px;top:60px;z-index:42;max-width:min(280px,calc(100vw - 20px));background:rgba(9,14,28,.88);backdrop-filter:blur(12px);border:1px solid rgba(250,204,21,.42);border-radius:13px;padding:8px 11px;box-shadow:0 10px 28px rgba(0,0,0,.48);font-size:12px}
+#questHud[hidden]{display:none!important}
+#questHud.min{padding:5px 10px;border-radius:99px;cursor:pointer}
+#questHud.min .q-body{display:none}
+.q-head{display:flex;align-items:center;gap:6px;font-weight:700;color:#fde047;font-size:11.5px}
+.q-body{margin-top:4px;color:#e2e8f0;line-height:1.4}
+.q-bar{height:4px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;margin-top:6px}
+.q-bar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#22c55e);transition:width .35s ease}
+
+/* Kak Dini Pemantau Layar Pill (FIX: tidak lagi pakai inline display:flex agar tombol close 100% berfungsi!) */
+#aiMonitorPill{position:fixed;right:14px;bottom:64px;z-index:74;max-width:min(330px,calc(100vw - 24px));background:rgba(15,23,42,.96);backdrop-filter:blur(14px);border:1px solid rgba(56,189,248,.48);border-radius:14px;padding:10px 12px;box-shadow:0 16px 40px rgba(0,0,0,.65);display:flex;gap:10px;align-items:flex-start;animation:winIn .18s ease}
+#aiMonitorPill[hidden]{display:none!important}
+
+/* Real-Time Phone Notification Banner (Medsos / WhatsApp / Threads / RAIE) */
+#phoneBanner{position:fixed;top:58px;left:0;right:0;margin:0 auto;z-index:105;width:min(340px,calc(100vw - 20px));background:rgba(11,17,32,.96);backdrop-filter:blur(16px);border:1px solid rgba(56,189,248,.5);border-radius:16px;padding:9px 11px;display:flex;align-items:center;gap:10px;box-shadow:0 18px 44px rgba(0,0,0,.68);cursor:pointer;animation:winIn .2s ease}
+#phoneBanner[hidden]{display:none!important}
+.pb-ico,.pb-ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:17px;color:#fff;flex:none}
+.pb-txt{flex:1;min-width:0;font-size:12.5px}
+.pb-txt b{display:block;font-size:12px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-txt span{display:block;color:#cbd5e1;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-x{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;background:rgba(255,255,255,.08);border:0;color:#cbd5e1;flex:none;font-size:12px}
+
+/* Tutorial & Kak Dini */
 #tutRing{position:fixed;z-index:90;border:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 200vmax #02061799,0 0 24px #facc15;pointer-events:none;transition:all .25s}
 #tutRing.none{border:0}
-#tutCard{position:fixed;z-index:91;left:50%;translate:-50% 0;bottom:12px;width:min(360px,calc(100% - 24px));background:#fff;color:#0f172a;border-radius:16px;padding:12px 14px;box-shadow:0 16px 40px #000a}
+#tutCard{position:fixed;z-index:91;left:50%;translate:-50% 0;bottom:12px;width:min(360px,calc(100% - 24px));max-height:70dvh;overflow:auto;background:#fff;color:#0f172a;border-radius:16px;padding:12px 14px;box-shadow:0 16px 40px #000a}
 #tutCard.top{bottom:auto;top:12px}#tutCard.mid{bottom:auto;top:35%}
 #tutCard small{color:#64748b}#tutCard b{display:block;font-size:16px}#tutCard p{margin:4px 0 10px}
 #tutCard button{color:#0f172a;background:#e2e8f0;border-color:#cbd5e1}#tutCard button.pri{background:#0369a1;color:#fff}
-#tutCard .row{justify-content:space-between}
-@media(max-width:760px){
- #room .room-dock .acts{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;max-width:100vw}#room .room-dock .acts button{flex:none}
- #camTools button span{display:none}#camTools button{font-size:13px;padding:4px;width:42px;min-width:42px}
-}
-
-/* ---------- Kak Dini (pemandu bersuara) ---------- */
+#tutCard .row{justify-content:space-between}#tutCard .row+.row{margin-top:8px}
 .who{display:flex;gap:10px;align-items:center;margin-bottom:6px}.who>div{flex:1;min-width:0}.who small{display:block;color:#64748b}
 .dini{width:58px;height:58px;flex:none;border-radius:50%}
 .dini .d-head{transform-origin:50px 75px;animation:dnod 4s ease-in-out infinite}
@@ -230,11 +262,67 @@ body.orient-landscape .room-dock{padding:4px 10px 6px}
 .dini.talk .d-head{animation-duration:1.4s}
 @keyframes dnod{50%{transform:rotate(3deg)}}@keyframes dblink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}@keyframes dtalk{from{transform:scale(.8,.8)}to{transform:scale(1,3.4)}}
 [data-say].now{background:#fde047;color:#0f172a;border-radius:4px;box-shadow:0 0 0 2px #fde047}
-#tutCard{max-height:70dvh;overflow:auto}#tutCard .row+.row{margin-top:8px}
 #teacher{position:fixed;z-index:85;right:12px;bottom:64px;width:min(370px,calc(100% - 24px));max-height:52dvh;overflow:auto;background:#fff;color:#0f172a;border-radius:18px;padding:12px 14px;box-shadow:0 18px 50px #000b}
 #teacher button{color:#0f172a;background:#e2e8f0;border-color:#cbd5e1}#teacher pre{background:#0f172a;color:#e2e8f0}
 .talktext{line-height:1.8;margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){.dini *{animation:none!important}}
+
+/* ---------- VS Code IDE Styles ---------- */
+.vsc-shell{display:flex;flex-direction:column;height:100%;min-height:440px;background:#1e1e1e;color:#d4d4d4;border-radius:10px;overflow:hidden;border:1px solid #333}
+.vsc-main{display:flex;flex:1;min-height:0;overflow:hidden}
+.vsc-act{width:42px;background:#252526;border-right:1px solid #333;display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:4px;flex-shrink:0}
+.vsc-act button{width:34px;height:34px;min-height:34px;padding:0;background:none;border:0;border-left:2px solid transparent;border-radius:0;color:#858585;font-size:15px}
+.vsc-act button.on,.vsc-act button:hover{color:#fff;border-left-color:#007acc;background:rgba(255,255,255,.05)}
+.vsc-side{width:155px;background:#252526;border-right:1px solid #333;display:flex;flex-direction:column;overflow:auto;flex-shrink:0;font-size:12px}
+.vsc-side.hide{display:none}
+.vsc-sh,.vsc-shd{padding:6px 8px;font-size:10.5px;letter-spacing:.8px;color:#9ca3af;font-weight:700;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2d2d2d}
+.vsc-file{display:flex;align-items:center;gap:6px;padding:5px 10px;cursor:pointer;color:#cbd5e1;border:0;background:none;width:100%;text-align:left;min-height:28px;border-radius:0;justify-content:flex-start;font-size:12px}
+.vsc-file:hover{background:#2a2d2e}.vsc-file.on{background:#37373d;color:#fff;font-weight:600}
+.vsc-center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.vsc-tabs{display:flex;background:#252526;border-bottom:1px solid #333;overflow-x:auto;align-items:center}
+.vsc-tab{background:#2d2d2d;border:0;border-right:1px solid #1e1e1e;border-top:2px solid transparent;border-radius:0;padding:5px 12px;min-height:32px;font-size:12px;color:#969696;white-space:nowrap}
+.vsc-tab.on{background:#1e1e1e;color:#fff;border-top-color:#007acc}
+.vsc-work,.vsc-body{flex:1;display:flex;min-height:0;overflow:hidden}
+.vsc-edwrap{flex:1;display:flex;min-width:0;position:relative;background:#1e1e1e;overflow:hidden}
+.vsc-gutter{width:38px;background:#1e1e1e;color:#6e7681;border-right:1px solid #2d2d2d;padding:8px 6px 8px 0;text-align:right;font:12.5px/1.5 ui-monospace,Consolas,monospace;user-select:none;overflow:hidden;flex-shrink:0}
+.vsc-ed{flex:1;border:0!important;border-radius:0!important;background:#1e1e1e!important;color:#d4d4d4!important;padding:8px 10px!important;font:12.5px/1.5 ui-monospace,Consolas,monospace!important;resize:none;min-height:170px;height:100%;tab-size:2;white-space:pre;overflow:auto}
+.vsc-pvwrap{width:42%;border-left:1px solid #333;background:#fff;display:flex;flex-direction:column;min-width:180px}
+.vsc-pvwrap.hide{display:none}
+iframe.vsc-pv{width:42%;min-width:180px;height:100%;min-height:0;border-radius:0;border-left:1px solid #333;flex-shrink:0}
+.vsc-panel{height:155px;background:#181818;border-top:1px solid #333;display:flex;flex-direction:column;flex-shrink:0}
+.vsc-panel.hide{display:none}
+.vsc-ptabs{display:flex;gap:4px;padding:3px 8px;background:#202020;border-bottom:1px solid #2d2d2d;align-items:center}
+.vsc-ptabs button{min-height:24px;padding:2px 8px;font-size:11px;background:none;border:0;color:#9ca3af;border-bottom:2px solid transparent;border-radius:0}
+.vsc-ptabs button.on{color:#fff;border-bottom-color:#007acc}
+.vsc-pbody{flex:1;overflow:auto;padding:6px 10px;font:12px/1.45 ui-monospace,Consolas,monospace;color:#e2e8f0}
+.vsc-status,.vsc-stat{height:22px;background:#007acc;color:#fff;display:flex;align-items:center;gap:12px;padding:0 10px;font-size:11px;flex-shrink:0;overflow:hidden;white-space:nowrap}
+
+/* ---------- Social Media Phone Apps (Instagram, WhatsApp, Threads, App Store) ---------- */
+.ig-stories{display:flex;gap:9px;overflow-x:auto;padding:4px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ig-st,.ig-story{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px;cursor:pointer;background:none;border:0;padding:0;min-height:0;flex:none;font-size:10px;color:#cbd5e1}
+.ig-ring{width:46px;height:46px;border-radius:50%;padding:2px;background:linear-gradient(45deg,#f59e0b,#ec4899,#8b5cf6);display:grid;place-items:center}
+.ig-ring i,.ig-ring span{width:100%;height:100%;border-radius:50%;background:#0f172a;display:grid;place-items:center;font-size:16px;color:#fff;font-weight:700}
+.ig-av{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:13px;letter-spacing:.3px;border:1.5px solid rgba(15,23,42,.85)}
+.ig-post{background:rgba(15,23,42,.85);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:8px}
+.ig-phd{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(148,163,184,.12)}
+.ig-media,.ig-img{width:100%;min-height:132px;max-height:220px;object-fit:cover;display:block}
+.ig-media{display:grid;place-items:center;padding:16px;text-align:center;color:#fff;font-weight:700;position:relative}
+.ig-media img{width:100%;max-height:210px;object-fit:cover;display:block}
+.ig-acts{display:flex;align-items:center;gap:6px;padding:6px 8px 2px}
+.ig-acts button{min-height:28px;padding:2px 8px;background:none;border:0;font-size:12px}
+.ig-cap{padding:2px 10px 6px;font-size:12px;line-height:1.4;color:#e2e8f0}
+.wa-hd{display:flex;align-items:center;gap:8px;padding:9px 10px;background:linear-gradient(135deg,#075e54,#128c7e);color:#fff;border-radius:11px 11px 0 0}
+.wa-row{display:flex;align-items:center;gap:9px;padding:8px;border-radius:11px;background:rgba(15,23,42,.65);border:1px solid var(--line);margin-bottom:6px;cursor:pointer;width:100%;text-align:left}
+.wa-row:hover{border-color:#22c55e}
+.wa-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;font-size:14px}
+.wa-chat{background:#0b141a;border:1px solid var(--line);border-top:0;border-radius:0 0 11px 11px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.wa-b{max-width:84%;padding:7px 10px;border-radius:12px;font-size:12.5px;line-height:1.4;word-break:break-word}
+.wa-b.me{align-self:flex-end;background:#005c4b;color:#e9edef;border-bottom-right-radius:3px}
+.wa-b.them{align-self:flex-start;background:#202c33;color:#e9edef;border-bottom-left-radius:3px}
+.th-card,.th-post{background:rgba(15,23,42,.82);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.st-item,.st-app{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;background:rgba(15,23,42,.78);border:1px solid var(--line);margin-bottom:7px}
+.st-ico,.st-ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:19px;color:#fff;flex:none}
+.promo-ig{background:linear-gradient(135deg,#833ab4,#fd1d1d 55%,#fcb045);color:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 8px 24px rgba(253,29,29,.28)}
 
 /* ---------- Smartlink Sponsor & Premium Badge ---------- */
 .ad-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;background:rgba(22,30,44,.94);border:1px solid rgba(245,158,11,.45);font-size:12px;color:#e2e8f0;flex-wrap:wrap}
@@ -248,6 +336,7 @@ body.orient-landscape .room-dock{padding:4px 10px 6px}
 .aico i{font-size:23px;color:#0f172a}
 .aico i.fa-youtube{color:#dc2626}.aico i.fa-laravel{color:#ef4444}.aico i.fa-server{color:#ea580c}.aico i.fa-database{color:#0284c7}
 .aico i.fa-briefcase{color:#0f766e}.aico i.fa-file-invoice-dollar{color:#b45309}.aico i.fa-triangle-exclamation{color:#dc2626}.aico i.fa-graduation-cap{color:#2563eb}.aico i.fa-bolt{color:#ca8a04}
+.aico i.fa-instagram{color:#e1306c}.aico i.fa-whatsapp{color:#16a34a}.aico i.fa-threads{color:#0f172a}
 #task button i,.tbar i{font-size:15px}
 .papp span i{font-size:22px;color:var(--acc)}
 
@@ -267,8 +356,8 @@ body.orient-landscape .room-dock{padding:4px 10px 6px}
 .splash-brand span{color:#38bdf8;font-weight:800}
 
 /* ---------- Camera Pan Controls (Kiri/Kanan/Atas/Bawah) ---------- */
-#camPad{display:grid;grid-template-columns:repeat(3,34px);gap:3px;margin-top:4px;background:rgba(11,18,32,.78);padding:4px;border-radius:10px;border:1px solid var(--line)}
-#camPad button{width:34px;height:34px;min-height:34px;min-width:34px;padding:0;font-size:13px;border-radius:8px}
+#camPad{display:grid;grid-template-columns:repeat(3,32px);gap:3px;background:rgba(11,18,32,.78);padding:3px;border-radius:10px;border:1px solid var(--line)}
+#camPad button{width:32px;height:32px;min-height:32px;min-width:32px;padding:0;font-size:12px;border-radius:7px}
 #camPad .sp{pointer-events:none;visibility:hidden}
 
 /* ---------- Story Intro Sinematik ---------- */
@@ -290,5 +379,58 @@ body.orient-landscape .room-dock{padding:4px 10px 6px}
 .vol-row span:first-child{width:118px;flex-shrink:0}
 .vol-row input{flex:1}
 .vol-row b{width:38px;text-align:right;font-size:12px;color:var(--acc2)}
+
+/* ---------- Mobile & Landscape Responsive Overhaul (Anti-Tumpuk & Nyaman di HP!) ---------- */
+@media(max-width:760px){
+ #hud{height:44px;gap:6px;padding:0 8px}
+ #hud button{min-height:30px;padding:3px 8px;font-size:12px}
+ #hud .stat{padding:3px 7px;font-size:11.5px;gap:4px}
+ #hud .bar{width:34px;height:6px}
+ #room,#os,#world{inset:44px 0 0 0}
+ .win{inset:0 0 50px 0!important;width:auto!important;height:auto!important;border-radius:0;resize:none;min-width:0;border:0}
+ #desk{flex-direction:row;align-content:flex-start;overflow:auto;justify-content:center;padding:8px;gap:6px;inset:0 0 50px 0}
+ #task{height:50px;padding:0 6px}
+ .dico{width:76px;font-size:11px;padding:5px 2px}.aico{width:42px;height:42px}
+ input,select,textarea,.term input{font-size:15px}
+ #say{top:82px;font-size:11px;padding:4px 10px;max-width:calc(100vw - 24px)}
+ #questHud{top:48px;left:8px;max-width:min(260px,calc(100vw - 16px));padding:5px 9px;font-size:11px}
+ body:has(#world[style*="block"]) #questHud{top:86px}
+ #room .room-dock{padding:4px 6px 6px}
+ #room .room-dock .acts{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;gap:5px;padding:2px 0}
+ #room .room-dock .acts button{flex:none;min-height:32px;padding:4px 10px;font-size:12px}
+ #stick,#wStick{width:96px;height:96px;left:12px}
+ #stick i,#wStick i{width:40px;height:40px}
+ #actionHud,#wActionHud{right:10px}
+ .act-pad{grid-template-columns:repeat(2,42px);gap:16px 8px;padding-bottom:8px}
+ .act-pad button{width:42px;height:42px;min-height:42px;font-size:14.5px}
+ #camTools{top:46px;right:8px;padding:5px}
+ #camTools button span{display:none}
+ .phone-wrap{right:8px;left:8px;bottom:8px;width:auto;height:min(86dvh,590px)}
+ .vsc-side{width:120px}
+ .vsc-work,.vsc-body{flex-direction:column}
+ .vsc-pvwrap,iframe.vsc-pv{width:100%;min-width:0;height:165px;border-left:0;border-top:1px solid #333}
+ .world-top{top:6px;left:6px;right:6px;max-width:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;gap:5px}
+ .world-top button{flex:none;min-height:30px;padding:3px 8px;font-size:11.5px;white-space:nowrap}
+ .world-chat{bottom:8px;padding:4px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #hud{height:38px;gap:5px;padding:0 8px}
+ #hud button{min-height:26px;padding:2px 7px;font-size:11px}
+ #room,#os,#world{inset:38px 0 0 0}
+ #room .room-dock{padding:3px 6px}
+ #room .room-dock .acts button{min-height:28px;padding:2px 8px;font-size:11px}
+ #stick,#wStick{width:88px;height:88px;bottom:48px!important;left:12px}
+ #stick i,#wStick i{width:36px;height:36px}
+ #actionHud,#wActionHud{bottom:48px!important;right:12px}
+ .act-pad{grid-template-columns:repeat(2,40px);gap:15px 8px;padding-bottom:6px}
+ .act-pad button{width:40px;height:40px;min-height:40px;font-size:14px}
+ #questHud{top:42px;left:8px;max-width:225px;padding:5px 8px;font-size:10.5px}
+ body:has(#world[style*="block"]) #questHud{top:42px}
+ #say{top:6px;left:auto;right:10px;transform:none;max-width:min(44vw,290px);font-size:11px;padding:4px 10px}
+ .world-top{top:6px;right:8px;left:auto;max-width:calc(100vw - 245px);justify-content:flex-end;flex-wrap:nowrap;overflow-x:auto}
+ .phone-wrap{top:42px;bottom:8px;height:auto;right:10px;left:auto;width:300px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
 
 

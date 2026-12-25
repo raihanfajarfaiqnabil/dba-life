@@ -13,20 +13,44 @@ const World3D = (() => {
   const WEATHERS = ['cerah', 'mendung', 'hujan'];
 
   let keys = {}, others = {}, remoteData = {}, worldRef = null;
+  let wInput = { x: 0, y: 0 }, wSprint = false, wPov = 'third', beaconG = null, nearAct = null;
   let syncT = 0, stepSoundCd = 0, leafEmitT = 0, fountainEmitT = 0, rainSplashT = 0;
   let myMsg = '', myMsgUntil = 0;
-  let ray = null, mouse = null, yaw = 0, pitch = 0.46, dist = 11.2;
+  let ray = null, mouse = null, yaw = 0, pitch = 0.42, dist = 10.2;
 
   // Pre-allocated scratch vectors for zero-GC animate() loop
   let camPosCur = null, camPosTgt = null, camLookCur = null, camLookTgt = null;
   let sunOffX = 12, sunOffY = 20, sunOffZ = 11;
 
-  // Pond bounds (center 0, 12.2; outer rim ~[-2.9, 2.9] x [10.3, 14.1])
+  // Pond bounds (center 0, 12.2; outer rim ~[-2.95, 2.95] x [10.25, 14.15])
   const POND = { cx: 0, cz: 12.2, halfW: 2.95, halfD: 1.95 };
 
+  // Static AABB colliders [minX, maxX, minZ, maxZ] untuk semua bangunan, kolam, bangku & pagar
+  const WORLD_AABBS = [
+    [-2.55, 2.55, -5.45, -0.95],     // Rumahmu
+    [-11.05, -5.95, -5.45, -0.95],   // Rumah Sari
+    [5.95, 11.05, -5.45, -0.95],     // Kantor & Server
+    [-11.05, -5.95, 9.20, 13.75],    // Kafe DBA
+    [5.95, 11.05, 9.25, 13.75],      // Rumah Nadia
+    [-2.95, 2.95, 10.25, 14.15],     // Kolam Taman
+    [-4.55, -3.95, 11.42, 12.98],    // Bangku kiri kolam
+    [3.95, 4.55, 11.42, 12.98]       // Bangku kanan kolam
+  ];
+  // Dynamic circle colliders [cx, cz, radius] diisi otomatis dari pohon, lampu jalan & batu
+  const WORLD_CIRCLES = [];
+
+  const WORLD_SPOTS = {
+    home:   { x: 0, z: -0.3, label: 'Masuk Rumah', act: () => exit() },
+    tutor:  { x: -2.0, z: 2.3, label: 'Tanya Kak Dini (Tutor)', act: () => window.openMapTutor?.() },
+    cafe:   { x: -8.5, z: 8.2, label: 'Masuk Kafe DBA', act: () => openCafe() },
+    office: { x: 8.5, z: -0.3, label: 'Masuk Kantor Server', act: () => openOffice() },
+    pond:   { x: 0, z: 9.6, label: 'Santai di Kolam Taman', act: () => { if (typeof tick === 'function') tick(5, 8, 12, 0); if (typeof save === 'function') save(); toast('Menikmati angin segar di Kolam Taman! +8 Energi, +12 Fokus'); } }
+  };
+
   const NPCS_OUT = [
+    { id: 'npc_tutor', npcId: 'tutor', name: 'Kak Dini (Tutor)', color: '#0284c7', hair: 0x3b2316, gender: 'female', x: -2.0, z: 2.3, msg: 'Klik aku untuk panduan & misi eksplorasi!', stationary: true },
     { id: 'npc_sari', npcId: 'sari', name: 'Sari (Tetangga)', color: '#e11d48', hair: 0x3b2316, gender: 'female', x: -5, z: 1.5, msg: 'Pagi! Lagi istirahat ngoding ya?' },
-    { id: 'npc_dimas', npcId: 'dimas', name: 'Pak Dimas (IT Lead)', color: '#059669', hair: 0x1e1b18, gender: 'male', x: 5.5, z: -0.2, msg: 'Jangan lupa absen di Kantor & backup DB!' },
+    { id: 'npc_dimas', npcId: 'dimas', name: 'Pak Dimas (IT Lead)', color: '#059669', hair: 0x1e1b18, gender: 'male', x: 5.5, z: 0.4, msg: 'Jangan lupa absen di Kantor & backup DB!' },
     { id: 'npc_nadia', npcId: 'nadia', name: 'Nadia', color: '#a855f7', hair: 0x231712, gender: 'female', x: 7.5, z: 8.5, msg: 'Yuk mampir ngopi bareng di Kafe DBA!' }
   ];
 
@@ -128,14 +152,54 @@ const World3D = (() => {
     g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
     g.closePath();
   }
-  function clampOutOfPond(pos) {
-    const dx = pos.x - POND.cx, dz = pos.z - POND.cz;
-    if (Math.abs(dx) < POND.halfW && Math.abs(dz) < POND.halfD) {
-      const ox = POND.halfW - Math.abs(dx);
-      const oz = POND.halfD - Math.abs(dz);
-      if (ox < oz) pos.x = POND.cx + (dx >= 0 ? POND.halfW : -POND.halfW);
-      else pos.z = POND.cz + (dz >= 0 ? POND.halfD : -POND.halfD);
+  function resolveWorldCollision(pos, r = 0.42) {
+    pos.x = Math.max(-18.2, Math.min(18.2, pos.x));
+    pos.z = Math.max(-0.72, Math.min(14.75, pos.z));
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < WORLD_AABBS.length; i++) {
+        const [a, b, c, d] = WORLD_AABBS[i];
+        const cx = Math.max(a, Math.min(b, pos.x));
+        const cz = Math.max(c, Math.min(d, pos.z));
+        const dx = pos.x - cx, dz = pos.z - cz;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < r * r) {
+          if (dSq > 1e-6) {
+            const dist = Math.sqrt(dSq);
+            pos.x = cx + (dx / dist) * r;
+            pos.z = cz + (dz / dist) * r;
+          } else {
+            const pL = pos.x - a, pR = b - pos.x, pT = pos.z - c, pB = d - pos.z;
+            const m = Math.min(pL, pR, pT, pB);
+            if (m === pL) pos.x = a - r;
+            else if (m === pR) pos.x = b + r;
+            else if (m === pT) pos.z = c - r;
+            else pos.z = d + r;
+          }
+        }
+      }
+      for (let i = 0; i < WORLD_CIRCLES.length; i++) {
+        const [cx, cz, cr] = WORLD_CIRCLES[i];
+        const dx = pos.x - cx, dz = pos.z - cz;
+        const minD = r + cr, dSq = dx * dx + dz * dz;
+        if (dSq < minD * minD) {
+          const dist = Math.sqrt(dSq) || 0.001;
+          pos.x = cx + (dx / dist) * minD;
+          pos.z = cz + (dz / dist) * minD;
+        }
+      }
     }
+  }
+  function clampOutOfPond(pos) { resolveWorldCollision(pos, 0.42); }
+  function setBeacon(t, zArg) {
+    if (!beaconG) return;
+    if (t == null) { beaconG.visible = false; return; }
+    let bx, bz;
+    if (typeof t === 'string' && WORLD_SPOTS[t]) { bx = WORLD_SPOTS[t].x; bz = WORLD_SPOTS[t].z; }
+    else if (typeof t === 'number' && typeof zArg === 'number') { bx = t; bz = zArg; }
+    else if (typeof t === 'object' && typeof t.x === 'number') { bx = t.x; bz = t.z; }
+    else { beaconG.visible = false; return; }
+    beaconG.position.set(bx, 0, bz);
+    beaconG.visible = true;
   }
 
   /* ---------- Overlay Transisi Pintu / Fade Halus ---------- */
@@ -677,8 +741,12 @@ const World3D = (() => {
     const boulderMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.55, 1), boulderMat, boulderSpots.length);
     boulderMesh.castShadow = boulderMesh.receiveShadow = true;
     const stonePalette = [0xffffff, 0xe2e8f0, 0xd4dde8, 0xf1f5f9];
+    // Register collider pohon & batu & pagar & tiang lampu agar karakter tidak pernah tembus
+    WORLD_CIRCLES.length = 0;
+    TREE_SPOTS.forEach(([tx, tz, sc]) => WORLD_CIRCLES.push([tx, tz, 0.34 * sc]));
     for (let i = 0; i < boulderSpots.length; i++) {
       const [bx, bz, sx, sy, sz] = boulderSpots[i];
+      WORLD_CIRCLES.push([bx, bz, Math.max(sx, sz) * 0.44]);
       dummy.position.set(bx, sy * 0.36, bz);
       dummy.rotation.set(i * 0.4, i * 1.1, i * 0.25);
       dummy.scale.set(sx, sy, sz);
@@ -714,6 +782,9 @@ const World3D = (() => {
     hedgeMesh.castShadow = hedgeMesh.receiveShadow = true;
     for (let i = 0; i < hedgeSpots.length; i++) {
       const [hx, hz, ry, len] = hedgeSpots[i];
+      const hw = ry === 0 ? 0.28 : 0.62 * len;
+      const hd = ry === 0 ? 0.62 * len : 0.28;
+      WORLD_AABBS.push([hx - hw, hx + hw, hz - hd, hz + hd]);
       dummy.position.set(hx, 0.34, hz);
       dummy.rotation.set(0, ry, 0);
       dummy.scale.set(1, 1, len);
@@ -789,6 +860,7 @@ const World3D = (() => {
 
     const globeGeo = new THREE.SphereGeometry(0.21, 12, 10);
     lampDefs.forEach(([x, z, dir], i) => {
+      WORLD_CIRCLES.push([x, z, 0.26]);
       dummy.position.set(x, 0.13, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
       lampBases.setMatrixAt(i, dummy.matrix);
 
@@ -1146,14 +1218,30 @@ const World3D = (() => {
     meG.position.set(myPos.x, 0, myPos.z);
     scene.add(meG);
 
-    // AI Neighbors
+    // AI Neighbors & Kak Dini Tutor 3D
     NPCS_OUT.forEach(n => {
       const a = makeAvatar(n.color, n.name, n.msg, n.hair, n.gender);
       a.g.position.set(n.x, 0, n.z);
       a.g.traverse(o => { o.userData.npcId = n.npcId; o.userData.npcName = n.name; });
       scene.add(a.g);
-      others[n.id] = { ...a, x: n.x, z: n.z, rot: 0, isNpc: true, baseX: n.x };
+      others[n.id] = { ...a, x: n.x, z: n.z, rot: 0, isNpc: true, baseX: n.x, stationary: !!n.stationary };
+      if (n.stationary) WORLD_CIRCLES.push([n.x, n.z, 0.42]);
     });
+
+    // 3D Floating Golden Quest Waypoint Beacon di Perumahan
+    beaconG = new THREE.Group();
+    const bRingM = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xfbbf24, emissiveIntensity: 2.0, roughness: 0.25, toneMapped: false });
+    const bRing = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.055, 10, 28), bRingM);
+    bRing.rotation.x = Math.PI / 2; bRing.position.y = 0.08;
+    const bDia = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xfde047, emissiveIntensity: 2.2, roughness: 0.2, toneMapped: false }));
+    bDia.position.y = 2.6;
+    const bBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.35, 2.3, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+    bBeam.position.y = 1.2;
+    beaconG.add(bRing, bDia, bBeam);
+    beaconG.userData = { ring: bRing, diamond: bDia };
+    beaconG.traverse(o => { o.raycast = () => {}; });
+    beaconG.visible = false;
+    scene.add(beaconG);
 
     if (companionCfg) spawnCompanion();
     updateWorldDayNight(true);
@@ -1166,6 +1254,7 @@ const World3D = (() => {
   }
 
   function openCafe() {
+    if (typeof QuestSys !== 'undefined') QuestSys.complete('q6_cafe');
     const m = $('#modal');
     const menu = [
       ['Kopi Susu Gula Aren', 18000, 35, 20, '<i class="fa-solid fa-mug-hot"></i>'],
@@ -1175,7 +1264,7 @@ const World3D = (() => {
     const friends = getFriendPool();
     const hasComp = !!companionCfg;
     m.innerHTML = `<div class="mbox">
-      <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-mug-hot"></i> Kafe DBA</h3><span class="tag ok">Rp${P.money.toLocaleString('id')}</span><button data-close aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-mug-hot"></i> Kafe DBA</h3><span class="tag ok">RAIE Rp${P.money.toLocaleString('id')}</span><button data-close aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="card"><b>Menu Kafe</b>
         ${menu.map(([n, pr, en, fo, icHtml], i) => `<div class="row" style="margin-top:8px"><span style="font-size:18px;width:26px;text-align:center;color:var(--acc)">${icHtml}</span><div style="flex:1"><b>${n}</b><div class="mut" style="font-size:11.5px">+${en} Energi, +${fo} Fokus</div></div><button class="pri" data-cf="${i}">Rp${pr.toLocaleString('id')}</button></div>`).join('')}
       </div>
@@ -1204,8 +1293,10 @@ const World3D = (() => {
     m.onclick = e => { if (e.target === m) close(); };
     $$('[data-cf]', m).forEach(b => b.onclick = () => {
       const [n, pr, en, fo] = menu[+b.dataset.cf];
-      if (P.money < pr) return toast('Uang belum cukup!', true);
-      P.money -= pr; tick(10, en, fo); beep('ok'); save(); toast(`Menikmati ${n}! Energi & fokus naik.`); openCafe();
+      if (P.money < pr) return toast('Saldo RAIE belum cukup!', true);
+      P.money -= pr;
+      if (typeof logRaie === 'function') logRaie(-pr, `Kafe DBA · ${n}`);
+      tick(10, en, fo); beep('ok'); save(); toast(`Menikmati ${n}! Energi & fokus naik.`); openCafe();
     });
     $('#cfWfc', m).onclick = () => {
       P.wfcBonus = true;
@@ -1252,15 +1343,16 @@ const World3D = (() => {
   }
 
   function openOffice() {
+    if (typeof QuestSys !== 'undefined') QuestSys.complete('q7_office');
     const m = $('#modal'), claimed = P.lastShiftDay === P.day;
     m.innerHTML = `<div class="mbox">
       <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-building"></i> Kantor & Gedung Server DBA</h3><button data-close aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="card"><b><i class="fa-solid fa-clipboard-check"></i> Absen Shift Harian (Hari ${P.day})</b>
-        <p class="mut" style="font-size:12px;margin:4px 0 8px">Cek server harian dan klaim tunjangan kehadiran +Rp75.000 setiap hari!</p>
-        <button class="pri" id="offShift" ${claimed ? 'disabled' : ''} style="width:100%">${claimed ? '<i class="fa-solid fa-circle-check"></i> Sudah Absen Hari Ini' : '<i class="fa-solid fa-check"></i> Absen Shift (+Rp75.000)'}</button>
+        <p class="mut" style="font-size:12px;margin:4px 0 8px">Cek server harian dan klaim tunjangan kehadiran +Rp75.000 RAIE setiap hari!</p>
+        <button class="pri" id="offShift" ${claimed ? 'disabled' : ''} style="width:100%">${claimed ? '<i class="fa-solid fa-circle-check"></i> Sudah Absen Hari Ini' : '<i class="fa-solid fa-check"></i> Absen Shift (+Rp75.000 RAIE)'}</button>
       </div>
       <div class="card"><b><i class="fa-solid fa-bolt"></i> Tantangan Cepat SQL (90 Detik)</b>
-        <p class="mut" style="font-size:12px;margin:4px 0 8px">Uji kecepatan query SQL-mu di ruang server kantor. Hadiah: +Rp100.000 & +100 XP!</p>
+        <p class="mut" style="font-size:12px;margin:4px 0 8px">Uji kecepatan query SQL-mu di ruang server kantor. Hadiah: +Rp100.000 RAIE & +100 XP!</p>
         <button class="pri" id="offChallenge" style="width:100%"><i class="fa-solid fa-bolt"></i> Mulai Tantangan Cepat</button>
       </div>
     </div>`;
@@ -1269,8 +1361,10 @@ const World3D = (() => {
     $('[data-close]', m).onclick = close;
     m.onclick = e => { if (e.target === m) close(); };
     $('#offShift', m).onclick = () => {
-      P.lastShiftDay = P.day; P.money += 75000; P.xp += 25; beep('ok'); save(); publishScore();
-      toast('Absen shift berhasil! +Rp75.000 & +25 XP'); openOffice();
+      P.lastShiftDay = P.day; P.money += 75000; P.xp += 25;
+      if (typeof logRaie === 'function') logRaie(75000, 'Tunjangan Shift Kantor DBA');
+      beep('ok'); save(); publishScore();
+      toast('Absen shift berhasil! +Rp75.000 RAIE & +25 XP'); openOffice();
     };
     $('#offChallenge', m).onclick = () => { close(); exit(); startSpeedChallenge(); };
   }
@@ -1366,13 +1460,16 @@ const World3D = (() => {
     // Tick custom shaders (water caustics + wind swaying trees & grass tufts)
     Gfx3D.tickShaders(t);
 
-    // Movement input (camera-yaw relative when orbiting, identical to world axes at yaw = 0)
-    const ix = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
-    const iz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
-    const shiftHeld = !!(keys.ShiftLeft || keys.ShiftRight);
+    // Movement input: Virtual Analog Joystick (#wStick) + WASD / Arrow Keys
+    const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+    const kz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+    const ix = Math.max(-1, Math.min(1, kx + wInput.x));
+    const iz = Math.max(-1, Math.min(1, kz - wInput.y));
+    const stickMag = Math.hypot(ix, iz);
+    const shiftHeld = !!(keys.ShiftLeft || keys.ShiftRight || wSprint || stickMag > 0.92);
     let dirX = 0, dirZ = 0;
 
-    if (ix || iz) {
+    if (stickMag > 0.14) {
       target = null;
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
       dirX = ix * cy + iz * sy;
@@ -1381,7 +1478,7 @@ const World3D = (() => {
       dirX /= len; dirZ /= len;
     } else if (target) {
       const dx = target.x - myPos.x, dz = target.z - myPos.z, d = Math.hypot(dx, dz);
-      if (d < 0.24) target = null;
+      if (d < 0.28) target = null;
       else { dirX = dx / d; dirZ = dz / d; }
     }
 
@@ -1391,9 +1488,9 @@ const World3D = (() => {
     playerVelZ = Gfx3D.damp(playerVelZ, dirZ * targetSpeed, wantMove ? 13 : 15, dt);
 
     const prevX = myPos.x, prevZ = myPos.z, prevRot = myPos.rot;
-    myPos.x = Math.max(-18.2, Math.min(18.2, myPos.x + playerVelX * dt));
-    myPos.z = Math.max(-0.2, Math.min(14.3, myPos.z + playerVelZ * dt));
-    clampOutOfPond(myPos);
+    myPos.x += playerVelX * dt;
+    myPos.z += playerVelZ * dt;
+    resolveWorldCollision(myPos, 0.42);
 
     const actualDx = myPos.x - prevX, actualDz = myPos.z - prevZ;
     const actualSpeed = Math.hypot(actualDx, actualDz) / dt;
@@ -1431,7 +1528,7 @@ const World3D = (() => {
     // Companion articulated follow (~1.45m behind player, sprints if player sprints)
     if (companion && companion.g) {
       const tx = Math.max(-18.2, Math.min(18.2, myPos.x - Math.sin(myPos.rot) * 1.45));
-      const tz = Math.max(-0.3, Math.min(14.2, myPos.z - Math.cos(myPos.rot) * 1.45));
+      const tz = Math.max(-0.6, Math.min(14.5, myPos.z - Math.cos(myPos.rot) * 1.45));
       const dx = tx - companion.x, dz = tz - companion.z, d = Math.hypot(dx, dz);
       const cPrevX = companion.x, cPrevZ = companion.z, cPrevRot = companion.rot;
       if (d > 0.18) {
@@ -1439,7 +1536,7 @@ const World3D = (() => {
         const step = Math.min(d, cSpd * dt);
         companion.x += (dx / d) * step;
         companion.z += (dz / d) * step;
-        clampOutOfPond(companion);
+        resolveWorldCollision(companion, 0.38);
         companion.rot = Gfx3D.dampAngle(companion.rot, Math.atan2(dx, dz), 11, dt);
       } else {
         const faceP = Math.atan2(myPos.x - companion.x, myPos.z - companion.z);
@@ -1457,11 +1554,16 @@ const World3D = (() => {
       });
     }
 
-    // AI Neighbors & Remote Multiplayer Avatars (for..in avoids Object.values array GC)
+    // AI Neighbors, Kak Dini Tutor (stationary) & Remote Multiplayer Avatars
     for (const key in others) {
       const o = others[key];
       if (!o || !o.g) continue;
-      if (o.isNpc) {
+      if (o.isNpc && o.stationary) {
+        const faceP = Math.atan2(myPos.x - o.g.position.x, myPos.z - o.g.position.z);
+        o.rot = Gfx3D.dampAngle(o.rot || 0, faceP, 6, dt);
+        o.g.rotation.y = o.rot;
+        updateAvatarLocomotion(o, dt, t, 0, 0, 0, false, null);
+      } else if (o.isNpc) {
         const nx = o.baseX + Math.sin(t * 0.55 + o.baseX) * 2.2;
         const dx = nx - o.g.position.x;
         const spd = Math.abs(dx) / dt;
@@ -1484,6 +1586,48 @@ const World3D = (() => {
         o.g.rotation.y = o.rot || 0;
         updateAvatarLocomotion(o, dt, t, spd, dr / dt, 0, spd > 5.2, null);
       }
+    }
+
+    // 3D Quest Beacon animation
+    if (beaconG && beaconG.visible) {
+      const { ring, diamond } = beaconG.userData;
+      const pulse = 1 + Math.sin(t * 4) * 0.14;
+      ring.scale.set(pulse, pulse, 1);
+      diamond.position.y = 2.6 + Math.sin(t * 3.4) * 0.22;
+      diamond.rotation.y = t * 2.2;
+    }
+
+    // Contextual nearby interaction button + live Phone unread badge
+    let bestNear = null, bestD = 2.65;
+    for (const [k, sp] of Object.entries(WORLD_SPOTS)) {
+      const d = Math.hypot(sp.x - myPos.x, sp.z - myPos.z);
+      if (d < bestD) { bestD = d; bestNear = { key: k, label: sp.label, act: sp.act }; }
+    }
+    if (!bestNear) {
+      for (const n of NPCS_OUT) {
+        if (n.npcId === 'tutor') continue;
+        const o = others[n.id];
+        if (!o) continue;
+        const d = Math.hypot(o.g.position.x - myPos.x, o.g.position.z - myPos.z);
+        if (d < 2.2) {
+          bestNear = { key: n.id, label: `Ngobrol dengan ${n.name.split(' ')[0]}`, act: () => { activeChat = n.npcId; socialTab = 'ai'; PhoneUI.show('whatsapp'); } };
+          break;
+        }
+      }
+    }
+    nearAct = bestNear;
+    const actBtn = $('#wActBtn');
+    if (actBtn) {
+      actBtn.hidden = !bestNear;
+      if (bestNear && actBtn.dataset.k !== bestNear.key) {
+        actBtn.dataset.k = bestNear.key;
+        actBtn.innerHTML = `<i class="fa-solid fa-hand-pointer"></i> ${safeEsc(bestNear.label)} (E)`;
+      }
+    }
+    const wBadge = $('#wPhBadge');
+    if (wBadge && typeof PhoneNotif !== 'undefined') {
+      const u = PhoneNotif.unreadCount();
+      wBadge.textContent = u > 0 ? (u > 9 ? '9+' : String(u)) : '';
     }
 
     // Ambient Pooled Particles: Pond fountain droplets, rain ground splashes, drifting leaves
@@ -1566,33 +1710,50 @@ const World3D = (() => {
       posAttr.needsUpdate = true;
     }
 
-    // Spring-damped Camera Juice + subtle Sprint FOV (46 -> 52), zero Vector3 allocations
-    const lookAheadX = playerVelX * 0.13;
-    const lookAheadZ = playerVelZ * 0.13;
-    const horizDist = Math.cos(pitch) * dist;
-    const vertDist = Math.sin(pitch) * dist + 1.55;
-    camPosTgt.set(
-      myPos.x + lookAheadX * 0.45 + Math.sin(yaw) * horizDist,
-      vertDist,
-      myPos.z + lookAheadZ * 0.45 + Math.cos(yaw) * horizDist
-    );
-    camLookTgt.set(myPos.x + lookAheadX, 1.15, myPos.z + lookAheadZ);
+    // Camera Juice: 3rd-Person Spring Follow OR 1st-Person POV Mata
+    if (wPov === 'mata') {
+      if (meAv?.headG) meAv.headG.visible = false;
+      const bob = actualSpeed > 0.3 ? Math.abs(Math.sin(meAv.phase)) * 0.045 : 0;
+      const eyeY = 1.58 + bob;
+      camPosTgt.set(myPos.x - Math.sin(yaw) * 0.06, eyeY, myPos.z - Math.cos(yaw) * 0.06);
+      const lookPitch = (pitch - 0.42) * 1.6;
+      camLookTgt.set(myPos.x - Math.sin(yaw) * 4, eyeY - lookPitch, myPos.z - Math.cos(yaw) * 4);
+      camPosCur.copy(camPosTgt);
+      camLookCur.copy(camLookTgt);
+      cam.position.copy(camPosCur);
+      cam.lookAt(camLookCur);
+      const targetFov = isSprinting ? 74 : 68;
+      const nextFov = Gfx3D.damp(cam.fov, targetFov, 7, dt);
+      if (Math.abs(nextFov - cam.fov) > 0.01) { cam.fov = nextFov; cam.updateProjectionMatrix(); }
+    } else {
+      if (meAv?.headG) meAv.headG.visible = true;
+      const lookAheadX = playerVelX * 0.13;
+      const lookAheadZ = playerVelZ * 0.13;
+      const horizDist = Math.cos(pitch) * dist;
+      const vertDist = Math.sin(pitch) * dist + 1.55;
+      camPosTgt.set(
+        myPos.x + lookAheadX * 0.45 + Math.sin(yaw) * horizDist,
+        vertDist,
+        myPos.z + lookAheadZ * 0.45 + Math.cos(yaw) * horizDist
+      );
+      camLookTgt.set(myPos.x + lookAheadX, 1.15, myPos.z + lookAheadZ);
 
-    camPosCur.x = Gfx3D.damp(camPosCur.x, camPosTgt.x, 8.5, dt);
-    camPosCur.y = Gfx3D.damp(camPosCur.y, camPosTgt.y, 8.5, dt);
-    camPosCur.z = Gfx3D.damp(camPosCur.z, camPosTgt.z, 8.5, dt);
-    camLookCur.x = Gfx3D.damp(camLookCur.x, camLookTgt.x, 11, dt);
-    camLookCur.y = Gfx3D.damp(camLookCur.y, camLookTgt.y, 11, dt);
-    camLookCur.z = Gfx3D.damp(camLookCur.z, camLookTgt.z, 11, dt);
+      camPosCur.x = Gfx3D.damp(camPosCur.x, camPosTgt.x, 8.5, dt);
+      camPosCur.y = Gfx3D.damp(camPosCur.y, camPosTgt.y, 8.5, dt);
+      camPosCur.z = Gfx3D.damp(camPosCur.z, camPosTgt.z, 8.5, dt);
+      camLookCur.x = Gfx3D.damp(camLookCur.x, camLookTgt.x, 11, dt);
+      camLookCur.y = Gfx3D.damp(camLookCur.y, camLookTgt.y, 11, dt);
+      camLookCur.z = Gfx3D.damp(camLookCur.z, camLookTgt.z, 11, dt);
 
-    cam.position.copy(camPosCur);
-    cam.lookAt(camLookCur);
+      cam.position.copy(camPosCur);
+      cam.lookAt(camLookCur);
 
-    const targetFov = isSprinting ? 52 : 46;
-    const nextFov = Gfx3D.damp(cam.fov, targetFov, 7, dt);
-    if (Math.abs(nextFov - cam.fov) > 0.01) {
-      cam.fov = nextFov;
-      cam.updateProjectionMatrix();
+      const targetFov = isSprinting ? 52 : 46;
+      const nextFov = Gfx3D.damp(cam.fov, targetFov, 7, dt);
+      if (Math.abs(nextFov - cam.fov) > 0.01) {
+        cam.fov = nextFov;
+        cam.updateProjectionMatrix();
+      }
     }
 
     if (pipeline) pipeline.render();
@@ -1649,14 +1810,18 @@ const World3D = (() => {
           <button id="wGfx" title="Ubah Kualitas Grafis 3D (Low 60fps / High Bloom+AO+Refleksi)"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>${initQ}</span></button>
           <button id="wPhone"><i class="fa-solid fa-mobile-screen-button"></i> HP</button>
         </div>
-        <div class="dpad" aria-label="Kontrol jalan">
-          <button data-k="KeyW" style="grid-column:2" aria-label="Maju"><i class="fa-solid fa-chevron-up"></i></button>
-          <button data-k="KeyA" style="grid-row:2;grid-column:1" aria-label="Kiri"><i class="fa-solid fa-chevron-left"></i></button>
-          <button data-k="KeyS" style="grid-row:2;grid-column:2" aria-label="Mundur"><i class="fa-solid fa-chevron-down"></i></button>
-          <button data-k="KeyD" style="grid-row:2;grid-column:3" aria-label="Kanan"><i class="fa-solid fa-chevron-right"></i></button>
+        <div id="wStick" aria-label="Analog jalan perumahan" role="application"><i></i></div>
+        <div id="wActionHud">
+          <button id="wActBtn" class="pri" hidden></button>
+          <div class="act-pad">
+            <button id="wSprintBtn" title="Mode Lari (Shift)" aria-pressed="false"><i class="fa-solid fa-person-running"></i><small>Lari</small></button>
+            <button id="wPovBtn" title="Ganti sudut kamera 3rd / 1st Person"><i class="fa-solid fa-eye"></i><small>3rd POV</small></button>
+            <button id="wPhoneHud" title="Buka Smartphone"><i class="fa-solid fa-mobile-screen-button"></i><i class="hbadge" id="wPhBadge"></i><small>HP</small></button>
+            <button id="wFsBtn" title="Layar Penuh & Mode Horizontal"><i class="fa-solid fa-expand"></i><small>Full</small></button>
+          </div>
         </div>
         <form id="wChat" class="world-chat">
-          <input name="m" maxlength="100" placeholder="Chat ke pemain sekitar... (WASD + Shift lari / D-Pad / klik tanah)" autocomplete="off">
+          <input name="m" maxlength="100" placeholder="Chat ke pemain sekitar... (Analog / WASD + Shift lari / klik tanah)" autocomplete="off">
           <button class="pri"><i class="fa-solid fa-paper-plane"></i> Kirim</button>
         </form>`;
       document.body.append(wrap);
@@ -1664,6 +1829,19 @@ const World3D = (() => {
       $('#wCafe', wrap).onclick = openCafe;
       $('#wOffice', wrap).onclick = openOffice;
       $('#wPhone', wrap).onclick = () => PhoneUI.toggle();
+      $('#wPhoneHud', wrap).onclick = () => PhoneUI.toggle();
+      $('#wFsBtn', wrap).onclick = () => { if (typeof toggleFullscreen === 'function') toggleFullscreen(true); };
+      $('#wActBtn', wrap).onclick = () => { if (nearAct?.act) { if (typeof beep === 'function') beep(); nearAct.act(); } };
+      $('#wSprintBtn', wrap).onclick = e => {
+        wSprint = !wSprint;
+        e.currentTarget.setAttribute('aria-pressed', wSprint);
+      };
+      $('#wPovBtn', wrap).onclick = e => {
+        wPov = wPov === 'third' ? 'mata' : 'third';
+        const sm = $('small', e.currentTarget);
+        if (sm) sm.textContent = wPov === 'mata' ? '1st POV' : '3rd POV';
+        toast(wPov === 'mata' ? 'Mode POV Orang Pertama (Geser layar untuk menoleh)' : 'Mode Kamera Orang Ketiga');
+      };
       $('#wGfx', wrap).onclick = () => {
         const m = Gfx3D.toggleQuality();
         if (typeof save === 'function') save();
@@ -1671,11 +1849,24 @@ const World3D = (() => {
           ? 'Grafis 3D: HIGH (Shadow 2048, SSAO, Bloom HDR & Refleksi Kolam)'
           : 'Grafis 3D: LOW (Prioritas 60 FPS)');
       };
-      $$('.dpad [data-k]', wrap).forEach(b => {
-        const k = b.dataset.k;
-        b.onpointerdown = e => { e.preventDefault(); keys[k] = true; };
-        b.onpointerup = b.onpointerleave = b.onpointercancel = () => { keys[k] = false; };
-      });
+
+      // Virtual Analog Joystick untuk Perumahan 3D
+      const st = $('#wStick', wrap), kn = $('i', st);
+      let wPid = null;
+      const moveWStick = e => {
+        const r = st.getBoundingClientRect(), max = r.width / 2;
+        let x = e.clientX - r.left - max, y = e.clientY - r.top - max;
+        const d = Math.hypot(x, y);
+        if (d > max) { x *= max / d; y *= max / d; }
+        kn.style.transform = `translate(${x * 0.7}px,${y * 0.7}px)`;
+        wInput.x = x / max; wInput.y = -y / max;
+        st.classList.toggle('sprint', Math.hypot(wInput.x, wInput.y) > 0.86 || wSprint);
+      };
+      const dropWStick = () => { wPid = null; kn.style.transform = ''; st.classList.remove('sprint'); wInput.x = 0; wInput.y = 0; };
+      st.onpointerdown = e => { e.preventDefault(); wPid = e.pointerId; st.setPointerCapture(wPid); moveWStick(e); };
+      st.onpointermove = e => { if (e.pointerId === wPid) moveWStick(e); };
+      st.onpointerup = st.onpointercancel = dropWStick;
+
       $('#wChat', wrap).onsubmit = e => {
         e.preventDefault();
         const t = e.target.m.value.trim(); e.target.m.value = ''; if (!t) return;
@@ -1701,7 +1892,7 @@ const World3D = (() => {
         if (!wDrag) return;
         const dx = e.clientX - wx, dy = e.clientY - wy;
         if (Math.hypot(dx, dy) > 5) wMoved = true;
-        if (wMoved) { yaw -= dx * 0.006; pitch = Math.max(0.20, Math.min(1.05, pitch + dy * 0.005)); }
+        if (wMoved) { yaw -= dx * 0.006; pitch = Math.max(0.18, Math.min(1.05, pitch + dy * 0.005)); }
         wx = e.clientX; wy = e.clientY;
       };
       renderer.domElement.onpointercancel = () => { wDrag = false; };
@@ -1717,18 +1908,28 @@ const World3D = (() => {
           if (h.object.userData.place === 'cafe') { openCafe(); return; }
           if (h.object.userData.place === 'office') { openOffice(); return; }
           if (h.object.userData.companionName) { toast(`${h.object.userData.companionName} sedang menemanimu keliling Perumahan DBA!`); return; }
-          if (h.object.userData.npcId) { activeChat = h.object.userData.npcId; socialTab = 'ai'; PhoneUI.show('chat'); return; }
-          if (h.object.userData.playerId) { toast(`Kamu menyapa ${h.object.userData.playerName}! Buka HP -> Chat untuk tambah teman.`); return; }
-          if (h.object.userData.ground) { target = { x: h.point.x, z: h.point.z }; return; }
+          if (h.object.userData.npcId === 'tutor') { window.openMapTutor?.(); return; }
+          if (h.object.userData.npcId) { activeChat = h.object.userData.npcId; socialTab = 'ai'; PhoneUI.show('whatsapp'); return; }
+          if (h.object.userData.playerId) { toast(`Kamu menyapa ${h.object.userData.playerName}! Buka HP -> WhatsApp untuk ngobrol.`); return; }
+          if (h.object.userData.ground) {
+            const pt = { x: h.point.x, z: h.point.z };
+            resolveWorldCollision(pt, 0.44);
+            target = pt;
+            return;
+          }
         }
       };
       renderer.domElement.addEventListener('wheel', e => {
         e.preventDefault();
-        dist = Math.max(6.5, Math.min(18, dist + e.deltaY * 0.008));
+        dist = Math.max(6.0, Math.min(18, dist + e.deltaY * 0.008));
       }, { passive: false });
       addEventListener('resize', resize);
-      addEventListener('blur', () => { keys = {}; });
-      addEventListener('keydown', e => { if (active && !e.target.closest('input,textarea')) keys[e.code] = true; });
+      addEventListener('blur', () => { keys = {}; wInput.x = 0; wInput.y = 0; });
+      addEventListener('keydown', e => {
+        if (!active || e.target.closest('input,textarea')) return;
+        keys[e.code] = true;
+        if (e.code === 'KeyE' && nearAct?.act) { e.preventDefault(); nearAct.act(); }
+      });
       addEventListener('keyup', e => { keys[e.code] = false; });
     } else {
       updateWorldDayNight(true);
@@ -1737,7 +1938,7 @@ const World3D = (() => {
       if (companionCfg && !companion) spawnCompanion();
     }
     myPos = { x: 0, z: 2.4, rot: 0 };
-    playerVelX = 0; playerVelZ = 0; playerPrevSpeed = 0;
+    playerVelX = 0; playerVelZ = 0; playerPrevSpeed = 0; wInput.x = 0; wInput.y = 0;
     if (meG) { meG.position.set(myPos.x, 0, myPos.z); meG.rotation.y = 0; }
     if (companion && companion.g) {
       companion.x = -1.1; companion.z = 3.2; companion.rot = 0; companion.prevSpeed = 0;
@@ -1748,6 +1949,7 @@ const World3D = (() => {
     resize();
     applyQuality(Gfx3D.quality());
     snapCamera();
+    if (typeof QuestSys !== 'undefined') { QuestSys.complete('q5_outside'); QuestSys.syncBeacon(); }
     if (typeof Cloud !== 'undefined' && Cloud.online && typeof uid !== 'undefined' && uid) {
       Cloud.db.ref('dbsim/world/' + uid).onDisconnect().remove().catch(() => {});
       pushPresence(true);
@@ -1758,13 +1960,13 @@ const World3D = (() => {
     }
     if (!raf) raf = requestAnimationFrame(animate);
     setTimeout(() => { hideFade(); transitioning = false; }, 40);
-    toast('Selamat datang di Perumahan DBA! Klik Rumahmu untuk masuk kembali ke kamar.');
+    toast('Selamat datang di Perumahan DBA! Gunakan Analog untuk jelajahi Kafe DBA, Kantor, atau temui Kak Dini.');
   }
 
   function exit() {
     if (transitioning) return;
     transitioning = true;
-    active = false; keys = {}; target = null;
+    active = false; keys = {}; target = null; wInput.x = 0; wInput.y = 0; wSprint = false;
     playerVelX = 0; playerVelZ = 0; playerPrevSpeed = 0;
     if (typeof Cloud !== 'undefined' && Cloud.online && typeof uid !== 'undefined' && uid) {
       Cloud.db.ref('dbsim/world/' + uid).remove().catch(() => {});
@@ -1777,9 +1979,10 @@ const World3D = (() => {
         $('#room').style.display = 'flex';
         room();
       }
+      if (typeof QuestSys !== 'undefined') QuestSys.syncBeacon();
       setTimeout(() => { hideFade(); transitioning = false; }, 40);
     }, 220);
   }
 
-  return { enter, exit, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion, applyQuality };
+  return { enter, exit, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion, applyQuality, setBeacon };
 })();

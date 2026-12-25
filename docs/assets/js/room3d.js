@@ -19,7 +19,7 @@ const Room3D = (() => {
   let camMode = 'bebas', seated = true, job = null, last = 0, sway = { yaw: 0, pitch: 0 }, sensorOn = false, base = null;
   let mood = { hungry: false, tired: false };
   let headGlanceYaw = 0;
-  let vis = null;
+  let vis = null, tutorRig = null, beaconG = null, walkStuckT = 0;
   let curWeather = 'cerah', lastEnvMood = '', lastFloorKey = '', lastWallKey = '';
   let shakeAmt = 0, steamEmitT = 0, cookEmitT = 0, acEmitT = 0, plantEmitT = 0;
   let pSprinting = false;
@@ -34,12 +34,13 @@ const Room3D = (() => {
   // Dimensi studio WFH: x [-4.5 .. 6.5] (11m), z [-3.5 .. 4.5] (8m)
   const ROOM = { minX: -4.5, maxX: 6.5, minZ: -3.5, maxZ: 4.5, cx: 1.0, cz: 0.5 };
   const CHAIR = { x: 0.25, z: -1.55 };
+  const TUTOR_POS = { x: 2.15, z: -0.35, r: 0.36 };
   // [xMin, xMax, zMin, zMax, optionalPropNeed]
   const BLOCKS = [
     [-4.45, -2.35, 0.05, 3.20],           // kasur
     [-4.45, -3.55, -1.10, 0.02],          // lemari pakaian
     [-1.45, 1.90, -3.35, -1.60],          // meja kerja
-    [-0.25, 0.75, -1.95, -1.05],          // kursi kerja
+    [-0.25, 0.75, -1.95, -1.14],          // kursi kerja
     [-2.90, -1.80, -3.35, -2.35],         // meja buku
     [-1.95, -1.30, -3.35, -2.55, 'plant'],
     [1.70, 2.75, -3.40, -2.40, 'server'],
@@ -51,21 +52,22 @@ const Room3D = (() => {
   ];
   // stand = tempat karakter berdiri, look = arah hadap, dur = lama animasi
   const SPOTS = {
-    laptop:   { stand: [0.25, -0.80], look: [0.25, -2.45], label: 'Duduk & buka laptop', act: 'laptop' },
+    laptop:   { stand: [0.25, -0.78], look: [0.25, -2.45], label: 'Duduk & buka laptop', act: 'laptop' },
+    tutor:    { stand: [1.45, -0.35], look: [2.15, -0.35], label: 'Tanya Kak Dini (Tutor)', act: 'tutor' },
     coffee:   { stand: [4.95, -0.65], look: [5.85, -0.65], label: 'Ambil kopi', act: 'coffee', dur: 4.2 },
     eat:      { stand: [4.95, -0.25], look: [5.85, -0.45], label: 'Makan roti', act: 'eat', dur: 4.6 },
     water:    { stand: [4.95, -1.05], look: [5.85, -0.95], label: 'Minum air', act: 'water', dur: 3.8 },
     cook:     { stand: [4.95, 0.30], look: [5.96, 0.40], label: 'Masak di dapur mini', act: 'cook', dur: 4.2 },
-    fridge:   { stand: [5.65, -2.05], look: [5.95, -2.95], label: 'Ambil makanan di kulkas', act: 'eat', dur: 4.6, need: 'fridge' },
-    read:     { stand: [-2.35, -2.05], look: [-2.35, -2.85], label: 'Ambil buku', act: 'read', dur: 5 },
+    fridge:   { stand: [5.65, -1.96], look: [5.95, -2.95], label: 'Ambil makanan di kulkas', act: 'eat', dur: 4.6, need: 'fridge' },
+    read:     { stand: [-2.35, -1.96], look: [-2.35, -2.85], label: 'Ambil buku', act: 'read', dur: 5 },
     petCat:   { stand: [0.45, 2.15], look: [0.45, 1.55], label: 'Elus kucing', act: 'petCat', dur: 2.6, need: 'cat' },
     feedCat:  { stand: [1.15, 2.20], look: [1.15, 1.55], label: 'Beri makan kucing', act: 'feedCat', dur: 3.0, need: 'cat' },
     plant:    { stand: [-1.62, -2.20], look: [-1.62, -2.95], label: 'Siram tanaman', act: 'plant', dur: 3, need: 'plant' },
-    sleep:    { stand: [-2.05, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep' },
+    sleep:    { stand: [-1.96, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep' },
     wardrobe: { stand: [-3.10, -0.54], look: [-4.08, -0.54], label: 'Buka lemari & ganti outfit', act: 'wardrobe' },
     outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Keluar rumah', act: 'outside' }
   };
-  let yaw = 0.52, pitch = 0.44, dist = 10.6, dragging = false, dragMoved = false, px = 0, py = 0;
+  let yaw = 0.48, pitch = 0.38, dist = 8.8, dragging = false, dragMoved = false, px = 0, py = 0;
 
   const WALLS = {
     navy:  { c: [0x24344d, 0x1c293f], preset: 'plaster' },
@@ -1215,6 +1217,37 @@ const Room3D = (() => {
     frG.traverse(o => { if (o.isMesh) o.userData.spot = 'fridge'; });
     scene.add(frG); props.fridge = frG; clickables.push(frG);
 
+    // 7. Kak Dini — Tutor 3D Interaktif langsung di dalam kamar (klik / dekati untuk panduan & quest)
+    tutorRig = makeRig(0x0284c7, 0x3b2316, { outfit: 'blazer', hairStyle: 'long', gender: 'female', pants: 0x0f172a });
+    const glassRimM = mat(0x1e293b, { rough: 0.25, metal: 0.7 });
+    const glL = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 14), glassRimM);
+    glL.position.set(-0.075, 0.23, -0.225); tutorRig.headG.add(glL);
+    const glR = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 14), glassRimM);
+    glR.position.set(0.075, 0.23, -0.225); tutorRig.headG.add(glR);
+    tutorRig.headG.add(box(0.04, 0.01, 0.01, glassRimM, 0, 0.23, -0.225));
+    const tBadge = makeNameBadge('Kak Dini · Tutor');
+    tBadge.sprite.position.set(0, 2.26, 0);
+    tutorRig.root.add(tBadge.sprite);
+    tutorRig.root.position.set(TUTOR_POS.x, 0, TUTOR_POS.z);
+    tutorRig.root.rotation.y = heading(-1, -0.4);
+    tutorRig.root.traverse(o => { if (o.isMesh || o.isSprite) o.userData.act = 'tutor'; });
+    scene.add(tutorRig.root); clickables.push(tutorRig.root);
+
+    // 8. 3D Floating Golden Waypoint Beacon untuk Misi Eksplorasi (QuestSys)
+    beaconG = new THREE.Group();
+    const bMat = hdrGlow(0xfbbf24, 2.1, { transparent: true, opacity: 0.92 });
+    const bRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 10, 28), bMat);
+    bRing.rotation.x = Math.PI / 2; bRing.position.y = 0.05;
+    const bDiamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), hdrGlow(0xfde047, 2.3));
+    bDiamond.position.y = 1.65;
+    const bBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 1.4, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+    bBeam.position.y = 0.72;
+    beaconG.add(bRing, bDiamond, bBeam);
+    beaconG.userData = { ring: bRing, diamond: bDiamond };
+    beaconG.traverse(o => { o.raycast = () => {}; });
+    beaconG.visible = false;
+    scene.add(beaconG);
+
     syncProps();
     updateDayNight();
   }
@@ -1380,9 +1413,73 @@ const Room3D = (() => {
     syncDevices();
   }
 
-  const free = (x, z) =>
-    x > ROOM.minX + 0.35 && x < ROOM.maxX - 0.35 && z > ROOM.minZ + 0.35 && z < ROOM.maxZ - 0.35 &&
-    !BLOCKS.some(([a, b, c, d, need]) => (!need || props[need]?.visible) && x > a && x < b && z > c && z < d);
+  const CHAR_R = 0.24;
+  function free(x, z, r = CHAR_R) {
+    if (x <= ROOM.minX + r + 0.14 || x >= ROOM.maxX - r - 0.14 || z <= ROOM.minZ + r + 0.14 || z >= ROOM.maxZ - r - 0.14) return false;
+    for (let i = 0; i < BLOCKS.length; i++) {
+      const [a, b, c, d, need] = BLOCKS[i];
+      if (need && !props[need]?.visible) continue;
+      if (x > a - r && x < b + r && z > c - r && z < d + r) return false;
+    }
+    if (tutorRig) {
+      const dx = x - TUTOR_POS.x, dz = z - TUTOR_POS.z;
+      if (dx * dx + dz * dz < (r + TUTOR_POS.r) * (r + TUTOR_POS.r)) return false;
+    }
+    return true;
+  }
+  function resolveRoomPos(pos, r = CHAR_R) {
+    pos.x = Math.max(ROOM.minX + r + 0.15, Math.min(ROOM.maxX - r - 0.15, pos.x));
+    pos.z = Math.max(ROOM.minZ + r + 0.15, Math.min(ROOM.maxZ - r - 0.15, pos.z));
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < BLOCKS.length; i++) {
+        const [a, b, c, d, need] = BLOCKS[i];
+        if (need && !props[need]?.visible) continue;
+        const cx = Math.max(a, Math.min(b, pos.x));
+        const cz = Math.max(c, Math.min(d, pos.z));
+        const dx = pos.x - cx, dz = pos.z - cz;
+        const distSq = dx * dx + dz * dz;
+        if (distSq < r * r) {
+          if (distSq > 1e-6) {
+            const dist = Math.sqrt(distSq);
+            pos.x = cx + (dx / dist) * r;
+            pos.z = cz + (dz / dist) * r;
+          } else {
+            const penL = pos.x - a, penR = b - pos.x, penT = pos.z - c, penB = d - pos.z;
+            const m = Math.min(penL, penR, penT, penB);
+            if (m === penL) pos.x = a - r;
+            else if (m === penR) pos.x = b + r;
+            else if (m === penT) pos.z = c - r;
+            else pos.z = d + r;
+          }
+        }
+      }
+      if (tutorRig) {
+        const dx = pos.x - TUTOR_POS.x, dz = pos.z - TUTOR_POS.z;
+        const minD = r + TUTOR_POS.r, dSq = dx * dx + dz * dz;
+        if (dSq < minD * minD) {
+          const d = Math.sqrt(dSq) || 0.001;
+          pos.x = TUTOR_POS.x + (dx / d) * minD;
+          pos.z = TUTOR_POS.z + (dz / d) * minD;
+        }
+      }
+    }
+  }
+  function setBeacon(target, zArg) {
+    if (!beaconG) return;
+    if (target == null) { beaconG.visible = false; return; }
+    let bx, bz;
+    if (typeof target === 'string' && SPOTS[target]) {
+      [bx, bz] = SPOTS[target].stand;
+    } else if (typeof target === 'number' && typeof zArg === 'number') {
+      bx = target; bz = zArg;
+    } else if (typeof target === 'object' && typeof target.x === 'number') {
+      bx = target.x; bz = target.z;
+    } else {
+      beaconG.visible = false; return;
+    }
+    beaconG.position.set(bx, 0, bz);
+    beaconG.visible = true;
+  }
   const heading = (dx, dz) => Math.atan2(-dx, -dz);
   function getUp() { if (!seated) return; seated = false; charG.position.set(CHAIR.x - 0.85, 0, -0.85); }
 
@@ -1395,7 +1492,7 @@ const Room3D = (() => {
       if (Date.now() < preferFridgeUntil || dF < dS) kind = 'fridge';
     }
     const sp = SPOTS[kind]; if (!sp) return;
-    doorJob = null;
+    doorJob = null; walkStuckT = 0;
     getUp();
     job = { kind, sp, phase: 'go', t: 0 }; state = 'walk'; walkTarget = { x: sp.stand[0], z: sp.stand[1] };
   }
@@ -1714,6 +1811,34 @@ const Room3D = (() => {
     updateHairSpring(r, dt, vis.talking ? Math.sin(t * 4.5) * 0.06 : 0, 0);
   }
 
+  function updateTutor(dt, t) {
+    if (!tutorRig || !charG) return;
+    const r = tutorRig, root = r.root;
+    r.upperG.position.y = 0.72 + Math.sin(t * 2.0 + 0.5) * 0.011;
+    r.upperG.scale.y = 1 + Math.sin(t * 2.0 + 0.5) * 0.008;
+    updateBlink(r, t, false, 1);
+    const dx = charG.position.x - root.position.x, dz = charG.position.z - root.position.z;
+    const distP = Math.hypot(dx, dz);
+    const toP = heading(dx, dz);
+    turnObj(root, toP, 5, dt);
+    const wave = distP < 2.35 && !seated;
+    if (wave) {
+      r.armR.rotation.x = dVal(r.armR.rotation.x, 0.3, 10, dt);
+      r.armR.rotation.z = dVal(r.armR.rotation.z, 2.35 + Math.sin(t * 8) * 0.25, 12, dt);
+      r.elbR.rotation.x = dVal(r.elbR.rotation.x, 0.55, 10, dt);
+      r.headG.rotation.x = dVal(r.headG.rotation.x, 0.04 * Math.sin(t * 3), 10, dt);
+    } else {
+      r.armR.rotation.x = dVal(r.armR.rotation.x, Math.sin(t * 1.4) * 0.03, 10, dt);
+      r.armR.rotation.z = dVal(r.armR.rotation.z, 0.08, 10, dt);
+      r.elbR.rotation.x = dVal(r.elbR.rotation.x, 0.14, 10, dt);
+      r.headG.rotation.x = dVal(r.headG.rotation.x, 0, 10, dt);
+    }
+    r.armL.rotation.x = dVal(r.armL.rotation.x, Math.sin(t * 1.4 + 0.6) * 0.03, 10, dt);
+    r.armL.rotation.z = dVal(r.armL.rotation.z, -0.08, 10, dt);
+    r.elbL.rotation.x = dVal(r.elbL.rotation.x, 0.14, 10, dt);
+    updateHairSpring(r, dt, Math.sin(t * 2.0) * 0.015, 0);
+  }
+
   function move(dt, t) {
     let x = input.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     let y = input.y + (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
@@ -1733,9 +1858,9 @@ const Room3D = (() => {
     }
     const spd = mood.tired ? 1.75 : (pSprinting ? 3.45 : 2.25);
     const sp = spd * dt;
-    const nx = charG.position.x + dx * sp, nz = charG.position.z + dz * sp;
-    if (free(nx, charG.position.z)) charG.position.x = nx;
-    if (free(charG.position.x, nz)) charG.position.z = nz;
+    charG.position.x += dx * sp;
+    charG.position.z += dz * sp;
+    resolveRoomPos(charG.position);
     state = 'move';
     return true;
   }
@@ -2107,7 +2232,8 @@ const Room3D = (() => {
     } else if (state === 'walk' && walkTarget) {
       if (doorJob) doorJob.t += dt;
       const dx = walkTarget.x - charG.position.x, dz = walkTarget.z - charG.position.z, d = Math.hypot(dx, dz);
-      if (d < 0.14 || (doorJob && doorJob.t > 3.5)) {
+      if (d < 0.16 || walkStuckT > 0.75 || (doorJob && doorJob.t > 3.5)) {
+        walkStuckT = 0;
         stateT = 0;
         if (doorJob && doorJob.phase === 'walk') {
           doorTarget = 1.28;
@@ -2116,19 +2242,39 @@ const Room3D = (() => {
           doorJob.phase = 'open'; doorJob.t = 0;
           walkTarget = null; state = 'stand';
         } else if (!job) {
-          state = 'stand';
+          walkTarget = null; state = 'stand';
         } else if (job.kind === 'laptop') {
-          job = null; seated = true; state = 'sit';
+          job = null; walkTarget = null; seated = true; state = 'sit';
+        } else if (job.kind === 'tutor') {
+          if (job.sp?.look) charG.rotation.y = heading(job.sp.look[0] - charG.position.x, job.sp.look[1] - charG.position.z);
+          job = null; walkTarget = null; state = 'stand';
+          if (typeof window.openMapTutor === 'function') window.openMapTutor();
         } else if (job.sp.dur) {
           job.phase = 'use'; state = 'use';
         } else {
           if (job.sp?.look) charG.rotation.y = heading(job.sp.look[0] - job.sp.stand[0], job.sp.look[1] - job.sp.stand[1]);
-          job = null; state = 'stand';
+          job = null; walkTarget = null; state = 'stand';
         }
       } else {
-        const step = Math.min(d, 2.4 * dt);
-        charG.position.x += dx / d * step; charG.position.z += dz / d * step;
-        turn(heading(dx, dz), 14, dt);
+        const step = Math.min(d, 2.55 * dt);
+        const ux = dx / d, uz = dz / d;
+        const bx = charG.position.x, bz = charG.position.z;
+        charG.position.x += ux * step;
+        charG.position.z += uz * step;
+        resolveRoomPos(charG.position);
+        const moved = Math.hypot(charG.position.x - bx, charG.position.z - bz);
+        // Jika terhalang furnitur, coba geser menyamping mengitari rintangan
+        if (moved < step * 0.25) {
+          const sx1 = bx - uz * step, sz1 = bz + ux * step;
+          const sx2 = bx + uz * step, sz2 = bz - ux * step;
+          if (free(sx1, sz1)) { charG.position.x = sx1; charG.position.z = sz1; }
+          else if (free(sx2, sz2)) { charG.position.x = sx2; charG.position.z = sz2; }
+          walkStuckT += dt;
+        } else {
+          walkStuckT = Math.max(0, walkStuckT - dt * 2);
+        }
+        const mdx = charG.position.x - bx, mdz = charG.position.z - bz;
+        if (Math.hypot(mdx, mdz) > 0.001) turn(heading(mdx, mdz), 14, dt);
         movingNow = true;
       }
     } else if (state === 'use' && job) {
@@ -2205,10 +2351,18 @@ const Room3D = (() => {
     updateBlink(playerRig, t, state === 'sleep', eyeOpen);
 
     // Bangun dari kasur: berdiri di samping tempat tidur
-    if (state !== 'sleep' && !seated && charG.position.y > 0.5) charG.position.set(-2.05, 0, 1.65);
+    if (state !== 'sleep' && !seated && charG.position.y > 0.5) charG.position.set(-1.96, 0, 1.65);
 
-    // Update pengunjung teman 3D & partikel pooled
+    // Update Kak Dini Tutor 3D, Quest Beacon, Pengunjung & Partikel
+    updateTutor(dt, t);
     updateVisitor(dt, t);
+    if (beaconG && beaconG.visible) {
+      const { ring, diamond } = beaconG.userData;
+      const pulse = 1 + Math.sin(t * 4) * 0.14;
+      ring.scale.set(pulse, pulse, 1);
+      diamond.position.y = 1.62 + Math.sin(t * 3.4) * 0.16;
+      diamond.rotation.y = t * 2.2;
+    }
     if (particlePool) particlePool.update(dt);
 
     placeCamera(dt, t);
@@ -2220,7 +2374,7 @@ const Room3D = (() => {
   function nearby() {
     if (!active || !charG || state === 'sleep' || state === 'use' || state === 'walk') return null;
     if (seated) return null;
-    let best = null, bd = 1.05;
+    let best = null, bd = 1.15;
     for (const [k, sp] of Object.entries(SPOTS)) {
       if (sp.need && !props[sp.need]?.visible) continue;
       const d = Math.hypot(sp.stand[0] - charG.position.x, sp.stand[1] - charG.position.z);
@@ -2298,6 +2452,11 @@ const Room3D = (() => {
           return;
         }
         if (d.act) {
+          if (d.act === 'tutor') {
+            if (typeof ACT !== 'undefined' && typeof ACT.tutor === 'function') ACT.tutor();
+            else if (typeof window.openMapTutor === 'function') window.openMapTutor();
+            return;
+          }
           if (typeof ACT !== 'undefined' && typeof ACT[d.act] === 'function') ACT[d.act]();
           else if (d.act === 'light' || d.act === 'ac' || d.act === 'tv' || d.act === 'gamingpc') {
             const on = toggle(d.act);
@@ -2312,9 +2471,10 @@ const Room3D = (() => {
           return;
         }
         if (d.floor) {
-          const x = Math.max(ROOM.minX + 0.4, Math.min(ROOM.maxX - 0.4, h.point.x));
-          const z = Math.max(ROOM.minZ + 0.4, Math.min(ROOM.maxZ - 0.4, h.point.z));
-          if (free(x, z)) setState('walk', { x, z });
+          const tgt = { x: h.point.x, z: h.point.z };
+          resolveRoomPos(tgt);
+          walkStuckT = 0;
+          setState('walk', tgt);
           return;
         }
       }
@@ -2356,6 +2516,7 @@ const Room3D = (() => {
     renderer.domElement.className = 'c3d';
     if (!visBusyDoor()) doorTarget = 0;
     active = true; resize(); applyQuality(); syncProps(); updateDayNight();
+    if (typeof QuestSys !== 'undefined' && QuestSys.syncBeacon) QuestSys.syncBeacon();
     if (!raf) raf = requestAnimationFrame(animate);
     return true;
   }
@@ -2363,7 +2524,7 @@ const Room3D = (() => {
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
   return {
-    mount, unmount, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality,
+    mount, unmount, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
     stick(x, y) { input.x = x; input.y = y; },
     key(k, down) { down ? keys.add(k) : keys.delete(k); },

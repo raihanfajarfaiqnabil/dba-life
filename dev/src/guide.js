@@ -1,10 +1,11 @@
-/* ---------- Kontrol gerak, kamera 4-arah, Story Intro bersuara, AI Pemantau Layar & Tutorial ---------- */
+/* ---------- Kontrol Analog & Tombol Aksi Game 3D, Kamera Drawer, Story Intro, Kak Dini Tutor & Pemantau Layar ---------- */
 (() => {
   const el = (html, parent = document.body) => { const d = document.createElement('div'); d.innerHTML = html.trim(); parent.append(d.firstChild); return parent.lastChild; };
   const roomEl = $('#room');
-  el(`<div id="stick" aria-label="Joystick gerak" role="application"><i></i></div>`, roomEl);
-  el(`<div id="camTools">
-    <button data-cam="mode" title="Ganti sudut kamera (C)"><i class="fa-solid fa-video"></i> <span>Bebas</span></button>
+  el(`<div id="stick" aria-label="Analog gerak" role="application"><i></i></div>`, roomEl);
+  const startCollapsed = innerWidth <= 760;
+  el(`<div id="camTools" class="${startCollapsed ? 'collapsed' : ''}">
+    <button data-cam="mode" title="Ganti sudut POV kamera (C)"><i class="fa-solid fa-video"></i> <span>Bebas</span></button>
     <div id="camPad" aria-label="Atur arah kamera">
       <span class="sp"></span>
       <button data-orbit="0,-0.14" title="Kamera atas" aria-label="Kamera atas"><i class="fa-solid fa-chevron-up"></i></button>
@@ -17,23 +18,53 @@
       <button data-cam="out" title="Perkecil" aria-label="Perkecil"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
     </div>
     <button data-cam="sensor" title="Sensor gerak HP" aria-pressed="false"><i class="fa-solid fa-compass"></i> <span>Sensor</span></button>
-    <button data-cam="gfx" title="Kualitas Grafis 3D (Low 60fps / High Bloom+AO)"><i class="fa-solid fa-sparkles"></i> <span>${typeof Gfx3D !== 'undefined' && Gfx3D.quality() === 'high' ? 'High' : 'Low'}</span></button>
+    <button data-cam="gfx" title="Kualitas Grafis 3D (Low 60fps / High Bloom+AO)"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>${typeof Gfx3D !== 'undefined' && Gfx3D.quality() === 'high' ? 'High' : 'Low'}</span></button>
     <button data-cam="autovoice" title="AI Pemantau Layar (Auto-Voice)" aria-pressed="${P.autoVoice !== false}"><i class="fa-solid fa-headset"></i> <span>AI Voice</span></button>
     <button data-cam="help" title="Tutorial"><i class="fa-solid fa-circle-question"></i> <span>Bantuan</span></button>
   </div>`, roomEl);
-  const actBtn = el(`<button id="useBtn" class="pri" hidden></button>`, roomEl);
 
-  const NAMES = { bebas: 'Bebas', belakang: 'Belakang', depan: 'Depan', mata: 'Mata', atas: 'Atas' };
-  let sensorOn = false, near = null;
+  const actionHud = el(`<div id="actionHud">
+    <button id="useBtn" class="pri" hidden></button>
+    <div class="act-pad">
+      <button id="hudSprint" title="Tahan untuk Lari (Shift)" aria-pressed="false"><i class="fa-solid fa-person-running"></i><small>Lari</small></button>
+      <button id="hudPov" title="Ganti POV Kamera (C)"><i class="fa-solid fa-eye"></i><small>POV</small></button>
+      <button id="hudRoomPhone" title="Buka Smartphone"><i class="fa-solid fa-mobile-screen-button"></i><i class="hbadge" id="roomPhBadge"></i><small>HP</small></button>
+      <button id="hudCamToggle" title="Kontrol Kamera & Opsi" aria-pressed="${!startCollapsed}"><i class="fa-solid fa-sliders"></i><small>Kamera</small></button>
+    </div>
+  </div>`, roomEl);
+  const actBtn = $('#useBtn', actionHud);
+
+  const NAMES = { bebas: 'Bebas', belakang: 'Belakang', depan: 'Depan', mata: 'POV Mata', atas: 'Atas' };
+  let sensorOn = false, near = null, sprintToggle = false;
   const roomVisible = () => Room3D.isActive() && $('#os').style.display !== 'block' && $('#modal').hidden && !$('#storyOverlay');
   const cycle = () => {
     const m = Room3D.cycleCamera();
-    $('[data-cam=mode] span').textContent = NAMES[m] || m;
-    say(m === 'belakang' || m === 'mata' ? `Kamera ${NAMES[m]}: joystick atas/bawah jalan, kiri/kanan belok.` : `Kamera ${NAMES[m] || m}`);
+    const label = NAMES[m] || m;
+    const sp = $('[data-cam=mode] span'); if (sp) sp.textContent = label;
+    const povSm = $('#hudPov small'); if (povSm) povSm.textContent = m === 'mata' ? '1st POV' : m === 'belakang' ? '3rd POV' : label;
+    say(m === 'belakang' || m === 'mata' ? `Mode ${label}: analog atas/bawah jalan, kiri/kanan belok.` : `Kamera ${label}`);
   };
-  const use = () => { if (near) { beep(); ACT[near.act]?.(); } };
+  const use = () => {
+    if (!near) return;
+    beep();
+    if (near.act === 'tutor') return window.openMapTutor?.();
+    ACT[near.act]?.();
+  };
   actBtn.onclick = use;
   $('[data-cam=mode]').onclick = cycle;
+  $('#hudPov').onclick = cycle;
+  $('#hudRoomPhone').onclick = () => PhoneUI.toggle();
+  $('#hudCamToggle').onclick = e => {
+    const ct = $('#camTools');
+    const col = ct.classList.toggle('collapsed');
+    e.currentTarget.setAttribute('aria-pressed', !col);
+  };
+  const spBtn = $('#hudSprint');
+  spBtn.onclick = () => {
+    sprintToggle = !sprintToggle;
+    spBtn.setAttribute('aria-pressed', sprintToggle);
+    Room3D.key('shift', sprintToggle);
+  };
   $('[data-cam=in]').onclick = () => Room3D.zoomBy(0.85);
   $('[data-cam=out]').onclick = () => Room3D.zoomBy(1.18);
   $('[data-cam=help]').onclick = () => Tutorial.start();
@@ -51,6 +82,7 @@
   $('[data-cam=autovoice]').onclick = e => {
     P.autoVoice = P.autoVoice === false;
     e.currentTarget.setAttribute('aria-pressed', P.autoVoice);
+    if (!P.autoVoice && monitorPill) { hush(); monitorPill.hidden = true; }
     save();
     toast(P.autoVoice ? 'AI Pemantau Layar (Auto-Voice) aktif' : 'AI Pemantau Layar dimatikan');
   };
@@ -77,9 +109,12 @@
     const r = stick.getBoundingClientRect(), max = r.width / 2;
     let x = e.clientX - r.left - max, y = e.clientY - r.top - max; const d = Math.hypot(x, y);
     if (d > max) { x *= max / d; y *= max / d; }
-    knob.style.transform = `translate(${x * 0.7}px,${y * 0.7}px)`; Room3D.stick(x / max, -y / max);
+    knob.style.transform = `translate(${x * 0.7}px,${y * 0.7}px)`;
+    const nx = x / max, ny = -y / max;
+    stick.classList.toggle('sprint', Math.hypot(nx, ny) > 0.85 || sprintToggle);
+    Room3D.stick(nx, ny);
   };
-  const drop = () => { pid = null; knob.style.transform = ''; Room3D.stick(0, 0); };
+  const drop = () => { pid = null; knob.style.transform = ''; stick.classList.remove('sprint'); Room3D.stick(0, 0); };
   stick.onpointerdown = e => { pid = e.pointerId; stick.setPointerCapture(pid); moveStick(e); };
   stick.onpointermove = e => { if (e.pointerId === pid) moveStick(e); };
   stick.onpointerup = stick.onpointercancel = drop;
@@ -92,17 +127,30 @@
     if (k === 'e') use();
     if (k === 'c') cycle();
   });
-  addEventListener('keyup', e => Room3D.key(e.key.toLowerCase(), false));
-  addEventListener('blur', () => { Room3D.release(); drop(); });
+  addEventListener('keyup', e => {
+    const k = e.key.toLowerCase();
+    if (k === 'shift' && sprintToggle) return;
+    Room3D.key(k, false);
+  });
+  addEventListener('blur', () => { sprintToggle = false; spBtn.setAttribute('aria-pressed', 'false'); Room3D.release(); drop(); });
 
   const layout = () => {
     const on = roomVisible();
-    for (const n of [stick, $('#camTools')]) n.hidden = !on;
-    const dock = $('.room-dock'), top = dock ? $('#room').getBoundingClientRect().bottom - dock.getBoundingClientRect().top : 80;
-    stick.style.bottom = top + 12 + 'px'; actBtn.style.bottom = top + 30 + 'px';
+    for (const n of [stick, actionHud, $('#camTools')]) n.hidden = !on;
+    const dock = $('.room-dock'), top = dock ? $('#room').getBoundingClientRect().bottom - dock.getBoundingClientRect().top : 64;
+    stick.style.bottom = (top + 22) + 'px';
+    actionHud.style.bottom = (top + 22) + 'px';
     near = on ? Room3D.nearby() : null;
     actBtn.hidden = !near;
-    if (near && actBtn.textContent !== near.label) actBtn.textContent = near.label;
+    if (near) {
+      const txt = `<i class="fa-solid fa-hand-pointer"></i> ${esc(near.label)} (E)`;
+      if (actBtn.dataset.k !== near.key) { actBtn.dataset.k = near.key; actBtn.innerHTML = txt; }
+    }
+    const nb = $('#roomPhBadge');
+    if (nb && typeof PhoneNotif !== 'undefined') {
+      const u = PhoneNotif.unreadCount();
+      nb.textContent = u > 0 ? (u > 9 ? '9+' : String(u)) : '';
+    }
     if (!on) Room3D.release();
   };
   setInterval(layout, 200); layout();
@@ -124,7 +172,7 @@
     .replace(/```[\s\S]*?```/g, ' Contoh kodenya ada di layar. ')
     .replace(/(^|\s)\*(?=\s|$)/g, '$1bintang').replace(/(\w)_(?=\w)/g, '$1 ').replace(/[`*#]/g, '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
     .split(/(?<=[.!?:])\s+|\n+/).map(x => x.trim()).filter(Boolean);
-  const spoken = x => x.replace(/\bSQL\b/g, 'es ki el').replace(/\bDBA\b/g, 'de be a').replace(/\bWHERE\b/g, 'wér').replace(/\bWFH\b/g, 'work from home').replace(/\bXAMPP\b/g, 'eks amp').replace(/\bphpMyAdmin\b/gi, 'pe ha pe my admin');
+  const spoken = x => x.replace(/\bSQL\b/g, 'es ki el').replace(/\bDBA\b/g, 'de be a').replace(/\bWHERE\b/g, 'wér').replace(/\bWFH\b/g, 'work from home').replace(/\bXAMPP\b/g, 'eks amp').replace(/\bphpMyAdmin\b/gi, 'pe ha pe my admin').replace(/\bRAIE\b/g, 'rai e');
   function speak(box, onDone) {
     hush();
     const parts = $$('[data-say]', box), id = run;
@@ -156,6 +204,38 @@
     if (!tts) $('[data-voice]', box).hidden = true;
   }
 
+  /* ---------- Dialog Kak Dini (Tutor 3D di Map) ---------- */
+  window.openMapTutor = () => {
+    if (typeof QuestSys !== 'undefined') QuestSys.complete('q1_tutor');
+    const q = typeof QuestSys !== 'undefined' ? QuestSys.current() : null;
+    const m = $('#modal');
+    m.innerHTML = `<div class="mbox" style="max-width:460px">
+      <div class="who">${FACE}<div><b>Kak Dini · Tutor di Map 3D</b><small>Pemandu Karier &amp; Eksplorasi DBA Simulator</small></div><button data-close aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
+      <div class="card" style="margin:8px 0">
+        <div class="talktext">${lines(q ? `Halo ${P.name}! Misi eksplorasimu saat ini adalah: ${q.title}. ${q.hint}` : `Halo ${P.name}! Semua misi pengenalan sudah beres. Kamu bebas eksplorasi Perumahan, Kafe DBA, Freelance Hub, atau latihan di VS Code & SQL Workbench!`)}</div>
+      </div>
+      <div style="display:grid;gap:7px">
+        <button class="pri" id="mtMateri"><i class="fa-solid fa-book-open"></i> Buka Materi Lengkap (Pengertian, Fungsi &amp; Praktik)</button>
+        <button id="mtVsc"><i class="fa-solid fa-code"></i> Buka VS Code IDE &amp; Terminal</button>
+        <button id="mtPromo" class="sponsor-btn"><i class="fa-brands fa-instagram"></i> Follow @raihanevermore · Gratis Rp1.000.000 RAIE!</button>
+        <div class="row">
+          <button id="mtTut" style="flex:1"><i class="fa-solid fa-route"></i> Tutorial UI</button>
+          <button id="mtOut" style="flex:1"><i class="fa-solid fa-door-open"></i> Jelajahi Perumahan</button>
+        </div>
+      </div>
+    </div>`;
+    m.hidden = false;
+    const close = () => { hush(); m.hidden = true; };
+    $('[data-close]', m).onclick = close;
+    m.onclick = e => { if (e.target === m) close(); };
+    $('#mtMateri', m).onclick = () => { close(); launch('materi'); };
+    $('#mtVsc', m).onclick = () => { close(); launch('code'); };
+    $('#mtPromo', m).onclick = () => { close(); window.claimInstagramPromo?.(); };
+    $('#mtTut', m).onclick = () => { close(); Tutorial.start(); };
+    $('#mtOut', m).onclick = () => { close(); ACT.outside(); };
+    speak(m);
+  };
+
   /* ---------- Story Intro Animasi Bersuara (Kisah Freelancer DBA WFH) ---------- */
   const STORY = [
     {
@@ -166,20 +246,20 @@
     },
     {
       title: 'Kelola Server & Database Klien Nyata',
-      tag: 'Bab 2 · XAMPP, phpMyAdmin & Laravel Herd',
-      text: 'Klien dari berbagai perusahaan mengirim proyek database ke email laptopmu. Nyalakan MySQL di XAMPP, kelola tabel di phpMyAdmin, jalankan Laravel Herd, dan buktikan kemampuan SQL kamu.',
-      svg: `<svg viewBox="0 0 640 360"><rect width="640" height="360" fill="#0b1120"/><rect x="65" y="48" width="510" height="264" rx="14" fill="#111827" stroke="#334155" stroke-width="2"/><rect x="65" y="48" width="510" height="34" rx="14" fill="#1e293b"/><circle cx="90" cy="65" r="5" fill="#ef4444"/><circle cx="108" cy="65" r="5" fill="#f59e0b"/><circle cx="126" cy="65" r="5" fill="#22c55e"/><rect x="92" y="106" width="145" height="175" rx="10" fill="#0f172a" stroke="#0284c7"/><rect x="110" y="128" width="110" height="12" rx="4" fill="#38bdf8"/><rect x="110" y="152" width="82" height="10" rx="4" fill="#22c55e"><animate attributeName="width" values="55;105;55" dur="2.5s" repeatCount="indefinite"/></rect><rect x="110" y="174" width="95" height="10" rx="4" fill="#f59e0b"/><rect x="260" y="106" width="290" height="175" rx="10" fill="#050911" stroke="#334155"/><text x="280" y="142" fill="#38bdf8" font-family="monospace" font-size="16">SELECT * FROM klien;</text><text x="280" y="174" fill="#22c55e" font-family="monospace" font-size="14">MySQL 3306 · RUNNING</text><text x="280" y="202" fill="#f8fafc" font-family="monospace" font-size="14">Laravel Herd · PHP 8.3</text><rect x="280" y="226" width="180" height="10" rx="5" fill="#0284c7"><animate attributeName="width" values="40;240;40" dur="3s" repeatCount="indefinite"/></rect></svg>`
+      tag: 'Bab 2 · VS Code, XAMPP, phpMyAdmin & Laravel Herd',
+      text: 'Klien dari berbagai perusahaan mengirim proyek database ke email laptopmu. Gunakan VS Code dengan Terminal, nyalakan MySQL di XAMPP, kelola tabel di phpMyAdmin, dan buktikan kemampuan SQL kamu.',
+      svg: `<svg viewBox="0 0 640 360"><rect width="640" height="360" fill="#0b1120"/><rect x="65" y="48" width="510" height="264" rx="14" fill="#111827" stroke="#334155" stroke-width="2"/><rect x="65" y="48" width="510" height="34" rx="14" fill="#1e293b"/><circle cx="90" cy="65" r="5" fill="#ef4444"/><circle cx="108" cy="65" r="5" fill="#f59e0b"/><circle cx="126" cy="65" r="5" fill="#22c55e"/><rect x="92" y="106" width="145" height="175" rx="10" fill="#0f172a" stroke="#0284c7"/><rect x="110" y="128" width="110" height="12" rx="4" fill="#38bdf8"/><rect x="110" y="152" width="82" height="10" rx="4" fill="#22c55e"><animate attributeName="width" values="55;105;55" dur="2.5s" repeatCount="indefinite"/></rect><rect x="110" y="174" width="95" height="10" rx="4" fill="#f59e0b"/><rect x="260" y="106" width="290" height="175" rx="10" fill="#050911" stroke="#334155"/><text x="280" y="142" fill="#38bdf8" font-family="monospace" font-size="16">SELECT * FROM klien;</text><text x="280" y="174" fill="#22c55e" font-family="monospace" font-size="14">MySQL 3306 · RUNNING</text><text x="280" y="202" fill="#f8fafc" font-family="monospace" font-size="14">VS Code · Terminal Ready</text><rect x="280" y="226" width="180" height="10" rx="5" fill="#0284c7"><animate attributeName="width" values="40;240;40" dur="3s" repeatCount="indefinite"/></rect></svg>`
     },
     {
-      title: 'Hidup Seimbang, Teman Berkunjung & Dunia Terhubung',
-      tag: 'Bab 3 · Simulator Kamar & Perumahan 3D',
-      text: 'Jaga energi, fokus, dan perut agar tidak lapar. Kamu bisa atur kamera ke segala arah, mengundang teman berkunjung untuk ngobrol suara atau belajar bersama, hingga membuka pintu keluar ke perumahan.',
-      svg: `<svg viewBox="0 0 640 360"><rect width="640" height="360" fill="#0f172a"/><rect x="0" y="250" width="640" height="110" fill="#1e293b"/><rect x="70" y="100" width="95" height="150" rx="4" fill="#7c4a26" stroke="#b45309" stroke-width="4"/><circle cx="148" cy="176" r="6" fill="#fbbf24"/><g><circle cx="265" cy="148" r="24" fill="#f2c29b"/><path d="M235 250q0-68 30-68t30 68z" fill="#0ea5e9"/></g><g><circle cx="385" cy="152" r="24" fill="#f2c29b"/><path d="M355 250q0-66 30-66t30 66z" fill="#22c55e"/><animateTransform attributeName="transform" type="translate" values="0,0;0,-4;0,0" dur="1.8s" repeatCount="indefinite"/></g><rect x="292" y="74" width="150" height="44" rx="14" fill="#1e293b" stroke="#38bdf8"/><text x="367" y="101" text-anchor="middle" fill="#f8fafc" font-size="14" font-family="system-ui">Yuk bahas SQL bareng!</text></svg>`
+      title: 'Jelajahi Map 3D, Temui Tutor & Media Sosial HP',
+      tag: 'Bab 3 · Simulator 3D Realistis & HP Realtime',
+      text: 'Gerakkan karaktermu bebas dengan analog, temui Kak Dini di map untuk panduan, ambil makanan di meja atau dapur, cek notifikasi Instagram, WhatsApp & Threads di HP, lalu keluar rumah menjelajahi perumahan.',
+      svg: `<svg viewBox="0 0 640 360"><rect width="640" height="360" fill="#0f172a"/><rect x="0" y="250" width="640" height="110" fill="#1e293b"/><rect x="70" y="100" width="95" height="150" rx="4" fill="#7c4a26" stroke="#b45309" stroke-width="4"/><circle cx="148" cy="176" r="6" fill="#fbbf24"/><g><circle cx="265" cy="148" r="24" fill="#f2c29b"/><path d="M235 250q0-68 30-68t30 68z" fill="#0ea5e9"/></g><g><circle cx="385" cy="152" r="24" fill="#f2c29b"/><path d="M355 250q0-66 30-66t30 66z" fill="#22c55e"/><animateTransform attributeName="transform" type="translate" values="0,0;0,-4;0,0" dur="1.8s" repeatCount="indefinite"/></g><rect x="292" y="74" width="150" height="44" rx="14" fill="#1e293b" stroke="#38bdf8"/><text x="367" y="101" text-anchor="middle" fill="#f8fafc" font-size="14" font-family="system-ui">Yuk eksplorasi map!</text></svg>`
     },
     {
-      title: 'Bangun Kamar Gaming Impianmu',
-      tag: 'Bab 4 · Upgrade & Berkembang',
-      text: 'Setiap proyek yang selesai memberimu penghasilan DANE dan pengalaman. Beli PC Gaming RGB, AC, Smart TV, sofa, hingga ganti sistem operasi laptop dan HP-mu. Mari kita mulai!',
+      title: 'Kumpulkan Saldo RAIE & Bangun Kamar Gaming',
+      tag: 'Bab 4 · E-Wallet RAIE & Upgrade',
+      text: 'Setiap proyek & misi eksplorasi memberimu saldo RAIE dan XP. Beli PC Gaming RGB, AC, Smart TV, sofa, install aplikasi di HP, dan jangan lupa follow Instagram raihanevermore untuk bonus gratis satu juta rupiah!',
       svg: `<svg viewBox="0 0 640 360"><rect width="640" height="360" fill="#0a0f1d"/><rect x="440" y="45" width="150" height="42" rx="8" fill="#e2e8f0"/><rect x="452" y="75" width="126" height="5" fill="#38bdf8"><animate attributeName="opacity" values=".3;1;.3" dur="1.6s" repeatCount="indefinite"/></rect><rect x="70" y="70" width="190" height="112" rx="8" fill="#0f172a" stroke="#475569" stroke-width="5"/><rect x="80" y="80" width="170" height="92" fill="#0284c7"><animate attributeName="fill" values="#0284c7;#0ea5e9;#10b981;#0284c7" dur="4s" repeatCount="indefinite"/></rect><rect x="290" y="190" width="230" height="14" rx="4" fill="#334155"/><rect x="315" y="128" width="84" height="56" rx="4" fill="#0ea5e9" stroke="#1e293b" stroke-width="4"/><rect x="408" y="128" width="84" height="56" rx="4" fill="#22c55e" stroke="#1e293b" stroke-width="4"/><rect x="290" y="186" width="230" height="4" fill="#38bdf8"><animate attributeName="fill" values="#38bdf8;#22c55e;#f59e0b;#38bdf8" dur="3s" repeatCount="indefinite"/></rect><rect x="85" y="232" width="160" height="62" rx="14" fill="#334155"/></svg>`
     }
   ];
@@ -227,7 +307,7 @@
   }
   window.StoryIntro = { start: startStory };
 
-  /* ---------- AI Pemantau Layar (Auto-Voice Kontekstual) ---------- */
+  /* ---------- AI Pemantau Layar (Auto-Voice Kontekstual · Tombol Close 100% Berfungsi) ---------- */
   const TIPS = {
     'app:sql': 'Kamu membuka SQL Workbench. Baca instruksi di atas, tulis query SQL, lalu klik Jalankan.',
     'app:xampp': 'Ini XAMPP Control Panel. Pastikan Apache dan MySQL berjalan sebelum membuka phpMyAdmin.',
@@ -235,33 +315,51 @@
     'app:herd': 'Laravel Herd siap digunakan. Kelola situs dot test, ganti versi PHP, atau jalankan perintah Artisan.',
     'app:youtube': 'YouTube terbuka. Cari tutorial database, Laravel, atau musik Lo-Fi untuk menemani kerja.',
     'app:browser': 'Browser Chrome siap dipakai untuk mencari referensi atau melihat pratinjau localhost.',
-    'app:code': 'Ini Code Editor untuk membangun halaman web yang terhubung ke database SQL.',
-    'app:dane': 'Ini dompet DANE milikmu untuk cek saldo gaji, top up, atau bayar QRIS.',
+    'app:code': 'Ini VS Code Editor lengkap dengan File Explorer, Terminal bawaan, dan Live Preview.',
+    'app:raie': 'Ini dompet RAIE milikmu untuk cek saldo, top up, transfer, QRIS, dan promo Follow IG.',
+    'app:dane': 'Ini dompet RAIE milikmu untuk cek saldo, top up, transfer, QRIS, dan promo Follow IG.',
     'sql:err': 'Query barusan masih ada error. Coba cek kembali nama tabel, kolom, atau tanda bacanya.',
     'sql:ok': 'Mantap! Query berhasil dieksekusi. Periksa hasil tabelnya lalu klik Kirim Jawaban jika sesuai.',
-    'need:hungry': 'Perutmu mulai lapar. Ambil makanan di meja camilan atau kulkas supaya tetap fokus.',
+    'need:hungry': 'Perutmu mulai lapar. Ambil makanan di meja camilan, dapur, atau kulkas supaya tetap fokus.',
     'need:tired': 'Energimu mulai rendah. Minum kopi hangat atau istirahat di tempat tidur dulu ya.',
     'visitor:in': 'Temanmu baru masuk ke kamar! Kamu bisa mengobrol teks, suara, atau minta diajarkan materi SQL.'
   };
   let lastTipAt = 0, seenTip = {}, monitorPill = null, monitorHide = null;
-  function aiObserve(key, customText) {
-    if (P.autoVoice === false || P.mute || storyEl || card || teacher) return;
-    if (typeof callState !== 'undefined' && callState) return;
+  function dismissMonitor() {
+    clearTimeout(monitorHide);
+    hush();
+    if (monitorPill) monitorPill.hidden = true;
+  }
+  function aiObserve(key, customText, force) {
+    if (!force && (P.autoVoice === false || P.mute || storyEl || card || teacher)) return;
+    if (!force && typeof callState !== 'undefined' && callState) return;
     const msg = customText || TIPS[key];
     if (!msg) return;
     const now = Date.now();
-    if (now - lastTipAt < 18000 || (seenTip[key] && now - seenTip[key] < 90000)) return;
+    if (!force && (now - lastTipAt < 18000 || (seenTip[key] && now - seenTip[key] < 90000))) return;
     lastTipAt = now; seenTip[key] = now;
     if (!monitorPill) {
-      monitorPill = el('<div id="aiMonitorPill" style="position:fixed;right:14px;bottom:66px;z-index:72;max-width:320px;background:rgba(15,23,42,.95);border:1px solid rgba(56,189,248,.45);border-radius:14px;padding:10px 12px;box-shadow:0 14px 36px rgba(0,0,0,.6);display:flex;gap:10px;align-items:flex-start" hidden></div>');
+      monitorPill = el('<div id="aiMonitorPill" role="status" hidden></div>');
     }
     monitorPill.innerHTML = `<div style="width:40px;height:40px;flex:none">${FACE.replace('class="dini"', 'class="dini talk" style="width:40px;height:40px"')}</div>
-      <div style="flex:1;min-width:0;font-size:12.5px"><b style="color:#38bdf8;font-size:11.5px;display:block"><i class="fa-solid fa-headset"></i> Kak Dini · Pemantau Layar</b><div style="color:#e2e8f0;margin-top:2px">${esc(msg)}</div></div>
-      <button data-mx style="min-height:24px;padding:2px 6px;font-size:11px"><i class="fa-solid fa-xmark"></i></button>`;
+      <div style="flex:1;min-width:0;font-size:12.5px">
+        <b style="color:#38bdf8;font-size:11.5px;display:block"><i class="fa-solid fa-headset"></i> Kak Dini · Pemantau Layar</b>
+        <div style="color:#e2e8f0;margin-top:2px">${esc(msg)}</div>
+        <div class="row" style="margin-top:6px;gap:6px">
+          <button data-moff style="min-height:24px;padding:2px 8px;font-size:11px"><i class="fa-solid fa-bell-slash"></i> Matikan</button>
+          <button data-mx style="min-height:24px;padding:2px 8px;font-size:11px" class="pri">Tutup</button>
+        </div>
+      </div>
+      <button data-mx aria-label="Tutup notifikasi" title="Tutup" style="min-height:26px;padding:2px 7px;font-size:12px"><i class="fa-solid fa-xmark"></i></button>`;
     monitorPill.hidden = false;
-    $('[data-mx]', monitorPill).onclick = () => { hush(); monitorPill.hidden = true; };
+    $$('[data-mx]', monitorPill).forEach(b => b.onclick = dismissMonitor);
+    $('[data-moff]', monitorPill).onclick = () => {
+      P.autoVoice = false; save(); dismissMonitor();
+      const av = $('[data-cam=autovoice]'); if (av) av.setAttribute('aria-pressed', 'false');
+      toast('Kak Dini Pemantau Layar dimatikan (bisa dinyalakan lagi di Pengaturan / Taskbar).');
+    };
     clearTimeout(monitorHide);
-    monitorHide = setTimeout(() => { if (monitorPill) monitorPill.hidden = true; }, 8500);
+    monitorHide = setTimeout(dismissMonitor, 8500);
     if (tts && voiceOn && !P.mute && voiceVol() > 0.01) {
       try {
         speechSynthesis.cancel();
@@ -273,7 +371,7 @@
     }
   }
   addEventListener('dbalife-event', ev => { if (ev.detail?.key) aiObserve(ev.detail.key, ev.detail.text); });
-  window.ScreenGuide = { observe: aiObserve };
+  window.ScreenGuide = { observe: aiObserve, close: dismissMonitor };
 
   // Penjelasan untuk tugas yang sedang dikerjakan
   let teacher = null;
@@ -301,16 +399,16 @@
 
   /* ---------- Tutorial: sorot satu hal, jelaskan, tunggu pemain ---------- */
   const STEPS = [
-    { t: 'Selamat datang di DBA Simulator', d: 'Halo, aku Kak Dini! Aku akan menemanimu belajar menjadi Database Administrator WFH. Ikuti sorotan kuning, sekitar 2 menit saja.' },
-    { s: '#stick', t: 'Gerakkan karaktermu', d: 'Geser joystick ini atau tekan WASD. Dekati kopi, makanan, kulkas, buku, atau pintu kamar untuk berinteraksi.' },
-    { s: '#camTools', t: 'Atur kamera segala arah', d: 'Gunakan panah atas, bawah, kiri, kanan untuk memutar kamera, tombol kamera untuk ganti sudut, atau zoom plus dan minus.' },
-    { s: '[data-room=laptop]', t: 'Mulai bekerja', d: 'Tekan Laptop untuk membuka komputer kerjamu.', click: true },
+    { t: 'Selamat datang di DBA Simulator', d: 'Halo, aku Kak Dini! Kamu juga bisa menemuiku langsung di map 3D. Ikuti sorotan kuning ini sekitar 1 menit saja.' },
+    { s: '#stick', t: 'Analog gerak & lari', d: 'Geser analog ini atau tekan WASD untuk bergerak bebas. Dorong penuh atau tekan tombol Lari untuk sprint!' },
+    { s: '#actionHud', t: 'Tombol Aksi & POV Kamera', d: 'Gunakan tombol POV untuk ganti sudut kamera 3rd/1st Person, buka HP, atau tekan tombol biru saat dekat benda & Kak Dini!' },
+    { s: '[data-room=laptop]', t: 'Mulai bekerja di Laptop', d: 'Tekan Laptop untuk membuka komputer kerjamu.', click: true },
     { s: '.dico[data-app=mail]', t: 'Kotak tugas klien', d: 'Semua proyek masuk lewat Email Tugas. Buka sekarang.', click: true },
     { s: '.win [data-m]', t: 'Ambil tugas pertama', d: 'Tekan Kerjakan pada tugas paling atas.', click: true },
     { s: '.win textarea[aria-label="Editor SQL"]', t: 'Tulis SQL di sini', d: 'Baca instruksi di atas editor. Contoh: SELECT * FROM produk;' },
     { s: '.win [data-run]', t: 'Jalankan query', d: 'Tekan Jalankan untuk melihat hasil query.', click: true },
-    { s: '.win [data-mi=send]', t: 'Kirim jawaban', d: 'Kalau hasilnya sudah sesuai, kirim untuk mendapat XP dan gaji DANE.', click: true },
-    { t: 'Kamu siap bekerja!', d: 'Coba juga XAMPP, phpMyAdmin, Laravel Herd, YouTube, atau undang teman berkunjung ke kamar. Selamat belajar!' }
+    { s: '.win [data-mi=send]', t: 'Kirim jawaban', d: 'Kalau hasilnya sudah sesuai, kirim untuk mendapat XP dan saldo RAIE.', click: true },
+    { t: 'Siap Eksplorasi!', d: 'Ikuti alur Misi Eksplorasi di pojok kiri atas, cek medsos di HP, atau buka VS Code & Materi Lengkap. Selamat bermain!' }
   ];
   let i = -1, ring, card, timer, advancing = false;
   const target = () => STEPS[i]?.s && [...$$(STEPS[i].s)].find(n => n.getClientRects().length);

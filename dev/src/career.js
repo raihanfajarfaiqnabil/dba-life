@@ -355,11 +355,13 @@ const _CareerMod = (() => {
   }
 
   function addDaneLog(label, amt) {
+    if (typeof window.logRaie === 'function') { window.logRaie(amt, label); return; }
     const p = getP();
     if (!p) return;
-    p.daneLog ||= [{ label: 'Saldo Awal DBA', amt: 50000, ts: Date.now() }];
-    p.daneLog.unshift({ label: String(label), amt: Math.round(Number(amt) || 0), ts: Date.now() });
-    if (p.daneLog.length > 40) p.daneLog.length = 40;
+    p.raieLog ||= p.daneLog || [{ label: 'Saldo Awal RAIE', amt: 50000, ts: Date.now() }];
+    p.raieLog.unshift({ label: String(label), amt: Math.round(Number(amt) || 0), ts: Date.now() });
+    if (p.raieLog.length > 40) p.raieLog.length = 40;
+    p.daneLog = p.raieLog;
   }
 
   function renderResult(r) {
@@ -779,7 +781,7 @@ CREATE TABLE log_pengiriman(id INTEGER PRIMARY KEY, pengiriman_id INT, status_ba
             <button class="cr-btn sm" data-fl-closecel><i class="fa-solid fa-xmark"></i> Tutup</button>
           </div>
           <div class="cr-row" style="margin-top:9px">
-            <span class="cr-badge ok"><i class="fa-solid fa-wallet"></i> +${rp(cel.pay)} DANE</span>
+            <span class="cr-badge ok"><i class="fa-solid fa-wallet"></i> +${rp(cel.pay)} RAIE</span>
             <span class="cr-badge acc"><i class="fa-solid fa-star"></i> +${cel.xp} XP</span>
             <span class="cr-badge warn"><i class="fa-solid fa-award"></i> Rating ${cel.rating.toFixed(2)}</span>
           </div>
@@ -1126,8 +1128,8 @@ CREATE TABLE log_pengiriman(id INTEGER PRIMARY KEY, pengiriman_id INT, status_ba
         safePublishScore();
         safePhoneRender();
         safeDesktop();
-        safeRefresh('dane', 'board');
-        safeToast(`Kontrak selesai! +${rp(pay)} DANE & +${xpGain} XP!`);
+        safeRefresh('raie', 'board');
+        safeToast(`Kontrak selesai! +${rp(pay)} RAIE & +${xpGain} XP!`);
         render();
       };
 
@@ -1270,8 +1272,8 @@ CREATE TABLE log_pengiriman(id INTEGER PRIMARY KEY, pengiriman_id INT, status_ba
               </div>
             </div>
             <div class="cr-row">
-              <button class="cr-btn ok" id="blPayAll" ${totalUnpaid <= 0 ? 'disabled' : ''}><i class="fa-solid fa-wallet"></i> Bayar Semua via DANE (${rp(totalUnpaid)})</button>
-              <button class="cr-btn" id="blOpenDane"><i class="fa-solid fa-credit-card"></i> Buka DANE Wallet</button>
+              <button class="cr-btn ok" id="blPayAll" ${totalUnpaid <= 0 ? 'disabled' : ''}><i class="fa-solid fa-wallet"></i> Bayar Semua via RAIE (${rp(totalUnpaid)})</button>
+              <button class="cr-btn" id="blOpenDane"><i class="fa-solid fa-credit-card"></i> Buka RAIE Wallet</button>
             </div>
           </div>`;
       } else {
@@ -1279,7 +1281,7 @@ CREATE TABLE log_pengiriman(id INTEGER PRIMARY KEY, pengiriman_id INT, status_ba
           <div class="cr-kpis">
             <div class="cr-kpi"><small><i class="fa-solid fa-snowflake" style="color:var(--acc2)"></i> Stok Kulkas</small><strong>${p ? p.fridgeStock : 4} porsi</strong></div>
             <div class="cr-kpi"><small><i class="fa-solid fa-cat" style="color:var(--warn)"></i> Makanan Kucing</small><strong>${p ? p.catFood : 2} porsi</strong></div>
-            <div class="cr-kpi"><small><i class="fa-solid fa-wallet" style="color:var(--ok)"></i> Saldo DANE</small><strong>${rp(money)}</strong></div>
+            <div class="cr-kpi"><small><i class="fa-solid fa-wallet" style="color:var(--ok)"></i> Saldo RAIE</small><strong>${rp(money)}</strong></div>
           </div>
           <div class="bl-shop-grid">
             ${GROCERIES.map(g => `<div class="bl-item">
@@ -1304,7 +1306,7 @@ CREATE TABLE log_pengiriman(id INTEGER PRIMARY KEY, pengiriman_id INT, status_ba
           <div class="cr-ic ok"><i class="fa-solid fa-file-invoice-dollar"></i></div>
           <div class="cr-htitle">
             <h3>Tagihan WFH &amp; Belanja Dapur</h3>
-            <small>Kelola listrik, Wi-Fi Fiber, serta stok kulkas dan makanan kucing via DANE</small>
+            <small>Kelola listrik, Wi-Fi Fiber, serta stok kulkas dan makanan kucing via RAIE</small>
           </div>
           <span class="cr-badge ${totalUnpaid > 0 ? 'bad' : 'ok'}"><i class="fa-solid fa-receipt"></i> ${totalUnpaid > 0 ? rp(totalUnpaid) : 'Lunas'}</span>
         </div>
@@ -1321,7 +1323,7 @@ CREATE TABLE log_pengiriman(id INTEGER PRIMARY KEY, pengiriman_id INT, status_ba
         if (!p) return;
         const amt = kind === 'electric' ? b.unpaidElectric : kind === 'wifi' ? b.unpaidWifi : (b.unpaidElectric + b.unpaidWifi);
         if (amt <= 0) return;
-        if ((p.money || 0) < amt) return safeToast('Saldo DANE tidak mencukupi! Selesaikan misi/kontrak atau top up di DANE.', true);
+        if ((p.money || 0) < amt) return safeToast('Saldo RAIE tidak mencukupi! Selesaikan misi/kontrak atau top up di RAIE.', true);
         p.money -= amt;
         const label = kind === 'electric' ? 'Bayar Listrik PLN' : kind === 'wifi' ? 'Bayar Wi-Fi Fiber' : 'Bayar Tagihan Listrik & Wi-Fi';
         if (kind === 'electric' || kind === 'all') b.unpaidElectric = 0;
@@ -1331,7 +1333,7 @@ CREATE TABLE log_pengiriman(id INTEGER PRIMARY KEY, pengiriman_id INT, status_ba
         safeBeep('ok');
         safeSave();
         safePhoneRender();
-        safeRefresh('dane', 'netcfg');
+        safeRefresh('raie', 'netcfg');
         safeToast(`${label} (${rp(amt)}) berhasil dibayar!`);
         render();
       };
@@ -1340,19 +1342,19 @@ CREATE TABLE log_pengiriman(id INTEGER PRIMARY KEY, pengiriman_id INT, status_ba
       const payAll = qs('#blPayAll', el);
       if (payAll) payAll.onclick = () => payBill('all');
       const openDane = qs('#blOpenDane', el);
-      if (openDane) openDane.onclick = () => safeLaunch('dane');
+      if (openDane) openDane.onclick = () => safeLaunch('raie');
 
       qsa('[data-bl-buy]', el).forEach(btn => btn.onclick = () => {
         const item = GROCERIES.find(x => x.id === btn.dataset.blBuy);
         if (!item || !p) return;
-        if ((p.money || 0) < item.price) return safeToast('Saldo DANE tidak mencukupi!', true);
+        if ((p.money || 0) < item.price) return safeToast('Saldo RAIE tidak mencukupi!', true);
         p.money -= item.price;
         item.apply(p);
         addDaneLog('Belanja Dapur: ' + item.name, -item.price);
         safeBeep('ok');
         safeSave();
         safePhoneRender();
-        safeRefresh('dane');
+        safeRefresh('raie');
         safeToast(`Berhasil beli ${item.name}! (${item.effectLabel})`);
         render();
       });
@@ -1684,7 +1686,7 @@ INSERT INTO _process VALUES
             <button class="cr-btn sm" id="incClrVic"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <div class="cr-row" style="margin-top:8px">
-            <span class="cr-badge ok"><i class="fa-solid fa-wallet"></i> +Rp150.000 DANE</span>
+            <span class="cr-badge ok"><i class="fa-solid fa-wallet"></i> +Rp150.000 RAIE</span>
             <span class="cr-badge acc"><i class="fa-solid fa-star"></i> +120 XP</span>
             <span class="cr-badge warn"><i class="fa-solid fa-award"></i> +0.15 Rating</span>
           </div>
@@ -1887,8 +1889,8 @@ INSERT INTO _process VALUES
         safePublishScore();
         safePhoneRender();
         safeDesktop();
-        safeRefresh('dane', 'board', 'freelance');
-        safeToast('Insiden SLA teratasi! +Rp150.000 DANE, +120 XP, +0.15 Rating!');
+        safeRefresh('raie', 'board', 'freelance');
+        safeToast('Insiden SLA teratasi! +Rp150.000 RAIE, +120 XP, +0.15 Rating!');
         safeSpeak('Kerja luar biasa! Server production kembali normal sebelum batas SLA.', 'male');
         render();
       };
@@ -2030,7 +2032,7 @@ INSERT INTO kategori VALUES (1,'Elektronik'),(2,'Aksesoris'),(3,'Perabot Kerja')
 INSERT INTO produk VALUES (1,1,'Laptop Pro 14',12500000,8),(2,1,'Monitor 27 4K',4200000,12),(3,2,'Mechanical Keyboard',750000,25),(4,2,'Wireless Mouse',320000,40),(5,3,'Kursi Ergonomis',2400000,6);
 INSERT INTO pesanan VALUES (101,1,'2026-12-20','SELESAI'),(102,2,'2026-12-21','DIPROSES'),(103,3,'2026-12-22','SELESAI'),(104,1,'2026-12-23','PENDING');
 INSERT INTO item_pesanan VALUES (1,101,1,1,12500000),(2,101,3,1,750000),(3,102,2,1,4200000),(4,103,5,1,2400000),(5,104,4,2,640000);
-INSERT INTO pembayaran VALUES (1,101,'Transfer VA',13250000,1),(2,102,'QRIS',4200000,1),(3,103,'DANE Wallet',2400000,1),(4,104,'Transfer VA',640000,0);`
+INSERT INTO pembayaran VALUES (1,101,'Transfer VA',13250000,1),(2,102,'QRIS',4200000,1),(3,103,'RAIE Wallet',2400000,1),(4,104,'Transfer VA',640000,0);`
     },
     {
       id: 'hospital',
@@ -2582,8 +2584,8 @@ INSERT INTO pinjaman VALUES (1,1,'Andi'),(2,3,'Sari');`,
       safeSave();
       safePublishScore();
       safePhoneRender();
-      safeRefresh('dane', 'board');
-      safeToast(`Menang Duel SQL 60d! +Rp80.000 DANE & +80 XP!`);
+      safeRefresh('raie', 'board');
+      safeToast(`Menang Duel SQL 60d! +Rp80.000 RAIE & +80 XP!`);
     };
 
     const endBotMatch = (playerWon, reason) => {
@@ -2726,7 +2728,7 @@ INSERT INTO pinjaman VALUES (1,1,'Andi'),(2,3,'Sari');`,
             </div>
             <button class="cr-btn pri sm" id="dlRematch"><i class="fa-solid fa-rotate-right"></i> Main Lagi</button>
           </div>
-          ${o.won ? '<div class="cr-row" style="margin:6px 0"><span class="cr-badge ok"><i class="fa-solid fa-wallet"></i> +Rp80.000 DANE</span><span class="cr-badge acc"><i class="fa-solid fa-star"></i> +80 XP</span><span class="cr-badge warn"><i class="fa-solid fa-trophy"></i> +1 Trofi Duel</span></div>' : ''}
+          ${o.won ? '<div class="cr-row" style="margin:6px 0"><span class="cr-badge ok"><i class="fa-solid fa-wallet"></i> +Rp80.000 RAIE</span><span class="cr-badge acc"><i class="fa-solid fa-star"></i> +80 XP</span><span class="cr-badge warn"><i class="fa-solid fa-trophy"></i> +1 Trofi Duel</span></div>' : ''}
           <div class="cr-mut" style="margin-top:6px">Referensi solusi cepat:</div>
           <pre style="font-size:11.5px;margin:4px 0 0">${hEsc(o.solution)}</pre>
         </div>`;
