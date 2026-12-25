@@ -197,6 +197,9 @@ function room() {
   const cBtn = $('[data-room=coffee]');
   if (cBtn) cBtn.textContent = it.espresso ? '☕ Espresso' : '☕ Kopi';
 }
+// Cegah tombol aksi ditekan beruntun saat animasinya masih berjalan
+let busyUntil = 0;
+function busy() { if (Date.now() < busyUntil) return true; busyUntil = Date.now() + 3500; return false; }
 const ACT = {
   laptop: () => showOS(true),
   takePhone: () => PhoneUI.toggle(),
@@ -204,6 +207,7 @@ const ACT = {
   decor: () => openDecor(),
   outside: () => World3D.enter(),
   coffee() {
+    if (busy()) return;
     const free = !!P.items.espresso;
     if (!free && P.money < 10000) return toast('Uang tidak cukup untuk kopi (Rp10.000)', true);
     if (!free) P.money -= 10000;
@@ -235,7 +239,16 @@ const ACT = {
     Room3D.setState('walk', { x, z });
     say(Room3D.isActive() ? 'Jalan-jalan di kamar (klik lantai juga bisa!)' : 'Berjalan sebentar merilekskan pikiran...');
   },
-  petCat() { tick(5, 0, 5); beep('purr'); say('Meong~ Kucingnya senang dielus! (+5 fokus)'); save(); },
+  eat() {
+    if (busy()) return;
+    if (P.money < 8000) return toast('Uang tidak cukup untuk roti (Rp8.000)', true);
+    P.money -= 8000; Room3D.perform('eat'); tick(10, 20, 3); say('Nyam... roti isi, energi naik! (+20)'); beep('ok'); save();
+  },
+  water() { if (busy()) return; Room3D.perform('water'); tick(3, 5, 5); say('Glek, glek. Tetap terhidrasi!'); save(); },
+  read() { if (busy()) return; Room3D.perform('read'); tick(20, -3, 12); say('Baca buku database sebentar. (+12 fokus)'); save(); },
+  plant() { if (busy()) return; Room3D.perform('plant'); tick(5, 0, 6); say('Tanamannya segar lagi. (+6 fokus)'); save(); },
+  dance() { Room3D.setState('dance'); say('Joget sebentar biar tidak kaku!'); },
+  petCat() { if (busy()) return; Room3D.perform('petCat'); tick(5, 0, 5); beep('purr'); say('Meong~ Kucingnya senang dielus! (+5 fokus)'); save(); },
   playGuitar() { tick(10, -2, 8); beep('guitar'); Room3D.setState('wave'); say('Genjreng gitar sebentar... pikiran langsung segar! (+8 fokus)'); save(); },
   social: () => PhoneUI.show('chat'),
   phone: () => PhoneUI.show('call'),

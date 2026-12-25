@@ -173,3 +173,23 @@ iframe.pv{width:100%;border:0;background:#fff;border-radius:10px;min-height:240p
  #say{font-size:12px;padding:6px 12px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- Gerak, kamera, tombol aksi, tutorial ---------- */
+#room{position:fixed}
+#stick{position:absolute;left:14px;bottom:96px;width:108px;height:108px;border-radius:50%;background:#0b122499;border:2px solid #ffffff33;display:grid;place-items:center;touch-action:none;z-index:6;user-select:none}
+#stick i{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#7dd3fc,#2563eb);box-shadow:0 6px 16px #0008;pointer-events:none}
+#camTools{position:absolute;right:10px;top:64px;display:flex;flex-direction:column;gap:6px;z-index:6}
+#camTools button{min-width:42px;background:#0b1224cc;font-size:12.5px}#camTools button[aria-pressed=true]{border-color:var(--ok);color:var(--ok)}
+#useBtn{position:absolute;right:14px;bottom:130px;z-index:7;border-radius:99px;padding:12px 18px;font-weight:700;box-shadow:0 8px 24px #0009}
+#stick[hidden],#camTools[hidden],#useBtn[hidden]{display:none}
+#tutRing{position:fixed;z-index:90;border:3px solid #facc15;border-radius:14px;box-shadow:0 0 0 200vmax #02061799,0 0 24px #facc15;pointer-events:none;transition:all .25s}
+#tutRing.none{border:0}
+#tutCard{position:fixed;z-index:91;left:50%;translate:-50% 0;bottom:12px;width:min(360px,calc(100% - 24px));background:#fff;color:#0f172a;border-radius:16px;padding:12px 14px;box-shadow:0 16px 40px #000a}
+#tutCard.top{bottom:auto;top:12px}#tutCard.mid{bottom:auto;top:35%}
+#tutCard small{color:#64748b}#tutCard b{display:block;font-size:16px}#tutCard p{margin:4px 0 10px}
+#tutCard button{color:#0f172a;background:#e2e8f0;border-color:#cbd5e1}#tutCard button.pri{background:#0369a1;color:#fff}
+#tutCard .row{justify-content:space-between}
+@media(max-width:760px){
+ #room .room-dock .acts{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;max-width:100vw}#room .room-dock .acts button{flex:none}
+ #camTools button span{display:none}#camTools button{font-size:13px;padding:4px;width:42px;min-width:42px}
+}
