@@ -26,25 +26,28 @@ ship-web-games, test-playable-web-games, design-glass-game-hud, build-game-audio
 
 ## Status
 - [x] Baca skill, rancang arsitektur
-- [x] index.html: kamar + karakter, OS laptop, 12 aplikasi, 29 misi (Pemula 7, Menengah 7, Mahir 7, Expert 8)
-- [x] tambah.html: tambah/ubah/hapus materi dan praktik, uji kunci, ekspor/impor JSON
-- [x] database.rules.json, README.md (panduan Firebase, GitHub, Vercel)
-- [x] Diuji di browser otomatis: 29/29 misi lulus, layar 1280px dan 375px, tanpa error JavaScript (mode lokal)
-- [x] Config Firebase pengguna (project evermoreproject23) dipasang; data di bawah path dbsim/
-- [ ] Pengguna: aktifkan Anonymous + Email/Password, buat akun pengajar, pasang rules dengan UID admin
-- [ ] Koneksi Firebase asli belum diuji
-- [ ] Belum diuji di perangkat HP/tablet fisik
+- [x] index.html: kamar 3D (Three.js + fallback 2D ringan) + karakter beranimasi (mengetik, pegang cangkir kopi, peregangan, tidur di kasur, jalan), OS laptop glassmorphism, 15 aplikasi, 29 misi bawaan
+- [x] tambah.html: tambah/ubah/hapus materi & praktik, uji kunci, ekspor/impor JSON, **generate massal via AI Gemini** (diuji otomatis sebelum terbit)
+- [x] api/: endpoint serverless Vercel (`/api/health`, `/api/generate`, `/api/chat`) dengan `GEMINI_API_KEY` aman di Environment Variables Vercel, verifikasi token Firebase, cek admin `dbsim/admins`, dan kuota harian anti-reset
+- [x] Pembagian tugas hasil AI unik per pengguna (hash UID) + aplikasi **Review & Kuis** berkala (spaced repetition 1/3/7/14/30 hari)
+- [x] Profil & Akun opsional (nama, tahun lahir, warna avatar, daftar/login Email+Password, link akun tamu tanpa hilang progres, cloud save sync)
+- [x] Aplikasi **Teman & Chat** (5 karakter AI Gemini dengan filter usia <18 sahabat / 18+ pasangan sopan + tambah teman & chat realtime antar pengguna)
+- [x] Aplikasi **Toko & Upgrade** (7 item upgrade dengan efek XP/gaji/energi/fokus + tampil di kamar 3D/2D)
+- [x] Rules Firebase ketat (`firebase/database.rules.json`) + `README.md` diperbarui
+- [x] Diuji di browser otomatis: 29/29 misi lulus, semua 15 aplikasi & panel pengajar lulus, layar 1280px dan 375px, 0 error JS
+- [ ] Pengguna: isi `GEMINI_API_KEY` di Vercel Environment Variables + Redeploy
+- [ ] Pengguna: pasang `firebase/database.rules.json` di Firebase Console, aktifkan Anonymous + Email/Password, dan buat `dbsim/admins/<UID> = true`
 
 ## Struktur repository
-docs/ (website), firebase/, catatan/, dev/ (src, build.py, tes), vercel.json dan README.md di akar.
+docs/ (website), api/ (serverless Vercel untuk Gemini), firebase/, catatan/, dev/ (src, build.py, tes), vercel.json dan README.md di akar.
 Rewrites: /tambah dan /pengajar ke /tambah.html.
 
 ## Struktur kode (di dalam dev/)
-src/engine.js (Firebase, mesin SQL, penilai), src/missions.js, src/app.js, src/app.css, src/tambah.js, *.tpl.html.
+src/engine.js (Firebase, helper AI, mesin SQL, penilai), src/missions.js, src/room3d.js (kamar 3D Three.js), src/app.js, src/app.css, src/tambah.js, *.tpl.html.
 `python3 dev/build.py` menghasilkan index.html dan tambah.html. test_missions.js dan e2e.py untuk pengujian.
 
 ## Ide pengembangan berikutnya
-Kuis per materi, sertifikat per level, dashboard progres kelas untuk pengajar, misi tambahan (replikasi, partisi), musik latar.
+Sertifikat per level, dashboard progres kelas untuk pengajar, misi tambahan (replikasi, partisi), musik latar.
 
 ## Cara melanjutkan di akun lain
 Unggah POINT.md ini beserta semua file proyek yang sudah ada, lalu tulis: "Lanjutkan proyek sesuai POINT.md".

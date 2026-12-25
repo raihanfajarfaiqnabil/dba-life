@@ -192,20 +192,23 @@ const ACT = {
     const x = -0.8 + Math.random() * 3.0, z = -0.4 + Math.random() * 2.4;
     Room3D.setState('walk', { x, z });
     say(Room3D.isActive() ? 'Jalan-jalan di kamar (klik lantai juga bisa!)' : 'Berjalan sebentar merilekskan pikiran...');
-  }
+  },
+  social: () => launch('social'),
+  shop: () => launch('shop')
 };
 
 /* ---------- Manajer jendela ---------- */
 const APPS = {
   mail: ['Email Tugas', 'mail'], materi: ['Materi', 'book-open'], sql: ['SQL Workbench', 'mysql'], code: ['Code Editor', 'vscode'],
   browser: ['Browser', 'chrome'], term: ['Terminal', 'linux'], erd: ['ER Diagram', 'postgresql'], monitor: ['Monitor Server', 'activity'],
-  users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], review: ['Review & Kuis', 'brain'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
+  users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], review: ['Review & Kuis', 'brain'],
+  social: ['Teman & Chat', 'users'], shop: ['Toko & Upgrade', 'shopping-cart'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
 };
 const open = {}; let z = 1;
 function showOS(on) { $('#os').style.display = on ? 'block' : 'none'; $('#room').style.display = on ? 'none' : 'flex'; if (on) { Room3D.unmount(); desktop(); } else room(); hud(); beep(); }
 function desktop() {
-  const left = missions().filter(m => !P.done[m.id]).length, due = dueReviews().length;
-  const badge = k => (k === 'mail' && left) ? left : (k === 'review' && due) ? due : 0;
+  const left = missions().filter(m => !P.done[m.id]).length, due = dueReviews().length, reqs = Object.keys(friendReqs).length;
+  const badge = k => (k === 'mail' && left) ? left : (k === 'review' && due) ? due : (k === 'social' && reqs) ? reqs : 0;
   $('#desk').innerHTML = Object.entries(APPS).map(([k, [n, i]]) => `<button class="dico" data-app="${k}"><span class="aico">${logo(i)}</span>${n}${badge(k) ? `<span class="badge">${badge(k)}</span>` : ''}</button>`).join('');
   $$('#desk [data-app]').forEach(b => b.onclick = () => launch(b.dataset.app));
 }
@@ -529,6 +532,138 @@ const RENDER = {
     $('[data-db]', el).onclick = () => dl('database.sqlite', engine.snapshot());
     $$('[data-rs]', el).forEach(b => b.onclick = () => confirm('Data saat ini akan ditimpa. Restore?') && go(`RESTORE DATABASE FROM '${b.dataset.rs}'`));
   },
+  social(el) {
+    const logged = authUser && !authUser.isAnonymous;
+    const npcs = [
+      { id: 'rina', name: 'Bu Rina', emoji: '👩‍💼', role: 'Mentor DBA · Tips SQL & karier' },
+      { id: 'dimas', name: 'Pak Dimas', emoji: '👨‍💻', role: 'IT Lead · Server & keamanan' },
+      { id: 'sari', name: 'Sari', emoji: '😊', role: 'Teman kantor · Sales & ngobrol santai' },
+      { id: 'nadia', name: 'Nadia', emoji: '🌸', role: isAdult() ? 'Pasangan (18+, sopan)' : 'Sahabat dekat (ramah pelajar)' },
+      { id: 'raka', name: 'Raka', emoji: '🎸', role: isAdult() ? 'Pasangan (18+, sopan)' : 'Sahabat dekat (ramah pelajar)' }
+    ];
+    el.innerHTML = `<div class="row" style="margin-bottom:10px">
+      <button data-stab="ai" class="${socialTab === 'ai' ? 'pri' : ''}" style="flex:1">🤖 Karakter AI (Gemini)</button>
+      <button data-stab="friends" class="${socialTab === 'friends' ? 'pri' : ''}" style="flex:1">👥 Teman Asli${Object.keys(friendReqs).length ? ` (${Object.keys(friendReqs).length})` : ''}</button>
+    </div><div id="socBody"></div>`;
+    $$('[data-stab]', el).forEach(b => b.onclick = () => { socialTab = b.dataset.stab; activeChat = null; RENDER.social(el); });
+    const body = $('#socBody', el);
+
+    if (socialTab === 'ai') {
+      if (!activeChat) {
+        body.innerHTML = `<div class="mut" style="font-size:12px;margin-bottom:8px">${isAdult() ? 'Mode 18+ aktif (Nadia/Raka = pasangan sopan).' : 'Mode pelajar (<18) aktif (Nadia/Raka = sahabat). Atur tahun lahir di Profil.'}</div>
+        <div class="npc-grid">${npcs.map(n => `<button class="card npc-card" data-npc="${n.id}"><div style="font-size:24px">${n.emoji}</div><b>${n.name}</b><div class="mut" style="font-size:11.5px">${n.role}</div></button>`).join('')}</div>`;
+        $$('[data-npc]', body).forEach(b => b.onclick = () => { activeChat = b.dataset.npc; RENDER.social(el); });
+      } else {
+        const npc = npcs.find(x => x.id === activeChat) || npcs[0];
+        const msgs = aiChat[npc.id] || [];
+        body.innerHTML = `<div class="row"><button data-back>← Kembali</button><b>${npc.emoji} ${npc.name}</b><span class="mut" style="flex:1;font-size:12px">${npc.role}</span><button data-clrchat title="Hapus riwayat">Bersihkan</button></div>
+        <div class="chatlog" id="clog">${msgs.length ? msgs.map(m => `<div class="bubble ${m.role === 'user' ? 'me' : 'them'}">${esc(m.text)}</div>`).join('') : `<div class="mut" style="text-align:center;padding:20px">Mulai obrolan dengan ${npc.name}!</div>`}</div>
+        <form id="cform" class="row" style="flex-wrap:nowrap"><input name="msg" maxlength="500" placeholder="Ketik pesan untuk ${npc.name}..." required autocomplete="off"><button class="pri">Kirim</button></form>
+        <div id="cquota" class="mut" style="font-size:11.5px;margin-top:4px"></div>`;
+        const log = $('#clog', body); log.scrollTop = 1e9;
+        $('[data-back]', body).onclick = () => { activeChat = null; RENDER.social(el); };
+        $('[data-clrchat]', body).onclick = () => { aiChat[npc.id] = []; store.set('dbsim_aichat', aiChat); if (Cloud.online && uid) Cloud.set('aichat/' + uid, npc.id, null).catch(() => {}); RENDER.social(el); };
+        $('#cform', body).onsubmit = async e => {
+          e.preventDefault();
+          const inp = e.target.msg, btn = $('button', e.target), text = inp.value.trim();
+          if (!text) return;
+          inp.value = ''; btn.disabled = true;
+          const hist = (aiChat[npc.id] ||= []).slice(-10);
+          aiChat[npc.id].push({ role: 'user', text });
+          log.insertAdjacentHTML('beforeend', `<div class="bubble me">${esc(text)}</div><div class="bubble them mut" id="typingDot">${npc.name} sedang mengetik...</div>`);
+          log.scrollTop = 1e9;
+          try {
+            const r = await AI.call('chat', { npc: npc.id, message: text, history: hist, ctx: { name: P.name, rank: rank(), mission: mission()?.title || '' } }, 35000);
+            $('#typingDot', log)?.remove();
+            aiChat[npc.id].push({ role: 'model', text: r.reply });
+            if (aiChat[npc.id].length > 40) aiChat[npc.id] = aiChat[npc.id].slice(-40);
+            store.set('dbsim_aichat', aiChat);
+            if (Cloud.online && uid) Cloud.set('aichat/' + uid, npc.id, aiChat[npc.id]).catch(() => {});
+            log.insertAdjacentHTML('beforeend', `<div class="bubble them">${esc(r.reply)}</div>`);
+            log.scrollTop = 1e9;
+            $('#cquota', body).textContent = r.quota ? `Kuota chat AI hari ini: ${r.quota.used}/${r.quota.limit}` : '';
+            P.focus = Math.min(100, P.focus + 2); Room3D.setState('wave'); beep('mail'); save();
+          } catch (er) {
+            $('#typingDot', log)?.remove();
+            aiChat[npc.id].pop();
+            log.insertAdjacentHTML('beforeend', `<div class="err" style="font-size:12px">✖ ${esc(er.message)}</div>`);
+            beep('err');
+          } finally { btn.disabled = false; inp.focus(); }
+        };
+      }
+      return;
+    }
+
+    // Tab Teman Asli (Firebase)
+    if (!Cloud.online || !logged) {
+      body.innerHTML = `<div class="card"><b>Fitur Teman & Chat Realtime</b><p class="mut" style="margin:6px 0">Daftar atau masuk dengan Email & Password (gratis) untuk menambah sesama pengguna dan mengobrol secara realtime.</p><button class="pri" id="goAcct">Login / Daftar Sekarang</button></div>`;
+      $('#goAcct', body).onclick = () => openAccount('register');
+      return;
+    }
+    if (activeChat) {
+      const fid = activeChat, fname = scores[fid]?.name || fid.slice(0, 8), cid = [uid, fid].sort().join('_');
+      body.innerHTML = `<div class="row"><button data-back>← Kembali</button><b>👤 ${esc(fname)}</b><span class="tag ok">Realtime</span></div>
+      <div class="chatlog" id="flog"><div class="mut" style="text-align:center;padding:20px">Memuat pesan...</div></div>
+      <form id="fform" class="row" style="flex-wrap:nowrap"><input name="msg" maxlength="500" placeholder="Kirim pesan ke ${esc(fname)}..." required autocomplete="off"><button class="pri">Kirim</button></form>`;
+      $('[data-back]', body).onclick = () => { if (chatRef) chatRef.off(); chatRef = null; activeChat = null; RENDER.social(el); };
+      if (chatRef) chatRef.off();
+      chatRef = Cloud.db.ref('dbsim/chats/' + cid).limitToLast(60);
+      chatRef.on('value', s => {
+        const log = $('#flog', body); if (!log) return;
+        const list = Object.values(s.val() || {}).sort((a, b) => a.ts - b.ts);
+        log.innerHTML = list.length ? list.map(m => `<div class="bubble ${m.from === uid ? 'me' : 'them'}">${esc(m.text)}</div>`).join('') : '<div class="mut" style="text-align:center;padding:20px">Belum ada pesan. Sapa temanmu!</div>';
+        log.scrollTop = 1e9;
+      });
+      $('#fform', body).onsubmit = async e => {
+        e.preventDefault();
+        const inp = e.target.msg, text = inp.value.trim(); if (!text) return;
+        inp.value = '';
+        try { await Cloud.db.ref('dbsim/chats/' + cid).push({ from: uid, text, ts: Date.now() }); beep(); }
+        catch (er) { toast('Gagal kirim pesan: ' + er.message, true); }
+      };
+      return;
+    }
+
+    const reqList = Object.entries(friendReqs);
+    const frList = Object.keys(friends).filter(k => friends[k]);
+    const others = Object.entries(scores).filter(([id, s]) => id !== uid && s?.verified && !friends[id]).slice(0, 8);
+    body.innerHTML = `<div class="card"><div class="mut" style="font-size:12px">ID Teman kamu (bagikan ke teman):</div>
+      <div class="row" style="margin-top:4px"><code style="flex:1;font-size:11.5px;word-break:break-all">${esc(uid)}</code><button id="cpUid">Salin</button></div>
+      <form id="addF" class="row" style="margin-top:8px;flex-wrap:nowrap"><input name="fid" placeholder="Tempel ID Teman (UID)" required><button class="pri">Tambah</button></form></div>
+      ${reqList.length ? `<div class="card"><b>Permintaan Pertemanan (${reqList.length})</b>${reqList.map(([fid, r]) => `<div class="row" style="margin-top:6px"><span style="flex:1">${esc(r.name || fid.slice(0, 8))}</span><button class="pri" data-acc="${esc(fid)}">Terima</button><button data-rej="${esc(fid)}">Tolak</button></div>`).join('')}</div>` : ''}
+      <div class="card"><b>Daftar Teman (${frList.length})</b>${frList.length ? frList.map(fid => `<div class="row" style="margin-top:6px"><span style="flex:1">👤 <b>${esc(scores[fid]?.name || fid.slice(0, 8))}</b> <span class="tag">${esc(scores[fid]?.rank || 'DBA')}</span></span><button class="pri" data-chat="${esc(fid)}">Chat</button></div>`).join('') : '<div class="mut" style="margin-top:6px">Belum ada teman. Tambah lewat ID atau dari daftar pemain di bawah.</div>'}</div>
+      ${others.length ? `<div class="card"><b>Pemain Terdaftar Lainnya</b>${others.map(([id, s]) => `<div class="row" style="margin-top:6px"><span style="flex:1">${esc(s.name)} <span class="tag">${esc(s.rank)}</span></span><button data-sendreq="${esc(id)}">+ Tambah</button></div>`).join('')}</div>` : ''}`;
+    $('#cpUid', body).onclick = () => navigator.clipboard.writeText(uid).then(() => toast('ID Teman disalin'));
+    const sendReq = async target => {
+      if (!target || target === uid) return toast('ID tidak valid', true);
+      try { await Cloud.db.ref(`dbsim/requests/${target}/${uid}`).set({ name: P.name.slice(0, 24), ts: Date.now() }); toast('Permintaan pertemanan terkirim!'); }
+      catch (er) { toast('Gagal: ' + er.message, true); }
+    };
+    $('#addF', body).onsubmit = e => { e.preventDefault(); sendReq(e.target.fid.value.trim()); e.target.reset(); };
+    $$('[data-sendreq]', body).forEach(b => b.onclick = () => sendReq(b.dataset.sendreq));
+    $$('[data-acc]', body).forEach(b => b.onclick = async () => {
+      const fid = b.dataset.acc;
+      try {
+        await Cloud.db.ref(`dbsim/friends/${uid}/${fid}`).set(true);
+        await Cloud.db.ref(`dbsim/friends/${fid}/${uid}`).set(true);
+        await Cloud.db.ref(`dbsim/requests/${uid}/${fid}`).remove();
+        toast('Sekarang kalian berteman!');
+      } catch (er) { toast('Gagal: ' + er.message, true); }
+    });
+    $$('[data-rej]', body).forEach(b => b.onclick = () => Cloud.db.ref(`dbsim/requests/${uid}/${b.dataset.rej}`).remove());
+    $$('[data-chat]', body).forEach(b => b.onclick = () => { activeChat = b.dataset.chat; RENDER.social(el); });
+  },
+  shop(el) {
+    const emojis = { plant: '🪴', lamp: '💡', monitor: '🖥️', cat: '🐱', espresso: '☕', server: '🗄️', rgb: '🌈' };
+    el.innerHTML = `<div class="card row"><b style="flex:1">🛒 Toko & Upgrade Kamar 3D</b><span class="tag ok">Saldo: Rp${P.money.toLocaleString('id')}</span></div>` +
+      SHOP.map(([id, name, price, desc]) => `<div class="card row"><span style="font-size:24px">${emojis[id] || '📦'}</span><div style="flex:1"><b>${esc(name)}</b><div class="mut" style="font-size:12px">${esc(desc)}</div></div>${P.items[id] ? '<span class="tag ok">✔ Dimiliki</span>' : `<button class="pri" data-sbuy="${id}">Rp${price.toLocaleString('id')}</button>`}</div>`).join('');
+    $$('[data-sbuy]', el).forEach(b => b.onclick = () => {
+      const s = SHOP.find(x => x[0] === b.dataset.sbuy);
+      if (P.money < s[2]) return toast('Uang belum cukup. Selesaikan misi untuk gaji.', true);
+      P.money -= s[2]; P.items[s[0]] = 1; beep('ok'); toast(`Membeli ${s[1]}!`);
+      Room3D.syncProps(); save(); RENDER.shop(el);
+    });
+  },
   board(el) {
     const rows = Object.entries(scores).map(([id, s]) => ({ ...s, id })).filter(s => typeof s?.xp === 'number').sort((a, b) => b.xp - a.xp).slice(0, 30);
     el.innerHTML = `<div class="card"><b>${esc(P.name)}</b> · ${rank()}<div>${Object.keys(P.done).length} dari ${missions().length} misi selesai · ${P.xp} XP</div></div><p class="mut">${Cloud.online ? 'Peringkat realtime (Firebase)' : 'Mode lokal: hanya perangkat ini. Isi konfigurasi Firebase untuk peringkat online.'}</p>
@@ -538,19 +673,28 @@ const RENDER = {
     const logged = authUser && !authUser.isAnonymous;
     el.innerHTML = `<div class="card row"><div style="flex:1"><b>${esc(P.name)}</b><div class="mut">${logged ? 'Login: ' + esc(authUser.email) : 'Mode tamu (opsional login untuk simpan ke cloud & tambah teman)'}</div></div><button class="pri" data-acct>${logged ? 'Kelola Akun' : 'Login / Daftar'}</button></div>
     <div class="card"><label>Nama karakter<input class="n" maxlength="24" value="${esc(P.name)}"></label></div>
-    <div class="card row">Wallpaper ${['Biru', 'Hijau', 'Ungu'].map((w, i) => `<button data-wp="${i}">${w}</button>`).join('')}<button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button></div>
+    <div class="card row">Wallpaper ${['Biru', 'Hijau', 'Ungu'].map((w, i) => `<button data-wp="${i}">${w}</button>`).join('')}<button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button><button data-lite>${P.lite ? 'Grafis: 2D Ringan' : 'Grafis: 3D'}</button></div>
     <div class="card"><a href="tambah.html" style="color:var(--acc)">Panel Pengajar (tambah materi dan praktik)</a></div>
     <div class="card"><button data-rst>Hapus semua progres</button></div>`;
     $('[data-acct]', el).onclick = () => openAccount();
     $('.n', el).onchange = e => { P.name = e.target.value.trim() || 'DBA Junior'; save(); publishScore(); room(); };
     $$('[data-wp]', el).forEach(b => b.onclick = () => { P.wp = +b.dataset.wp; $('#os').className = 'wp' + P.wp; save(); });
     $('[data-mu]', el).onclick = () => { P.mute = !P.mute; save(); RENDER.settings(el); };
-    $('[data-rst]', el).onclick = () => { if (!confirm('Yakin hapus semua progres?')) return; localStorage.removeItem('dbsim_save'); localStorage.removeItem('dbsim_work'); location.reload(); };
+    $('[data-lite]', el).onclick = () => { P.lite = !P.lite; save(); RENDER.settings(el); toast(P.lite ? 'Mode 2D Ringan aktif' : 'Mode 3D aktif'); };
+    $('[data-rst]', el).onclick = () => { if (!confirm('Yakin hapus semua progres?')) return; localStorage.removeItem('dbsim_save'); localStorage.removeItem('dbsim_work'); localStorage.removeItem('dbsim_aichat'); location.reload(); };
   }
 };
 
-/* ---------- Akun, Profil & Cloud Sync ---------- */
+/* ---------- Akun, Profil, Sosial & Cloud Sync ---------- */
 let scores = {}, uid = null, authUser = null, cloudTimer = null;
+let socialTab = 'ai', activeChat = null, chatRef = null, friends = {}, friendReqs = {};
+const aiChat = store.get('dbsim_aichat', {});
+function watchSocial() {
+  if (!Cloud.online || !uid) return;
+  Cloud.watch('friends/' + uid, v => { friends = v || {}; refresh('social'); });
+  Cloud.watch('requests/' + uid, v => { friendReqs = v || {}; refresh('social'); if ($('#os').style.display === 'block') desktop(); });
+  Cloud.db.ref('dbsim/aichat/' + uid).once('value').then(s => { if (s.val()) { Object.assign(aiChat, s.val()); store.set('dbsim_aichat', aiChat); } }).catch(() => {});
+}
 function publishScore() {
   if (!uid) return;
   const verified = !!(authUser && !authUser.isAnonymous);
@@ -681,7 +825,7 @@ function openAccount(tab = 'register') {
         publishScore();
         toast(loaded ? 'Berhasil masuk! Progres cloud dimuat.' : 'Berhasil masuk!');
       }
-      hud(); refresh('settings', 'board', 'mail', 'review'); close();
+      watchSocial(); hud(); refresh('settings', 'board', 'mail', 'review', 'social'); close();
     } catch (er) { errEl.textContent = errText(er); }
   });
 }
@@ -699,6 +843,7 @@ async function boot() {
       authUser = existing || (await Cloud.auth.signInAnonymously()).user;
       uid = authUser.uid;
       if (!authUser.isAnonymous) await loadCloud(uid);
+      watchSocial();
     } catch (e) { toast('Login anonim Firebase gagal: aktifkan di Authentication', true); }
   } else {
     uid = store.get('dbsim_uid') || 'lokal-' + Math.random().toString(36).slice(2, 9); store.set('dbsim_uid', uid);
@@ -711,7 +856,7 @@ async function boot() {
   };
   Cloud.watch('content/missions', v => { cloudContent.missions = v; loadEngine(); changed(); });
   Cloud.watch('content/materi', v => { cloudContent.materi = v; refresh('materi', 'review'); if ($('#os').style.display === 'block') desktop(); });
-  Cloud.watch('leaderboard', v => { scores = v; refresh('board'); });
+  Cloud.watch('leaderboard', v => { scores = v; refresh('board', 'social'); });
   publishScore();
 }
 addEventListener('pagehide', () => { if (engine) save(); });
