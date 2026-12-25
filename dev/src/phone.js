@@ -49,7 +49,7 @@ const PhoneUI = (() => {
       </div>
       <div class="phone-head">
         ${screen !== 'home' ? '<button class="pbtn" data-ph="home">←</button>' : '<span style="font-size:12px;font-weight:700">📱 DBA Phone</span>'}
-        <span style="flex:1;text-align:center;font-size:12px;color:var(--mut)">${{ home: 'Terhubung ke Laptop', call: 'Telepon Suara', chat: 'Pesan & Teman', sync: 'Koneksi Laptop', music: 'Musik Lo-Fi' }[screen] || ''}</span>
+        <span style="flex:1;text-align:center;font-size:12px;color:var(--mut)">${{ home: 'Terhubung ke Laptop', call: 'Telepon Suara', chat: 'Pesan & Teman', dane: 'DANE E-Wallet', sync: 'Koneksi Laptop', music: 'Musik Lo-Fi' }[screen] || ''}</span>
         <button class="pbtn" data-pclose aria-label="Simpan HP">✕</button>
       </div>
       <div class="phone-body" id="phoneBody"></div>
@@ -57,7 +57,7 @@ const PhoneUI = (() => {
         <button data-ph="home" class="${screen === 'home' ? 'on' : ''}">🏠</button>
         <button data-ph="call" class="${screen === 'call' ? 'on' : ''}">📞</button>
         <button data-ph="chat" class="${screen === 'chat' ? 'on' : ''}">💬${reqs ? `<i class="pdot">${reqs}</i>` : ''}</button>
-        <button data-ph="music" class="${screen === 'music' ? 'on' : ''}">🎵</button>
+        <button data-ph="dane" class="${screen === 'dane' ? 'on' : ''}">💳</button>
         <button data-ph="sync" class="${screen === 'sync' ? 'on' : ''}">🔗</button>
       </div>
     </div>`;
@@ -75,19 +75,20 @@ const PhoneUI = (() => {
       <div class="pgrid">
         <button class="papp" data-go="call"><span>📞</span><b>Telepon</b></button>
         <button class="papp" data-go="chat"><span>💬</span><b>Chat</b></button>
+        <button class="papp" data-go="dane"><span>💳</span><b>DANE</b></button>
         <button class="papp" data-go="music"><span>🎵</span><b>Lo-Fi</b></button>
         <button class="papp" data-go="sync"><span>🔗</span><b>Hotspot</b></button>
-        <button class="papp" id="pGal"><span>🖼️</span><b>Galeri</b></button>
         <button class="papp" id="pLap"><span>💻</span><b>Laptop</b></button>
       </div>`;
       $$('[data-go]', body).forEach(b => b.onclick = () => { screen = b.dataset.go; render(); });
       $('#pQuickCall', body)?.addEventListener('click', () => { startCall('rina'); screen = 'call'; render(); });
-      $('#pGal', body).onclick = () => launch('files');
       $('#pLap', body).onclick = () => showOS(true);
     } else if (screen === 'call') {
       RENDER.phone(body);
     } else if (screen === 'chat') {
       RENDER.social(body);
+    } else if (screen === 'dane') {
+      RENDER.dane(body);
     } else if (screen === 'music') {
       body.innerHTML = `<div class="card" style="text-align:center">
         <div style="font-size:40px;margin-bottom:6px">🎧</div>

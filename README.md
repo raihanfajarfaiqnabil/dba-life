@@ -50,6 +50,12 @@ Setelah mengubah `dev/src/`, jalankan `python3 dev/build.py` untuk menyinkronkan
   - **☕ Kafe DBA & 🏢 Kantor Server** interaktif di Perumahan 3D: beli menu kafe (energi/fokus), absen shift harian (`+Rp75.000`), klik tetangga AI untuk langsung chat/telepon di HP, dan **D-Pad sentuh** untuk pemain HP.
   - **⚡ Tantangan Cepat SQL (90 Detik)**: misi acak berbatas waktu dengan bonus `+Rp100.000 & +100 XP`.
   - **⚡ Aktivasi Admin 1-Klik** di `/tambah` agar pengajar langsung bisa memakai Generate Massal AI Gemini tanpa perlu mengutak-atik Firebase Console.
+- **Tahap 17 — Fullscreen/Belah Layar, Wi-Fi/IP/Waktu, E-Wallet DANE, Ganti Mesin Pencari & Perbaikan AI Gemini**:
+  - **Window OS**: tombol **◧ Belah Kiri**, **◨ Belah Kanan**, dan **⛶ Layar Penuh / Lepas** (plus klik ganda titlebar).
+  - **Wi-Fi, Alamat IP & Waktu (`netcfg`)**: ikon tray taskbar (`📶 Wi-Fi` & `🕒 Jam`), atur jaringan Wi-Fi On/Off, DHCP/Static IPv4/Subnet/Gateway/DNS (terbaca di Browser & perintah `ipconfig`/`ifconfig` Terminal), serta atur jam/siang/malam (langsung ubah pencahayaan kamar 3D).
+  - **E-Wallet DANE (`dane`)**: tersedia di Laptop OS & Smartphone Roleplay — saldo sinkron, **Top Up Saldo** (VA/Minimarket/Debit), **Kirim Saldo**, **Bayar QRIS & Cashback Harian**, dan riwayat transaksi.
+  - **Browser Chrome**: tambah pilihan **Mesin Pencari** (DuckDuckGo, Google, Bing, Wikipedia) & mode offline saat Wi-Fi mati.
+  - **Perbaikan Layanan AI Gemini**: auto-discovery model via `ListModels`, fallback model otomatis, trim API key, dan diagnostik `/api/health?probe=1`.
 
 ## AI Gemini (aman, lewat Environment Variables Vercel)
 API key Gemini **tidak pernah** ditulis di kode atau dikirim ke browser. Browser memanggil `/api/*`, lalu server Vercel yang memanggil Gemini.

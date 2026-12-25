@@ -340,13 +340,19 @@ function startSpeedChallenge() {
   }, 1000);
 }
 
-/* ---------- Manajer jendela ---------- */
+/* ---------- Manajer jendela (Fullscreen, Belah Layar, & System Tray) ---------- */
 const APPS = {
   mail: ['Email Tugas', 'mail'], materi: ['Materi', 'book-open'], sql: ['SQL Workbench', 'mysql'], code: ['Code Editor', 'vscode'],
   browser: ['Browser', 'chrome'], term: ['Terminal', 'linux'], erd: ['ER Diagram', 'postgresql'], monitor: ['Monitor Server', 'activity'],
   users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], files: ['File Explorer', 'folder'], review: ['Review & Kuis', 'brain'],
-  social: ['Teman & Chat', 'users'], phone: ['Telepon', 'phone'], shop: ['Toko & Upgrade', 'shopping-cart'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
+  dane: ['DANE Wallet', 'wallet'], netcfg: ['Wi-Fi & Waktu', 'globe'], social: ['Teman & Chat', 'users'], phone: ['Telepon', 'phone'],
+  shop: ['Toko & Upgrade', 'shopping-cart'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
 };
+function fmtClock(mins) {
+  const h24 = Math.floor(mins / 60) % 24, mm = String(mins % 60).padStart(2, '0');
+  if (P.sys?.h12) { const ap = h24 >= 12 ? 'PM' : 'AM', h12 = h24 % 12 || 12; return `${h12}:${mm} ${ap}`; }
+  return `${String(h24).padStart(2, '0')}:${mm}`;
+}
 const open = {}; let z = 1;
 function showOS(on) { $('#os').style.display = on ? 'block' : 'none'; $('#room').style.display = on ? 'none' : 'flex'; if (on) { Room3D.unmount(); desktop(); } else room(); hud(); beep(); }
 function desktop() {
@@ -357,9 +363,15 @@ function desktop() {
 }
 function taskbar() {
   const top = Object.values(open).sort((a, b) => b.style.zIndex - a.style.zIndex)[0];
-  $('#task').innerHTML = `<button id="home" aria-label="Desktop">${ic('layout-grid')}</button>` + Object.entries(open).map(([k, w]) => `<button data-t="${k}" class="${w === top && w.style.display !== 'none' ? 'on' : ''}">${logo(APPS[k][1])}${APPS[k][0]}</button>`).join('') + '<span id="clock"></span>';
+  const wifiOn = P.sys?.wifiOn !== false;
+  $('#task').innerHTML = `<button id="home" aria-label="Desktop">${ic('layout-grid')}</button>` +
+    Object.entries(open).map(([k, w]) => `<button data-t="${k}" class="${w === top && w.style.display !== 'none' ? 'on' : ''}">${logo(APPS[k][1])}${APPS[k][0]}</button>`).join('') +
+    `<button id="trayWifi" class="tray-btn" style="margin-left:auto" title="Atur Wi-Fi & IP">${wifiOn ? '📶 ' + esc((P.sys?.ssid || 'DBA-Home-5G').slice(0, 12)) : '📵 Offline'}</button>` +
+    `<button id="clock" class="tray-btn" title="Atur Waktu">${fmtClock(P.minutes)}</button>`;
   $('#home').onclick = () => { Object.values(open).forEach(w => w.style.display = 'none'); taskbar(); };
   $$('#task [data-t]').forEach(b => b.onclick = () => launch(b.dataset.t));
+  $('#trayWifi').onclick = () => launch('netcfg');
+  $('#clock').onclick = () => launch('netcfg');
   hud();
 }
 function launch(k) {
@@ -370,9 +382,24 @@ function launch(k) {
     w = open[k] = document.createElement('section'); w.className = 'win';
     const W = Math.min(720, innerWidth - 40), H = Math.min(560, innerHeight - 120);
     Object.assign(w.style, { width: W + 'px', height: H + 'px', left: Math.max(8, Math.min(110 + i * 28, innerWidth - W - 8)) + 'px', top: (8 + (i % 5) * 16) + 'px' });
-    w.innerHTML = `<header class="tbar">${logo(APPS[k][1])}<b>${APPS[k][0]}</b><button data-w="min" aria-label="Kecilkan">_</button><button data-w="x" aria-label="Tutup">✕</button></header><div class="body"></div>`;
+    w.innerHTML = `<header class="tbar">${logo(APPS[k][1])}<b>${APPS[k][0]}</b>
+      <button class="wctl" data-w="sl" title="Belah layar kiri">◧</button>
+      <button class="wctl" data-w="sr" title="Belah layar kanan">◨</button>
+      <button class="wctl" data-w="max" title="Layar penuh / lepas">⛶</button>
+      <button class="wctl" data-w="min" aria-label="Kecilkan">_</button>
+      <button class="wctl" data-w="x" aria-label="Tutup">✕</button></header><div class="body"></div>`;
     $('#os').append(w);
     w.addEventListener('pointerdown', () => { w.style.zIndex = ++z; });
+    const setMode = mode => {
+      const was = w.classList.contains(mode);
+      w.classList.remove('max', 'snap-l', 'snap-r');
+      if (!was && mode) w.classList.add(mode);
+      $('[data-w=max]', w).textContent = w.classList.contains('max') ? '❐' : '⛶';
+    };
+    $('[data-w=sl]', w).onclick = () => setMode('snap-l');
+    $('[data-w=sr]', w).onclick = () => setMode('snap-r');
+    $('[data-w=max]', w).onclick = () => setMode('max');
+    $('.tbar', w).ondblclick = e => { if (!e.target.closest('button')) setMode('max'); };
     $('[data-w=x]', w).onclick = () => { w.remove(); delete open[k]; taskbar(); };
     $('[data-w=min]', w).onclick = () => { w.style.display = 'none'; taskbar(); };
     drag(w, $('.tbar', w));
@@ -383,6 +410,10 @@ function launch(k) {
 function drag(w, h) {
   h.onpointerdown = e => {
     if (e.target.closest('button') || innerWidth <= 760) return;
+    if (w.classList.contains('max') || w.classList.contains('snap-l') || w.classList.contains('snap-r')) {
+      w.classList.remove('max', 'snap-l', 'snap-r');
+      $('[data-w=max]', w).textContent = '⛶';
+    }
     const x = e.clientX - w.offsetLeft, y = e.clientY - w.offsetTop; h.setPointerCapture(e.pointerId);
     h.onpointermove = m => { w.style.left = Math.max(-200, Math.min(innerWidth - 80, m.clientX - x)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 140, m.clientY - y)) + 'px'; };
     h.onpointerup = h.onpointercancel = () => h.onpointermove = null;
@@ -600,13 +631,20 @@ const RENDER = {
   },
   browser(el) {
     loadEngine();
-    P.net ||= { vpn: 'off', proxy: 'direct', ext: { adblock: true, dark: false, sqlref: false } };
-    const VPNS = { off: ['VPN Off', '192.168.1.10'], id: ['🇮🇩 Jakarta', '103.47.132.18'], sg: ['🇸🇬 Singapore', '128.199.84.21'], jp: ['🇯🇵 Tokyo', '45.76.199.12'], us: ['🇺🇸 New York', '104.21.44.90'], de: ['🇩🇪 Frankfurt', '138.201.81.5'] };
+    P.net ||= { vpn: 'off', proxy: 'direct', engine: 'ddg', ext: { adblock: true, dark: false, sqlref: false } };
+    P.sys ||= { wifiOn: true, ssid: 'DBA-Home-5G', ipMode: 'dhcp', ip: '192.168.1.10', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8', h12: false };
+    const ENGINES = {
+      ddg: ['🦆 DuckDuckGo', 'https://lite.duckduckgo.com/lite/?q='],
+      google: ['🔍 Google', 'https://www.google.com/search?q='],
+      bing: ['🅱️ Bing', 'https://www.bing.com/search?q='],
+      wiki: ['📚 Wikipedia', 'https://id.wikipedia.org/w/index.php?search=']
+    };
+    const VPNS = { off: ['VPN Off', P.sys.ip || '192.168.1.10'], id: ['🇮🇩 Jakarta', '103.47.132.18'], sg: ['🇸🇬 Singapore', '128.199.84.21'], jp: ['🇯🇵 Tokyo', '45.76.199.12'], us: ['🇺🇸 New York', '104.21.44.90'], de: ['🇩🇪 Frankfurt', '138.201.81.5'] };
     const tabs = el._tabs ||= [{ title: 'Localhost:3000', url: 'http://localhost:3000/' }];
     let cur = Math.min(el._cur || 0, tabs.length - 1), panel = el._panel || '';
     const render = () => {
       el._cur = cur; el._panel = panel;
-      const tab = tabs[cur], vpnInfo = VPNS[P.net.vpn] || VPNS.off;
+      const tab = tabs[cur], vpnInfo = VPNS[P.net.vpn] || VPNS.off, eng = ENGINES[P.net.engine] || ENGINES.ddg;
       el.innerHTML = `<div style="display:flex;flex-direction:column;height:100%;gap:5px">
         <div class="cb-tabs">
           ${tabs.map((t, i) => `<button class="cb-tab ${i === cur ? 'on' : ''}" data-ti="${i}">${esc(t.title.slice(0, 18))}${tabs.length > 1 ? `<span data-tx="${i}">✕</span>` : ''}</button>`).join('')}
@@ -614,7 +652,8 @@ const RENDER = {
         </div>
         <form class="cb-bar" id="cbForm">
           <button type="button" data-r aria-label="Muat ulang">${ic('rotate-ccw')}</button>
-          <input name="u" value="${esc(tab.url)}" placeholder="Ketik URL (mis. https://id.wikipedia.org) atau kata pencarian..." aria-label="Alamat">
+          <select id="cbEng" aria-label="Mesin pencari" style="width:auto;padding:5px 6px;font-size:12px">${Object.entries(ENGINES).map(([k, [n]]) => `<option value="${k}" ${(P.net.engine || 'ddg') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <input name="u" value="${esc(tab.url)}" placeholder="Ketik URL atau cari di ${eng[0]}..." aria-label="Alamat">
           <button class="pri" type="submit">Go</button>
           <button type="button" data-pan="vpn" class="${P.net.vpn !== 'off' ? 'pri' : ''}" title="VPN & Proxy">🛡️ ${P.net.vpn === 'off' ? 'VPN' : P.net.vpn.toUpperCase()}</button>
           <button type="button" data-pan="ext" title="Ekstensi Chrome">🧩</button>
@@ -624,7 +663,7 @@ const RENDER = {
           <button data-bm="https://id.wikipedia.org/wiki/Basis_data">📚 Wikipedia DB</button>
           <button data-bm="https://www.sqlite.org/lang.html">🗄️ SQLite Docs</button>
           <button data-bm="https://lite.duckduckgo.com/lite/">🦆 DuckDuckGo</button>
-          <span class="mut" style="font-size:11px;margin-left:auto;align-self:center">IP: ${vpnInfo[1]} (${P.net.proxy})</span>
+          <button data-netset style="margin-left:auto">${P.sys.wifiOn === false ? '📵 Wi-Fi Mati' : '📶 ' + esc(P.sys.ssid)} · IP ${esc(vpnInfo[1])}</button>
         </div>
         ${panel === 'vpn' ? `<div class="card" style="margin:0;padding:10px">
           <div class="row"><b>🛡️ VPN Lokasi:</b>${Object.entries(VPNS).map(([k, [n]]) => `<button data-vpn="${k}" class="${P.net.vpn === k ? 'pri' : ''}" style="min-height:28px;padding:2px 8px;font-size:12px">${n}</button>`).join('')}</div>
@@ -645,12 +684,17 @@ const RENDER = {
       const loadUrl = raw => {
         let u = String(raw || '').trim();
         if (!u) return;
-        if (!/^https?:\/\//i.test(u)) u = u.includes('.') && !u.includes(' ') ? 'https://' + u : 'https://lite.duckduckgo.com/lite/?q=' + encodeURIComponent(u);
+        const curEng = ENGINES[P.net.engine] || ENGINES.ddg;
+        if (!/^https?:\/\//i.test(u)) u = u.includes('.') && !u.includes(' ') ? 'https://' + u : curEng[1] + encodeURIComponent(u);
         tab.url = u;
         if (u.startsWith('http://localhost:3000')) {
           tab.title = 'Localhost:3000';
           frame.removeAttribute('src');
           mount(frame, work[engineKey]?.code ?? mission()?.starter ?? WEB_SHOP);
+        } else if (P.sys.wifiOn === false) {
+          tab.title = 'Offline';
+          frame.removeAttribute('src');
+          frame.srcdoc = `<body style="font-family:system-ui;background:#0f172a;color:#e2e8f0;padding:28px;text-align:center"><h2>🦖 Tidak Ada Koneksi Internet</h2><p style="color:#94a3b8">Wi-Fi sedang dimatikan. Aktifkan Wi-Fi di <b>Wi-Fi & Waktu</b> (pojok kanan taskbar).</p></body>`;
         } else {
           try { tab.title = new URL(u).hostname.replace(/^www\./, ''); } catch { tab.title = 'Web'; }
           frame.removeAttribute('srcdoc');
@@ -663,9 +707,11 @@ const RENDER = {
         const inp = $('#cbForm input', el); if (inp) inp.value = u;
       };
 
+      $('#cbEng', el).onchange = e => { P.net.engine = e.target.value; save(); toast(`Mesin pencari: ${ENGINES[P.net.engine][0]}`); render(); };
+      $('[data-netset]', el).onclick = () => launch('netcfg');
       $$('[data-ti]', el).forEach(b => b.onclick = e => { if (e.target.dataset.tx) return; cur = +b.dataset.ti; render(); });
       $$('[data-tx]', el).forEach(b => b.onclick = e => { e.stopPropagation(); tabs.splice(+b.dataset.tx, 1); cur = Math.max(0, cur - 1); render(); });
-      $('[data-tnew]', el).onclick = () => { tabs.push({ title: 'DuckDuckGo', url: 'https://lite.duckduckgo.com/lite/' }); cur = tabs.length - 1; render(); };
+      $('[data-tnew]', el).onclick = () => { tabs.push({ title: 'Tab Baru', url: ENGINES[P.net.engine]?.[1] ? 'https://lite.duckduckgo.com/lite/' : 'http://localhost:3000/' }); cur = tabs.length - 1; render(); };
       $('[data-r]', el).onclick = () => loadUrl(tab.url);
       $('#cbForm', el).onsubmit = e => { e.preventDefault(); loadUrl(e.target.u.value); render(); };
       $$('[data-bm]', el).forEach(b => b.onclick = () => { tab.url = b.dataset.bm; render(); });
@@ -696,7 +742,9 @@ const RENDER = {
       ls: () => ['backup/', 'dump.sql', ...Object.keys(engine.backups)].join('  '),
       whoami: () => 'dba', date: () => new Date().toString(),
       neofetch: () => `${P.name}@db-server\nOS: Linux (simulasi)\nDB: SQLite ${engine.one('select sqlite_version()')}\nRank: ${rank()}  XP: ${P.xp}${P.mode18 ? '\nMode: 18+ VIP Unlocked' : ''}`,
-      ping: a => `PING ${a[0] || 'localhost'}: 56 bytes\n64 bytes time=0.42 ms\n64 bytes time=0.39 ms\n(simulasi)`,
+      ping: a => P.sys?.wifiOn === false ? 'ping: network is unreachable (Wi-Fi mati)' : `PING ${a[0] || 'localhost'}: 56 bytes\n64 bytes time=0.42 ms\n64 bytes time=0.39 ms\n(simulasi)`,
+      ipconfig: () => { const s = P.sys || { wifiOn: true, ssid: 'DBA-Home-5G', ipMode: 'dhcp', ip: '192.168.1.10', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8' }; return `Adapter Wi-Fi (${s.wifiOn === false ? 'OFF' : s.ssid}):\n  Mode   : ${(s.ipMode || 'dhcp').toUpperCase()}\n  IPv4   : ${s.ip}\n  Subnet : ${s.mask}\n  Gateway: ${s.gw}\n  DNS    : ${s.dns}`; },
+      ifconfig: () => CMD.ipconfig(),
       ps: () => fmt(exec('SHOW PROCESSLIST')[0]), kill: a => fmt(exec('KILL ' + parseInt(a[0]))[0]),
       mysqldump: () => engine.dump(),
       mysql: (a, line) => { const m = line.match(/-e\s+(["'])([\s\S]*)\1/); return m ? exec(m[2]).map(fmt).join('\n') : 'Pakai: mysql -e "SELECT ..."'; },
@@ -1041,6 +1089,137 @@ const RENDER = {
         rec.start();
       } catch { toast('Mikrofon tidak tersedia di browser ini', true); }
     });
+  },
+  dane(el) {
+    P.daneLog ||= [{ label: 'Saldo Awal DBA', amt: 50000, ts: Date.now() }];
+    const tab = el._dtab || 'home';
+    const addLog = (label, amt) => {
+      P.daneLog.unshift({ label, amt, ts: Date.now() });
+      if (P.daneLog.length > 30) P.daneLog.length = 30;
+    };
+    el.innerHTML = `<div class="dane-hero">
+      <div class="row"><b style="font-size:17px;letter-spacing:.5px">💳 DANE</b><span class="tag" style="color:#fff;border-color:rgba(255,255,255,.4)">E-Wallet Resmi</span><span style="margin-left:auto;font-size:12px">${esc(P.name)}</span></div>
+      <div class="dane-bal">Rp${P.money.toLocaleString('id')}</div>
+      <div style="font-size:11.5px;opacity:.9">Terhubung langsung ke saldo Simulator, Toko 3D, & Kafe DBA</div>
+      <div class="dane-acts">
+        <button data-dt="topup">➕ Top Up</button>
+        <button data-dt="send">💸 Kirim</button>
+        <button data-dt="qris">📷 QRIS</button>
+      </div>
+    </div><div id="daneBody"></div>`;
+    $$('[data-dt]', el).forEach(b => b.onclick = () => { el._dtab = el._dtab === b.dataset.dt ? 'home' : b.dataset.dt; RENDER.dane(el); });
+    const body = $('#daneBody', el);
+
+    if (tab === 'topup') {
+      body.innerHTML = `<div class="card"><b>➕ Top Up Saldo DANE</b>
+        <div class="row" style="margin:8px 0">${[50000, 100000, 250000, 500000].map(v => `<button data-tv="${v}">+Rp${v.toLocaleString('id')}</button>`).join('')}</div>
+        <form id="tuForm">
+          <label>Nominal kustom (Rp)<input type="number" name="amt" min="10000" max="5000000" step="5000" value="100000" required></label>
+          <label>Metode<select name="via"><option>Virtual Account Bank (VA)</option><option>Minimarket (Alfamart/Indomaret)</option><option>Kartu Debit / Kredit</option></select></label>
+          <button class="pri" style="width:100%">Konfirmasi Top Up</button>
+        </form></div>`;
+      $$('[data-tv]', body).forEach(b => b.onclick = () => { $('#tuForm [name=amt]', body).value = b.dataset.tv; });
+      $('#tuForm', body).onsubmit = e => {
+        e.preventDefault();
+        const amt = Math.max(10000, Math.min(5000000, parseInt(e.target.amt.value) || 0));
+        const via = e.target.via.value;
+        P.money += amt; addLog(`Top Up via ${via}`, amt);
+        beep('ok'); save(); el._dtab = 'home'; RENDER.dane(el); PhoneUI.render();
+        toast(`Top Up DANE +Rp${amt.toLocaleString('id')} berhasil!`);
+      };
+    } else if (tab === 'send') {
+      body.innerHTML = `<div class="card"><b>💸 Kirim Saldo DANE</b>
+        <form id="trForm" style="margin-top:8px">
+          <label>Penerima<select name="to"><option>Bu Rina (Mentor)</option><option>Pak Dimas (IT Lead)</option><option>Sari (Sales)</option><option>Nadia</option><option>Raka</option></select></label>
+          <label>Nominal (Rp)<input type="number" name="amt" min="5000" max="1000000" step="5000" value="25000" required></label>
+          <label>Catatan<input name="note" maxlength="60" placeholder="Traktir kopi!"></label>
+          <button class="pri" style="width:100%">Kirim Sekarang</button>
+        </form></div>`;
+      $('#trForm', body).onsubmit = e => {
+        e.preventDefault();
+        const amt = parseInt(e.target.amt.value) || 0, to = e.target.to.value;
+        if (amt < 5000 || amt > P.money) return toast('Saldo DANE tidak mencukupi!', true);
+        P.money -= amt; P.focus = Math.min(100, P.focus + 5);
+        addLog(`Kirim ke ${to}`, -amt);
+        beep('ok'); save(); el._dtab = 'home'; RENDER.dane(el); PhoneUI.render();
+        toast(`Terkirim Rp${amt.toLocaleString('id')} ke ${to}! (+5 fokus)`);
+      };
+    } else if (tab === 'qris') {
+      body.innerHTML = `<div class="card"><b>📷 Bayar Cepat QRIS</b>
+        <div class="row" style="margin-top:8px">
+          <button class="pri" data-qr="coffee" style="flex:1">☕ Bayar Kopi (Rp10.000)</button>
+          <button data-qr="cashback" style="flex:1">🎁 Klaim Cashback Harian</button>
+        </div></div>`;
+      $('[data-qr=coffee]', body).onclick = () => {
+        if (P.money < 10000) return toast('Saldo DANE tidak cukup', true);
+        P.money -= 10000; tick(10, 25, 15); addLog('QRIS Kopi Hangat', -10000);
+        beep('ok'); save(); el._dtab = 'home'; RENDER.dane(el); toast('Bayar QRIS Kopi berhasil! +25 Energi');
+      };
+      $('[data-qr=cashback]', body).onclick = () => {
+        if (P.daneCbDay === P.day) return toast('Cashback hari ini sudah diklaim!', true);
+        P.daneCbDay = P.day; P.money += 15000; addLog('Cashback Promo DANE', 15000);
+        beep('ok'); save(); el._dtab = 'home'; RENDER.dane(el); toast('🎁 Cashback DANE +Rp15.000 masuk!');
+      };
+    } else {
+      body.innerHTML = `<div class="card"><b>📜 Riwayat Transaksi</b>
+        ${P.daneLog.slice(0, 12).map(tx => `<div class="row" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--line)"><span style="flex:1;font-size:12.5px">${esc(tx.label)}</span><b style="color:${tx.amt >= 0 ? 'var(--ok)' : 'var(--bad)'}">${tx.amt >= 0 ? '+' : ''}Rp${tx.amt.toLocaleString('id')}</b></div>`).join('')}
+      </div>`;
+    }
+  },
+  netcfg(el) {
+    P.sys ||= { wifiOn: true, ssid: 'DBA-Home-5G', ipMode: 'dhcp', ip: '192.168.1.10', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8', h12: false };
+    const s = P.sys;
+    const WIFIS = [['DBA-Home-5G', '████ 5GHz'], ['Kafe-DBA-FreeWiFi', '███░ 2.4GHz'], ['Office-Server-LAN', '████ Gigabit'], ['Hotspot-HP', '███░ 5G']];
+    const h = Math.floor(P.minutes / 60) % 24, m = P.minutes % 60;
+    el.innerHTML = `<div class="card">
+      <div class="row"><b style="flex:1">📶 Jaringan Wi-Fi</b><button id="nwToggle" class="${s.wifiOn !== false ? 'pri' : ''}">${s.wifiOn !== false ? 'Wi-Fi: AKTIF' : 'Wi-Fi: MATI'}</button></div>
+      <div class="row" style="margin-top:8px">${WIFIS.map(([id, sig]) => `<button data-ssid="${id}" class="${s.wifiOn !== false && s.ssid === id ? 'pri' : ''}" style="flex:1;min-width:140px">${id} <span class="mut" style="font-size:11px">${sig}</span></button>`).join('')}</div>
+    </div>
+    <form class="card" id="ipForm"><b>🌐 Pengaturan Alamat IP & DNS</b>
+      <div class="row" style="margin:6px 0">
+        <label class="row" style="cursor:pointer"><input type="radio" name="mode" value="dhcp" style="width:auto" ${s.ipMode !== 'static' ? 'checked' : ''}>DHCP (Otomatis)</label>
+        <label class="row" style="cursor:pointer"><input type="radio" name="mode" value="static" style="width:auto" ${s.ipMode === 'static' ? 'checked' : ''}>Static IP (Manual)</label>
+      </div>
+      <div class="row">
+        <label style="flex:1">IPv4<input name="ip" value="${esc(s.ip)}" placeholder="192.168.1.10"></label>
+        <label style="flex:1">Subnet Mask<input name="mask" value="${esc(s.mask)}" placeholder="255.255.255.0"></label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <label style="flex:1">Gateway<input name="gw" value="${esc(s.gw)}" placeholder="192.168.1.1"></label>
+        <label style="flex:1">DNS<input name="dns" value="${esc(s.dns)}" placeholder="8.8.8.8"></label>
+      </div>
+      <button class="pri" style="margin-top:8px">Simpan Konfigurasi IP</button>
+    </form>
+    <div class="card"><b>🕒 Pengaturan Waktu & Pencahayaan 3D</b>
+      <div class="row" style="margin:8px 0">
+        <button data-tm="480">🌅 Pagi (08:00)</button><button data-tm="780">☀️ Siang (13:00)</button>
+        <button data-tm="1050">🌇 Senja (17:30)</button><button data-tm="1290">🌙 Malam (21:30)</button>
+      </div>
+      <form id="tmForm" class="row">
+        <input type="number" name="hh" min="0" max="23" value="${h}" style="width:74px" aria-label="Jam"> :
+        <input type="number" name="mm" min="0" max="59" value="${m}" style="width:74px" aria-label="Menit">
+        <button class="pri">Atur Jam</button>
+        <button type="button" id="fmt12">${s.h12 ? 'Format: 12 Jam' : 'Format: 24 Jam'}</button>
+      </form>
+    </div>`;
+    $('#nwToggle', el).onclick = () => { s.wifiOn = s.wifiOn === false; save(); taskbar(); refresh('browser'); RENDER.netcfg(el); toast(s.wifiOn ? `Wi-Fi tersambung ke ${s.ssid}` : 'Wi-Fi dimatikan'); };
+    $$('[data-ssid]', el).forEach(b => b.onclick = () => { s.wifiOn = true; s.ssid = b.dataset.ssid; save(); taskbar(); refresh('browser'); RENDER.netcfg(el); toast(`Terhubung ke Wi-Fi ${s.ssid}`); });
+    $('#ipForm', el).onsubmit = e => {
+      e.preventDefault();
+      s.ipMode = e.target.mode.value;
+      s.ip = s.ipMode === 'dhcp' ? '192.168.1.' + (10 + Math.floor(Math.random() * 200)) : (e.target.ip.value.trim() || '192.168.1.50');
+      s.mask = e.target.mask.value.trim() || '255.255.255.0';
+      s.gw = e.target.gw.value.trim() || '192.168.1.1';
+      s.dns = e.target.dns.value.trim() || '8.8.8.8';
+      save(); refresh('browser'); RENDER.netcfg(el); toast(`IP disimpan: ${s.ip} (${s.ipMode.toUpperCase()})`);
+    };
+    $$('[data-tm]', el).forEach(b => b.onclick = () => { P.minutes = +b.dataset.tm; Room3D.updateDayNight(); save(); taskbar(); RENDER.netcfg(el); toast(`Waktu diubah ke ${fmtClock(P.minutes)}`); });
+    $('#tmForm', el).onsubmit = e => {
+      e.preventDefault();
+      const hh = Math.max(0, Math.min(23, parseInt(e.target.hh.value) || 0)), mm = Math.max(0, Math.min(59, parseInt(e.target.mm.value) || 0));
+      P.minutes = hh * 60 + mm; Room3D.updateDayNight(); save(); taskbar(); RENDER.netcfg(el); toast(`Waktu diatur: ${fmtClock(P.minutes)}`);
+    };
+    $('#fmt12', el).onclick = () => { s.h12 = !s.h12; save(); taskbar(); RENDER.netcfg(el); };
   },
   shop(el) {
     const emojis = { plant: '🪴', lamp: '💡', monitor: '🖥️', cat: '🐱', espresso: '☕', server: '🗄️', rgb: '🌈' };

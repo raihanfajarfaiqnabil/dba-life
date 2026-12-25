@@ -74,44 +74,65 @@ async function useQuota(user, limit) {
   throw new HttpError(429, 'Terlalu banyak permintaan bersamaan, coba lagi');
 }
 
-/** Panggil Gemini dengan fallback model otomatis. schema = responseSchema opsional (output JSON). */
+let discoveredModels = null;
+async function listFlashModels(key) {
+  if (discoveredModels) return discoveredModels;
+  const r = await json('https://generativelanguage.googleapis.com/v1beta/models?pageSize=50', { headers: { 'x-goog-api-key': key } });
+  if (!r.ok || !Array.isArray(r.body?.models)) return [];
+  const names = r.body.models
+    .filter(m => m.supportedGenerationMethods?.includes('generateContent') && /gemini/i.test(m.name))
+    .map(m => m.name.replace(/^models\//, ''));
+  // Prioritaskan model flash terbaru (bukan embedding/tts/image/thinking-only)
+  const flash = names.filter(n => /flash/i.test(n) && !/tts|image|audio|embedding|live/i.test(n));
+  discoveredModels = [...flash, ...names.filter(n => !flash.includes(n) && !/tts|image|audio|embedding|live/i.test(n))].slice(0, 6);
+  return discoveredModels;
+}
+
+/** Panggil Gemini dengan fallback model otomatis + auto-discovery ListModels. */
 async function gemini({ system, contents, schema, temperature = 0.9, maxTokens = 8192 }) {
   const key = String(process.env.GEMINI_API_KEY || '').trim();
   if (!key) throw new HttpError(503, 'GEMINI_API_KEY belum diisi di Environment Variables Vercel');
-  const models = [...new Set([MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash'].filter(Boolean))];
-  let lastStatus = 502, lastMsg = 'Layanan AI sedang bermasalah';
+  let models = [...new Set([MODEL, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'].filter(Boolean))];
+  const errors = [];
 
-  for (const m of models) {
-    const cap = /2\.5/.test(m) ? Math.min(maxTokens, 16384) : Math.min(maxTokens, 8192);
-    const body = {
-      systemInstruction: system ? { parts: [{ text: system }] } : undefined,
-      contents,
-      generationConfig: {
-        temperature, maxOutputTokens: cap,
-        ...(schema ? { responseMimeType: 'application/json', responseSchema: schema } : {})
-      },
-      safetySettings: ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
-        .map(category => ({ category, threshold: 'BLOCK_MEDIUM_AND_ABOVE' }))
-    };
-    const r = await json(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body)
-    });
-    if (r.ok) {
-      const cand = r.body?.candidates?.[0];
-      const text = cand?.content?.parts?.map(p => p.text || '').join('') || '';
-      if (!text) throw new HttpError(422, cand?.finishReason === 'SAFETY' ? 'Pesan diblokir filter keamanan' : 'AI tidak memberi jawaban');
-      return text;
+  async function tryModels(list) {
+    for (const m of list) {
+      const cap = /2\.5|3/.test(m) ? Math.min(maxTokens, 16384) : Math.min(maxTokens, 8192);
+      const body = {
+        systemInstruction: system ? { parts: [{ text: system }] } : undefined,
+        contents,
+        generationConfig: {
+          temperature, maxOutputTokens: cap,
+          ...(schema ? { responseMimeType: 'application/json', responseSchema: schema } : {})
+        },
+        safetySettings: ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT']
+          .map(category => ({ category, threshold: 'BLOCK_MEDIUM_AND_ABOVE' }))
+      };
+      const r = await json(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body)
+      });
+      if (r.ok) {
+        const cand = r.body?.candidates?.[0];
+        const text = cand?.content?.parts?.map(p => p.text || '').join('') || '';
+        if (!text) throw new HttpError(422, cand?.finishReason === 'SAFETY' ? 'Pesan diblokir filter keamanan' : 'AI tidak memberi jawaban');
+        return { text, model: m };
+      }
+      const apiMsg = String(r.body?.error?.message || '').replace(/AIza[0-9A-Za-z_-]+/g, '[KEY]').slice(0, 140);
+      console.error('Gemini error', m, r.status, apiMsg);
+      errors.push(`${m}(${r.status}): ${apiMsg}`);
+      if (r.status === 401 || r.status === 403) throw new HttpError(502, 'API Key Gemini ditolak: ' + apiMsg);
     }
-    const apiMsg = String(r.body?.error?.message || '').replace(/AIza[0-9A-Za-z_-]+/g, '[KEY]').slice(0, 180);
-    console.error('Gemini error', m, r.status, apiMsg);
-    lastStatus = r.status;
-    lastMsg = apiMsg || lastMsg;
-    // Jangan fallback jika key tidak valid/ditolak
-    if (r.status === 401 || r.status === 403) throw new HttpError(502, 'API Key Gemini ditolak: ' + lastMsg);
-    // Coba model berikutnya jika 404 (model tidak ada), 429 (kuota model habis), 500/503, atau 400
+    return null;
   }
-  if (lastStatus === 429) throw new HttpError(429, 'Kuota Gemini sedang penuh, coba beberapa saat lagi');
-  throw new HttpError(502, 'Layanan AI bermasalah: ' + lastMsg);
+
+  let res = await tryModels(models);
+  if (!res) {
+    const extra = (await listFlashModels(key)).filter(m => !models.includes(m));
+    if (extra.length) res = await tryModels(extra);
+  }
+  if (res) return res.text;
+  if (errors.some(e => e.includes('(429)'))) throw new HttpError(429, 'Kuota Gemini sedang penuh, coba beberapa saat lagi');
+  throw new HttpError(502, 'Layanan AI bermasalah: ' + (errors[0] || 'tidak diketahui'));
 }
 
 async function readBody(req) {

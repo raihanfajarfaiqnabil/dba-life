@@ -153,6 +153,19 @@ iframe.pv{width:100%;border:0;background:#fff;border-radius:10px;min-height:240p
 .cb-chips{display:flex;gap:5px;overflow-x:auto;padding:3px 0}
 .cb-chips button{min-height:26px;padding:2px 8px;font-size:11.5px;white-space:nowrap}
 
+/* Window Fullscreen & Split-Screen */
+.win.max{left:0!important;top:0!important;width:100%!important;height:calc(100% - 56px)!important;border-radius:0;resize:none}
+.win.snap-l{left:0!important;top:0!important;width:50%!important;height:calc(100% - 56px)!important;border-radius:0;resize:none}
+.win.snap-r{left:50%!important;top:0!important;width:50%!important;height:calc(100% - 56px)!important;border-radius:0;resize:none}
+.tbar .wctl{min-height:26px;padding:2px 7px;font-size:12px}
+
+/* E-Wallet DANE */
+.dane-hero{background:linear-gradient(135deg,#0284c7,#0ea5e9 55%,#2563eb);color:#fff;border-radius:16px;padding:16px;margin-bottom:10px;box-shadow:0 10px 26px rgba(14,165,233,.32)}
+.dane-bal{font-size:26px;font-weight:800;letter-spacing:-.5px;margin:4px 0}
+.dane-acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.dane-acts button{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28);color:#fff;font-weight:600}
+.tray-btn{min-height:30px;padding:3px 9px;font-size:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;white-space:nowrap}
+
 @media(max-width:760px){
  .win{inset:0 0 56px 0!important;width:auto!important;height:auto!important;border-radius:0;resize:none;min-width:0}
  #desk{flex-direction:row;align-content:flex-start;overflow:auto;justify-content:center}
