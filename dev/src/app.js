@@ -1,0 +1,449 @@
+const ic = n => `<svg class="ic" viewBox="0 0 24 24">${ICONS.ui[n] || ''}</svg>`;
+const logo = n => ICONS.logo[n] ? `<img src="${ICONS.logo[n]}" alt="">` : ic(n);
+
+/* ---------- Status pemain ---------- */
+const P = Object.assign({ name: 'DBA Junior', energy: 100, focus: 100, xp: 0, money: 50000, done: {}, items: {}, mute: false, wp: 0, day: 1, minutes: 480, cur: null }, store.get('dbsim_save', {}));
+const work = store.get('dbsim_work', {});   // { idMisi: {db, backups, sql, code} }
+const RANKS = [[0,'Magang'],[300,'DBA Junior'],[900,'DBA'],[1800,'DBA Senior'],[3000,'Database Architect']];
+const rank = () => RANKS.filter(r => P.xp >= r[0]).pop()[1];
+
+let cloudContent = { missions: {}, materi: {} };
+const missions = () => MISSIONS.concat(Object.entries(cloudContent.missions).map(([id, m]) => ({ app: 'sql', from: 'Pengajar', story: '', materi: '', solution: '', level: 'Pemula', ...m, id })).filter(m => m.check && m.title));
+const mission = () => missions().find(m => m.id === P.cur);
+const xpOf = m => +m.xp || 50 + LEVELS.indexOf(m.level) * 40;
+
+let engine, engineKey;
+function loadEngine(force) {
+  const m = mission(), key = m ? m.id : 'bebas';
+  if (!force && engine && engineKey === key) return;
+  const w = work[key] || {};
+  engineKey = key;
+  if (w.db && !force) engine = new Engine('', fromB64(w.db), w.backups);
+  else {
+    engine = new Engine(m ? m.setup : MISSIONS[0].setup, null, {});
+    if (m?.incident) { engine.run(m.incident); engine.q("DELETE FROM _log"); }
+  }
+}
+function save() {
+  if (engine) {
+    const w = work[engineKey] ||= {};
+    w.db = toB64(engine.snapshot()); w.backups = engine.backups;
+  }
+  const ok = store.set('dbsim_save', P) && store.set('dbsim_work', work);
+  if (!ok) toast('Penyimpanan browser penuh, progres tidak tersimpan', true);
+  hud();
+}
+
+/* ---------- Suara (dibuat dengan WebAudio, aktif setelah sentuhan pertama) ---------- */
+let ac;
+function beep(kind = 'click') {
+  if (P.mute) return;
+  try {
+    ac ||= new AudioContext(); ac.resume();
+    const notes = { click: [[600, .03]], ok: [[523, .1], [659, .1], [784, .2]], err: [[180, .18]], mail: [[880, .08], [1175, .12]] }[kind];
+    let t = ac.currentTime;
+    for (const [f, d] of notes) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f; o.type = kind === 'err' ? 'sawtooth' : 'sine';
+      g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); t += d * .8;
+    }
+  } catch {}
+}
+function toast(text, bad) {
+  const d = document.createElement('div'); d.textContent = text; if (bad) d.style.borderColor = 'var(--bad)';
+  $('#toast').append(d); setTimeout(() => d.remove(), 3800);
+}
+
+/* ---------- HUD dan ruangan ---------- */
+function hud() {
+  const bar = (v, c) => `<div class="bar"><i style="width:${v}%;background:${c}"></i></div>`;
+  const h = Math.floor(P.minutes / 60) % 24, mm = String(P.minutes % 60).padStart(2, '0');
+  $('#hud').innerHTML = `<button id="toggle" class="pri">${$('#os').style.display === 'block' ? ic('house') + ' Kamar' : ic('laptop') + ' Laptop'}</button>
+  <span class="stat"><b>${esc(P.name)}</b> <span class="tag">${rank()}</span></span>
+  <span class="stat" title="Energi">${ic('zap')}${bar(P.energy, P.energy < 25 ? 'var(--bad)' : 'var(--ok)')}</span>
+  <span class="stat" title="Fokus">${ic('brain')}${bar(P.focus, 'var(--acc)')}</span>
+  <span class="stat">${ic('star')}${P.xp} XP</span><span class="stat">${ic('wallet')}Rp${P.money.toLocaleString('id')}</span>
+  <span class="stat">Hari ${P.day}, ${String(h).padStart(2,'0')}:${mm}</span>`;
+  $('#toggle').onclick = () => showOS($('#os').style.display !== 'block');
+  const c = $('#clock'); if (c) c.textContent = `${String(h).padStart(2,'0')}:${mm}`;
+}
+function tick(min, energy = 0, focus = 0) {
+  P.minutes += min; while (P.minutes >= 1440) { P.minutes -= 1440; P.day++; }
+  P.energy = Math.max(0, Math.min(100, P.energy + energy));
+  P.focus = Math.max(0, Math.min(100, P.focus + focus));
+  hud();
+}
+function tired() {
+  if (P.energy > 0) return false;
+  toast('Kamu terlalu lelah. Kembali ke kamar lalu tidur atau minum kopi.', true); beep('err'); return true;
+}
+function say(t) { $('#say').textContent = t; }
+function typing() { const r = $('#scene'); r.classList.add('typing'); clearTimeout(typing.t); typing.t = setTimeout(() => r.classList.remove('typing'), 1500); }
+
+const SHOP = [['plant','Tanaman hias',80000],['lamp','Lampu meja',120000],['monitor','Monitor kedua',400000],['cat','Kucing kantor',600000]];
+function room() {
+  const it = P.items;
+  $('#scene').innerHTML = `<svg viewBox="0 0 600 420" role="img" aria-label="Ruang kerja DBA">
+  <rect x="40" y="35" width="130" height="110" rx="6" fill="${P.minutes % 1440 > 1080 || P.minutes < 360 ? '#0b1023' : '#7dd3fc'}" stroke="#cbd5e1" stroke-width="7"/><path d="M105 35v110M40 90h130" stroke="#cbd5e1" stroke-width="4"/>
+  <rect x="440" y="50" width="120" height="8" fill="#8b5e3c"/><rect x="452" y="20" width="14" height="30" fill="#f87171"/><rect x="468" y="14" width="12" height="36" fill="#38bdf8"/><rect x="482" y="24" width="16" height="26" fill="#fbbf24"/>
+  <g fill="#e8eefc" font-size="12" text-anchor="middle"><rect x="240" y="30" width="120" height="62" rx="4" fill="#0f172a"/><text x="300" y="56">KEEP CALM</text><text x="300" y="76">&amp; BACKUP</text></g>
+  <rect x="245" y="170" width="110" height="170" rx="30" fill="#334155"/>
+  <path d="M250 320q0-110 50-110t50 110z" fill="#0284c7"/>
+  <g class="head"><circle cx="300" cy="172" r="42" fill="#f2c29b"/><path d="M257 170q-3-52 45-50t41 50q-18-30-48-28t-38 28" fill="#2b1d16"/><circle cx="286" cy="176" r="4" fill="#222"/><circle cx="314" cy="176" r="4" fill="#222"/><path d="M289 195q11 ${P.energy > 30 ? 9 : -5} 22 0" stroke="#222" stroke-width="3" fill="none"/></g>
+  <text id="zzz" x="350" y="140" fill="#fff" font-size="28">Zzz</text>
+  <rect x="60" y="315" width="480" height="18" rx="5" fill="#b7793f"/><rect x="85" y="333" width="16" height="87" fill="#8b5e3c"/><rect x="499" y="333" width="16" height="87" fill="#8b5e3c"/>
+  <g class="hot" data-act="laptop" tabindex="0" role="button" aria-label="Buka laptop"><path d="M232 232h136l10 76H222z" fill="#cbd5e1"/><circle cx="300" cy="268" r="12" fill="#38bdf8"/><rect x="212" y="308" width="176" height="9" rx="3" fill="#94a3b8"/><text x="300" y="360" text-anchor="middle" fill="#fff" font-size="14">Ketuk laptop untuk bekerja</text></g>
+  <circle class="hand l" cx="214" cy="306" r="13" fill="#f2c29b"/><circle class="hand r" cx="386" cy="306" r="13" fill="#f2c29b"/>
+  <g class="hot" data-act="coffee" tabindex="0" role="button" aria-label="Minum kopi"><rect x="440" y="284" width="30" height="31" rx="5" fill="#fff"/><path d="M470 290q17 8 0 17" stroke="#fff" stroke-width="5" fill="none"/><path class="steam" d="M450 278q-7-9 0-18m12 18q-7-9 0-18" stroke="#fff" opacity=".6" stroke-width="3" fill="none"/></g>
+  ${it.plant ? '<g><path d="M100 280q-35-20-20-55 22 12 22 45 2-48 28-52 12 32-22 62" fill="#22c55e"/><path d="M85 280h38l-6 35H91z" fill="#c2410c"/></g>' : ''}
+  ${it.lamp ? '<g><path d="M152 315V250l25-22" stroke="#e2e8f0" stroke-width="6" fill="none"/><path d="M165 215l35 14-18 22z" fill="#fbbf24"/></g>' : ''}
+  ${it.monitor ? '<g><rect x="480" y="225" width="80" height="60" rx="4" fill="#0f172a" stroke="#cbd5e1" stroke-width="4"/><path d="M490 240h40M490 253h55M490 266h30" stroke="#34d399" stroke-width="3"/><path d="M520 285v30" stroke="#cbd5e1" stroke-width="8"/></g>' : ''}
+  ${it.cat ? '<g fill="#f59e0b"><ellipse cx="80" cy="390" rx="38" ry="22"/><circle cx="112" cy="370" r="18"/><path d="M97 362l3-22 14 12M112 352l14-12 3 23"/><circle cx="107" cy="369" r="2.5" fill="#111"/><circle cx="119" cy="369" r="2.5" fill="#111"/></g>' : ''}
+  </svg>`;
+  $$('#scene [data-act]').forEach(e => { e.onclick = () => ACT[e.dataset.act](); e.onkeydown = k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); e.onclick(); } }; });
+  $('#shop').innerHTML = SHOP.filter(s => !it[s[0]]).map(s => `<button data-buy="${s[0]}">${ic('shopping-cart')} ${s[1]} Rp${s[2].toLocaleString('id')}</button>`).join('');
+  $$('[data-buy]').forEach(b => b.onclick = () => {
+    const s = SHOP.find(x => x[0] === b.dataset.buy);
+    if (P.money < s[2]) return toast('Uang belum cukup. Selesaikan misi untuk gaji.', true);
+    P.money -= s[2]; P.items[s[0]] = 1; beep('ok'); room(); save();
+  });
+}
+const ACT = {
+  laptop: () => showOS(true),
+  coffee() { if (P.money < 10000) return toast('Uang tidak cukup untuk kopi', true); P.money -= 10000; tick(10, 25, 15); say('Ahh, kopi. Semangat lagi!'); beep('ok'); save(); },
+  sleep() { const s = $('#scene'); if (s.classList.contains('sleeping')) return; s.classList.add('sleeping'); say('Tidur dulu...'); setTimeout(() => { s.classList.remove('sleeping'); P.energy = P.focus = 100; P.day++; P.minutes = 480; room(); say('Selamat pagi! Cek email untuk tugas hari ini.'); save(); }, 3000); },
+  stretch() { tick(15, 5, 20); say('Peregangan bikin fokus kembali.'); save(); }
+};
+
+/* ---------- Manajer jendela ---------- */
+const APPS = {
+  mail: ['Email Tugas', 'mail'], materi: ['Materi', 'book-open'], sql: ['SQL Workbench', 'mysql'], code: ['Code Editor', 'vscode'],
+  browser: ['Browser', 'chrome'], term: ['Terminal', 'linux'], erd: ['ER Diagram', 'postgresql'], monitor: ['Monitor Server', 'activity'],
+  users: ['User & Akses', 'shield-check'], backup: ['Backup & File', 'hard-drive'], board: ['Peringkat', 'trophy'], settings: ['Pengaturan', 'settings']
+};
+const open = {}; let z = 1;
+function showOS(on) { $('#os').style.display = on ? 'block' : 'none'; $('#room').style.display = on ? 'none' : 'flex'; if (!on) room(); else desktop(); hud(); beep(); }
+function desktop() {
+  const left = missions().filter(m => !P.done[m.id]).length;
+  $('#desk').innerHTML = Object.entries(APPS).map(([k, [n, i]]) => `<button class="dico" data-app="${k}"><span class="aico">${logo(i)}</span>${n}${k === 'mail' && left ? `<span class="badge">${left}</span>` : ''}</button>`).join('');
+  $$('#desk [data-app]').forEach(b => b.onclick = () => launch(b.dataset.app));
+}
+function taskbar() {
+  const top = Object.values(open).sort((a, b) => b.style.zIndex - a.style.zIndex)[0];
+  $('#task').innerHTML = `<button id="home" aria-label="Desktop">${ic('layout-grid')}</button>` + Object.entries(open).map(([k, w]) => `<button data-t="${k}" class="${w === top && w.style.display !== 'none' ? 'on' : ''}">${logo(APPS[k][1])}${APPS[k][0]}</button>`).join('') + '<span id="clock"></span>';
+  $('#home').onclick = () => { Object.values(open).forEach(w => w.style.display = 'none'); taskbar(); };
+  $$('#task [data-t]').forEach(b => b.onclick = () => launch(b.dataset.t));
+  hud();
+}
+function launch(k) {
+  if ($('#os').style.display !== 'block') showOS(true);
+  let w = open[k];
+  if (!w) {
+    const i = Object.keys(open).length;
+    w = open[k] = document.createElement('section'); w.className = 'win';
+    const W = Math.min(720, innerWidth - 40), H = Math.min(560, innerHeight - 120);
+    Object.assign(w.style, { width: W + 'px', height: H + 'px', left: Math.max(8, Math.min(110 + i * 28, innerWidth - W - 8)) + 'px', top: (8 + (i % 5) * 16) + 'px' });
+    w.innerHTML = `<header class="tbar">${logo(APPS[k][1])}<b>${APPS[k][0]}</b><button data-w="min" aria-label="Kecilkan">_</button><button data-w="x" aria-label="Tutup">✕</button></header><div class="body"></div>`;
+    $('#os').append(w);
+    w.addEventListener('pointerdown', () => { w.style.zIndex = ++z; });
+    $('[data-w=x]', w).onclick = () => { w.remove(); delete open[k]; taskbar(); };
+    $('[data-w=min]', w).onclick = () => { w.style.display = 'none'; taskbar(); };
+    drag(w, $('.tbar', w));
+    RENDER[k]($('.body', w));
+  } else RENDER[k]($('.body', w));
+  w.style.display = 'flex'; w.style.zIndex = ++z; taskbar(); beep();
+}
+function drag(w, h) {
+  h.onpointerdown = e => {
+    if (e.target.closest('button') || innerWidth <= 760) return;
+    const x = e.clientX - w.offsetLeft, y = e.clientY - w.offsetTop; h.setPointerCapture(e.pointerId);
+    h.onpointermove = m => { w.style.left = Math.max(-200, Math.min(innerWidth - 80, m.clientX - x)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 140, m.clientY - y)) + 'px'; };
+    h.onpointerup = h.onpointercancel = () => h.onpointermove = null;
+  };
+}
+const refresh = (...ks) => ks.forEach(k => open[k] && RENDER[k]($('.body', open[k])));
+
+/* ---------- Misi ---------- */
+function md(t) { return String(t || '').split('```').map((p, i) => i % 2 ? `<pre>${esc(p.trim())}</pre>` : esc(p).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>')).join(''); }
+function missionCard(m) {
+  return m ? `<div class="card"><b>${esc(m.title)}</b> <span class="tag">${esc(m.level)}</span> ${P.done[m.id] ? '<span class="tag ok">Selesai</span>' : ''}<div>${md(m.story)}</div>
+  <div class="row" style="margin-top:8px"><button data-mi="materi">${ic('book-open')} Materi</button><button data-mi="sol">${ic('key')} Lihat solusi</button><button data-mi="reset">${ic('rotate-ccw')} Ulang data</button><button class="pri" data-mi="send">${ic('send')} Kirim jawaban</button></div></div>`
+  : '<div class="card mut">Mode bebas (database toko). Ambil tugas lewat Email Tugas.</div>';
+}
+function bindMission(el) {
+  $$('[data-mi]', el).forEach(b => b.onclick = () => {
+    const m = mission(), a = b.dataset.mi;
+    if (a === 'materi') launch('materi');
+    if (a === 'send') submit();
+    if (a === 'reset' && confirm('Kembalikan database misi ini ke kondisi awal?')) { loadEngine(true); save(); refresh('sql', 'erd', 'users', 'monitor', 'backup'); toast('Database direset'); }
+    if (a === 'sol') {
+      if (!m.solution) return toast('Misi ini tidak punya kunci jawaban');
+      if (!work[m.id]?.peek && !confirm('Melihat solusi mengurangi XP misi ini menjadi setengah. Lanjut?')) return;
+      (work[m.id] ||= {}).peek = true; save();
+      if (!$('.sol', el)) b.closest('.card').insertAdjacentHTML('beforeend', `<pre class="sol">${esc(m.solution)}</pre>`);
+    }
+  });
+}
+function accept(id) {
+  P.cur = id; loadEngine(); save();
+  Object.keys(open).forEach(k => { if (['sql', 'code', 'browser', 'erd', 'users', 'monitor', 'backup', 'term'].includes(k)) refresh(k); });
+  launch(mission().app === 'web' ? 'code' : 'sql');
+}
+async function submit() {
+  const m = mission(); if (!m || tired()) return;
+  let web = null, code = '';
+  if (m.check.type === 'web') {
+    launch('code'); code = work[m.id]?.code ?? m.starter ?? '';
+    web = await grade(code, m.check);
+    if (mission() !== m) return;
+  }
+  if (!checkMission(m, engine, web, code)) {
+    tick(10, -6, -8); beep('err'); say('Hmm, belum tepat. Coba lagi.');
+    return toast(m.check.type === 'result' ? 'Hasil SELECT terakhir belum sesuai. Jalankan query dulu, cek kolom dan urutannya.' : 'Belum sesuai dengan tugas. Baca lagi permintaannya.', true);
+  }
+  beep('ok'); say('Mantap! Tugas selesai.');
+  if (!P.done[m.id]) {
+    const xp = Math.round(xpOf(m) * (work[m.id]?.peek ? .5 : 1)), pay = xpOf(m) * 1000;
+    P.done[m.id] = 1; P.xp += xp; P.money += pay; tick(30, -10, -5);
+    toast(`Misi selesai! +${xp} XP, gaji +Rp${pay.toLocaleString('id')}`);
+  } else toast('Benar! (misi ini sudah pernah diselesaikan)');
+  save(); refresh('mail', 'sql', 'code', 'board'); desktop(); publishScore();
+}
+
+/* ---------- Komponen hasil query dan eksekusi ---------- */
+function table(r) {
+  return r.message ? `<div class="msg">✔ ${esc(r.message)}</div>` : `<div class="res"><table class="t"><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${r.values.slice(0, 200).map(v => `<tr>${v.map(x => `<td>${x === null ? '<span class="mut">NULL</span>' : esc(x)}</td>`).join('')}</tr>`).join('')}</table></div><div class="mut">${r.values.length} baris</div>`;
+}
+function exec(sql) {
+  if (tired()) throw new Error('Energi habis');
+  typing(); tick(3, -1.5, -1);
+  try { return engine.run(sql); } finally { save(); refresh('erd', 'users', 'monitor', 'backup'); }
+}
+function insert(ta, text) { ta.focus(); ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); }
+
+/* ---------- Preview web ---------- */
+let gradeSeq = 0;
+function mount(frame, code) { frame.sandbox = 'allow-scripts'; frame.srcdoc = previewDoc(code); }
+addEventListener('message', e => {
+  const d = e.data, f = $$('iframe.pv').find(x => x.contentWindow === e.source);
+  if (!f || !d?.dbq) return;
+  try {
+    const sql = String(d.sql).trim().replace(/;\s*$/, '');
+    const rows = d.params ? engine.q(sql, d.params) : engine.run(sql).at(-1) || {};
+    e.source.postMessage({ dbr: d.dbq, rows: (rows.values || []).map(v => Object.fromEntries(rows.columns.map((c, i) => [c, v[i]]))) }, '*');
+  } catch (err) { e.source.postMessage({ dbr: d.dbq, error: err.message }, '*'); }
+});
+function grade(code, check) {
+  return new Promise(done => {
+    const f = document.createElement('iframe'); f.className = 'pv';
+    f.style.cssText = 'position:fixed;left:-9999px;width:400px;height:300px';
+    const id = ++gradeSeq;
+    const end = v => { removeEventListener('message', on); clearTimeout(t); f.remove(); done(v); };
+    const on = e => { if (e.source === f.contentWindow && e.data?.graded === id) end(e.data.missing ? null : e.data.text); };
+    const t = setTimeout(() => end(null), 6000);
+    addEventListener('message', on);
+    f.onload = () => setTimeout(() => f.contentWindow.postMessage({ grade: { id, input: check.input, click: check.click } }, '*'), 600);
+    mount(f, code); document.body.append(f);
+  });
+}
+
+/* ---------- Aplikasi ---------- */
+let mailLevel = 'Pemula';
+const RENDER = {
+  mail(el) {
+    const list = missions().filter(m => m.level === mailLevel);
+    el.innerHTML = `<div class="row" style="margin-bottom:10px">${LEVELS.map(l => { const a = missions().filter(m => m.level === l); return `<button data-l="${l}" class="${l === mailLevel ? 'pri' : ''}">${l} ${a.filter(m => P.done[m.id]).length}/${a.length}</button>`; }).join('')}</div>` +
+      (list.map(m => `<div class="card"><div class="row"><b style="flex:1">${esc(m.title)}</b>${P.done[m.id] ? '<span class="tag ok">Selesai</span>' : `<span class="tag">+${xpOf(m)} XP</span>`}<button data-m="${esc(m.id)}" class="pri">${P.cur === m.id ? 'Lanjutkan' : 'Kerjakan'}</button></div><div class="mut">Dari: ${esc(m.from)}${m.app === 'web' ? ' · Tugas web' : ''}</div></div>`).join('') || '<p class="mut">Belum ada misi.</p>');
+    $$('[data-l]', el).forEach(b => b.onclick = () => { mailLevel = b.dataset.l; RENDER.mail(el); });
+    $$('[data-m]', el).forEach(b => b.onclick = () => accept(b.dataset.m));
+  },
+  materi(el) {
+    const cur = mission();
+    const all = Object.values(cloudContent.materi).map(x => ({ ...x, extra: 1 })).concat(missions().filter(m => m.materi));
+    el.innerHTML = `<input placeholder="Cari materi..." aria-label="Cari materi"><div></div>`;
+    const list = $('div', el), draw = q => {
+      list.innerHTML = all.filter(x => (x.title + x.materi + x.body).toLowerCase().includes(q.toLowerCase()))
+        .map(x => `<details class="card" ${cur && x.id === cur.id ? 'open' : ''}><summary><b>${esc(x.title)}</b> <span class="tag">${esc(x.level || 'Umum')}</span>${x.extra ? ' <span class="tag ok">Dari pengajar</span>' : ''}</summary><div style="margin-top:8px">${md(x.materi || x.body)}</div></details>`).join('');
+    };
+    $('input', el).oninput = e => draw(e.target.value); draw('');
+  },
+  sql(el) {
+    loadEngine(); const key = engineKey;
+    el.innerHTML = missionCard(mission()) + `<details class="card"><summary>${ic('database')} Skema database</summary><div class="schema"></div></details>
+    <div class="chips">${['SELECT ', '* ', 'FROM ', 'WHERE ', "''", '; ', '= ', 'ORDER BY ', 'GROUP BY ', 'JOIN ', ' ON ', 'INSERT INTO ', 'VALUES ', 'UPDATE ', 'SET ', 'DELETE FROM ', 'CREATE TABLE ', '(', ')', ', '].map(c => `<button data-c="${esc(c)}">${esc(c.trim())}</button>`).join('')}</div>
+    <textarea class="code" spellcheck="false" autocapitalize="off" aria-label="Editor SQL" placeholder="Tulis SQL di sini... (Ctrl+Enter untuk menjalankan)"></textarea>
+    <div class="row"><button class="pri" data-run>${ic('play')} Jalankan</button><button data-clr>Bersihkan</button></div><div class="out"></div>`;
+    bindMission(el);
+    const ta = $('textarea', el), out = $('.out', el);
+    ta.value = work[key]?.sql || '';
+    ta.oninput = () => { (work[key] ||= {}).sql = ta.value; typing(); };
+    const schema = () => $('.schema', el).innerHTML = engine.tables().map(([n, t]) => `<div><b>${esc(n)}</b> <span class="mut">${t === 'view' ? '(view) ' : ''}${engine.q('SELECT name,type FROM pragma_table_info(?)', [n]).values.map(c => esc(c.join(' '))).join(', ')}</span></div>`).join('');
+    const run = () => {
+      const s = (ta.value.slice(ta.selectionStart, ta.selectionEnd).trim()) || ta.value;
+      if (!s.trim()) return;
+      engine.last = null;
+      try { out.innerHTML = exec(s).map(table).join(''); beep(); }
+      catch (e) { out.innerHTML = `<div class="err">✖ ${esc(e.message)}</div>`; beep('err'); }
+      schema();
+    };
+    $('[data-run]', el).onclick = run;
+    $('[data-clr]', el).onclick = () => { ta.value = ''; ta.oninput(); };
+    ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } };
+    $$('[data-c]', el).forEach(b => b.onclick = () => insert(ta, b.dataset.c));
+    schema();
+  },
+  code(el) {
+    loadEngine(); const m = mission(), key = engineKey;
+    const starter = m?.starter || WEB_SHOP;
+    el.innerHTML = missionCard(m) + `<div class="chips">${['<', '>', '/', '"', "'", '`', '(', ')', '{', '}', '[', ']', '=', ';', '${', 'await db.query("")'].map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <textarea class="code" spellcheck="false" autocapitalize="off" aria-label="Editor kode website" style="min-height:220px"></textarea>
+    <div class="row"><button class="pri" data-run>${ic('play')} Jalankan preview</button><button data-full>${ic('globe')} Buka di Browser</button><button data-def>Kode awal</button></div><iframe class="pv" title="Preview website" style="margin-top:8px;height:260px"></iframe>`;
+    bindMission(el);
+    const ta = $('textarea', el), f = $('iframe', el);
+    ta.value = work[key]?.code ?? starter;
+    ta.oninput = () => { (work[key] ||= {}).code = ta.value; typing(); };
+    ta.onchange = save;
+    const run = () => { if (tired()) return; (work[key] ||= {}).code = ta.value; tick(3, -1.5, -1); save(); mount(f, ta.value); };
+    $('[data-run]', el).onclick = run;
+    $('[data-full]', el).onclick = () => { run(); launch('browser'); };
+    $('[data-def]', el).onclick = () => { if (confirm('Ganti dengan kode awal?')) { ta.value = starter; ta.oninput(); } };
+    $$('[data-c]', el).forEach(b => b.onclick = () => insert(ta, b.dataset.c));
+    mount(f, ta.value);
+  },
+  browser(el) {
+    loadEngine();
+    el.innerHTML = `<div style="display:flex;flex-direction:column;height:100%;gap:6px"><div class="row" style="flex-wrap:nowrap"><button data-r aria-label="Muat ulang">${ic('rotate-ccw')}</button><input readonly value="http://localhost:3000/" aria-label="Alamat"></div><iframe class="pv" title="Website kamu" style="flex:1"></iframe></div>`;
+    const go = () => mount($('iframe', el), work[engineKey]?.code ?? mission()?.starter ?? WEB_SHOP);
+    $('[data-r]', el).onclick = go; go();
+  },
+  term(el) {
+    loadEngine();
+    el.style.padding = 0;
+    el.innerHTML = `<div class="term"><div></div><span>dba@server:~$ </span><input autocapitalize="off" spellcheck="false" aria-label="Perintah terminal"></div>`;
+    const out = $('div div', el), inp = $('input', el), hist = []; let hi = 0;
+    const print = t => { out.append(t + '\n'); el.scrollTop = 1e9; };
+    print('Linux db-server. Ketik "help" untuk daftar perintah.');
+    const fmt = r => r.message || [r.columns.join(' | '), ...r.values.map(v => v.join(' | '))].join('\n');
+    const CMD = {
+      help: () => 'help, ls, whoami, date, neofetch, ping <host>, ps, kill <id>, mysqldump, mysql -e "SQL", systemctl status mysql, tail log, clear',
+      ls: () => ['backup/', 'dump.sql', ...Object.keys(engine.backups)].join('  '),
+      whoami: () => 'dba', date: () => new Date().toString(),
+      neofetch: () => `${P.name}@db-server\nOS: Linux (simulasi)\nDB: SQLite ${engine.one('select sqlite_version()')}\nRank: ${rank()}  XP: ${P.xp}`,
+      ping: a => `PING ${a[0] || 'localhost'}: 56 bytes\n64 bytes time=0.42 ms\n64 bytes time=0.39 ms\n(simulasi)`,
+      ps: () => fmt(exec('SHOW PROCESSLIST')[0]), kill: a => fmt(exec('KILL ' + parseInt(a[0]))[0]),
+      mysqldump: () => engine.dump(),
+      mysql: (a, line) => { const m = line.match(/-e\s+(["'])([\s\S]*)\1/); return m ? exec(m[2]).map(fmt).join('\n') : 'Pakai: mysql -e "SELECT ..."'; },
+      systemctl: () => '● mysql.service - active (running)', tail: () => fmt(engine.q('SELECT * FROM _log')),
+      clear: () => { out.textContent = ''; return ''; }
+    };
+    inp.onkeydown = e => {
+      if (e.key === 'ArrowUp' && hi) inp.value = hist[--hi];
+      if (e.key !== 'Enter') return;
+      const line = inp.value.trim(); inp.value = ''; if (!line) return;
+      hist.push(line); hi = hist.length; print('$ ' + line);
+      const [c, ...a] = line.split(/\s+/);
+      try { const r = Object.hasOwn(CMD, c) ? CMD[c](a, line) : `${c}: perintah tidak ditemukan`; if (r) print(r); } catch (err) { print('ERROR: ' + err.message); }
+    };
+    el.onclick = () => { if (!getSelection().toString()) inp.focus(); };
+  },
+  erd(el) {
+    loadEngine();
+    const ts = engine.tables().filter(t => t[1] === 'table').map(([name]) => ({ name, cols: engine.q('SELECT name,type,pk FROM pragma_table_info(?)', [name]).values, fks: engine.q('SELECT "from","table" FROM pragma_foreign_key_list(?)', [name]).values }));
+    const cols = innerWidth <= 760 ? 1 : 3, ys = Array(cols).fill(10);
+    ts.forEach((t, i) => { const c = i % cols; t.x = 10 + c * 220; t.y = ys[c]; ys[c] += 50 + t.cols.length * 20; });
+    let lines = '';
+    ts.forEach(t => t.fks.forEach(([col, ref]) => {
+      const r = ts.find(x => x.name === ref); if (!r) return;
+      const y1 = t.y + 40 + t.cols.findIndex(c => c[0] === col) * 20, side = r.x === t.x;
+      const x1 = r.x < t.x || side ? t.x : t.x + 180, x2 = r.x < t.x ? r.x + 180 : r.x;
+      lines += `<path d="M${x1} ${y1}C${side ? x1 - 30 : (x1 + x2) / 2} ${y1},${side ? x2 - 30 : (x1 + x2) / 2} ${r.y + 15},${x2} ${r.y + 15}" fill="none" stroke="#fbbf24" stroke-width="2"/>`;
+    }));
+    const W = cols * 220 + 10, H = Math.max(...ys);
+    el.innerHTML = `<p class="mut">Garis kuning = foreign key.</p><svg width="100%" style="max-width:${W * 1.2}px" viewBox="-30 0 ${W + 30} ${H}">${lines}${ts.map(t => `<g transform="translate(${t.x},${t.y})"><rect width="180" height="${30 + t.cols.length * 20}" rx="8" fill="#18213a" stroke="#38bdf8"/><text x="10" y="20" fill="#38bdf8" font-weight="700" font-size="13">${esc(t.name)}</text>${t.cols.map((c, i) => `<text x="10" y="${44 + i * 20}" fill="#e8eefc" font-size="12">${c[2] ? '🔑 ' : ''}${esc(c[0])} <tspan fill="#93a3c4">${esc(c[1])}</tspan></text>`).join('')}</g>`).join('')}</svg>`;
+  },
+  monitor(el) {
+    loadEngine(); clearInterval(el._t);
+    const hist = [];
+    el.innerHTML = `<div class="row graphs"></div><h4>Proses aktif</h4><div class="p"></div><h4>Variabel server</h4><div class="v"></div>`;
+    $('.p', el).innerHTML = table(engine.exec('SHOW PROCESSLIST'));
+    $('.v', el).innerHTML = table(engine.exec('SHOW VARIABLES'));
+    const draw = () => {
+      if (!el.isConnected) return clearInterval(el._t);
+      const busy = engine.one("SELECT COUNT(*) FROM _process WHERE state<>''");
+      hist.push(Math.min(98, 8 + busy * 22 + Math.random() * 10)); if (hist.length > 30) hist.shift();
+      $('.graphs', el).innerHTML = `<div class="card" style="flex:1;min-width:220px">CPU <b>${hist.at(-1).toFixed(0)}%</b> <span class="mut">(simulasi)</span><svg viewBox="0 0 290 100" width="100%"><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${hist.map((v, i) => i * 10 + ',' + (100 - v)).join(' ')}"/></svg></div>
+      <div class="card">Baris per tabel${engine.tables().filter(t => t[1] === 'table').map(([n]) => `<div class="row"><span style="width:90px">${esc(n)}</span><b>${engine.one(`SELECT COUNT(*) FROM "${String(n).replace(/"/g, '""')}"`)}</b></div>`).join('')}</div>`;
+    };
+    draw(); el._t = setInterval(draw, 1500);
+  },
+  users(el) {
+    loadEngine();
+    el.innerHTML = `<div class="card"><b>Buat user</b><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input class="n" placeholder="nama" aria-label="Nama user"><input class="pw" type="password" placeholder="password" aria-label="Password"><button class="pri">Buat</button></div></div>` +
+      engine.q('SELECT name,is_role FROM _users').values.map(([n, r]) => `<div class="card"><b>${ic(r ? 'users' : 'user')} ${esc(n)}</b> <span class="tag">${r ? 'role' : 'user'}</span><div class="mut">${n === 'root' ? 'Semua hak akses' : esc(engine.q("SELECT priv||' '||obj FROM _grants WHERE grantee=?1 UNION ALL SELECT 'role: '||role FROM _roles WHERE user=?1", [n]).values.join(', ') || 'Belum punya hak')}</div></div>`).join('') +
+      `<p class="mut">Atur hak dengan GRANT / REVOKE di SQL Workbench.</p>`;
+    $('.pri', el).onclick = () => {
+      const n = $('.n', el).value.trim(), p = $('.pw', el).value;
+      if (!/^\w+$/.test(n) || p.includes("'")) return toast('Nama hanya huruf/angka/_ dan password tanpa tanda petik', true);
+      try { exec(`CREATE USER ${n} IDENTIFIED BY '${p}'`); toast('User dibuat'); } catch (e) { toast(e.message, true); }
+    };
+  },
+  backup(el) {
+    loadEngine();
+    el.innerHTML = `<div class="row"><button class="pri" data-b>${ic('save')} Backup sekarang</button><button data-sql>${ic('download')} Unduh dump.sql</button><button data-db>${ic('download')} Unduh file .sqlite</button></div>` +
+      (Object.keys(engine.backups).map(f => `<div class="card row" style="margin-top:8px"><span style="flex:1">${ic('hard-drive')} ${esc(f)}</span><button data-rs="${esc(f)}">Restore</button></div>`).join('') || '<p class="mut">Belum ada file backup.</p>');
+    const dl = (name, data) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    const go = s => { try { toast(exec(s)[0].message); refresh('sql'); } catch (e) { toast(e.message, true); } };
+    $('[data-b]', el).onclick = () => go('BACKUP DATABASE');
+    $('[data-sql]', el).onclick = () => dl('dump.sql', engine.dump());
+    $('[data-db]', el).onclick = () => dl('database.sqlite', engine.snapshot());
+    $$('[data-rs]', el).forEach(b => b.onclick = () => confirm('Data saat ini akan ditimpa. Restore?') && go(`RESTORE DATABASE FROM '${b.dataset.rs}'`));
+  },
+  board(el) {
+    const rows = Object.values(scores).filter(s => typeof s?.xp === 'number').sort((a, b) => b.xp - a.xp).slice(0, 30);
+    el.innerHTML = `<div class="card"><b>${esc(P.name)}</b> · ${rank()}<div>${Object.keys(P.done).length} dari ${missions().length} misi selesai · ${P.xp} XP</div></div><p class="mut">${Cloud.online ? 'Peringkat realtime (Firebase)' : 'Mode lokal: hanya perangkat ini. Isi konfigurasi Firebase untuk peringkat online.'}</p>
+    <div class="res" style="max-height:none"><table class="t"><tr><th>#</th><th>Nama</th><th>Rank</th><th>Misi</th><th>XP</th></tr>${rows.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.name)}</td><td>${esc(s.rank)}</td><td>${esc(s.done)}</td><td>${esc(s.xp)}</td></tr>`).join('')}</table></div>`;
+  },
+  settings(el) {
+    el.innerHTML = `<div class="card"><label>Nama karakter<input class="n" maxlength="24" value="${esc(P.name)}"></label></div>
+    <div class="card row">Wallpaper ${['Biru', 'Hijau', 'Ungu'].map((w, i) => `<button data-wp="${i}">${w}</button>`).join('')}<button data-mu>${P.mute ? 'Suara: mati' : 'Suara: aktif'}</button></div>
+    <div class="card"><a href="tambah.html" style="color:var(--acc)">Panel Pengajar (tambah materi dan praktik)</a></div>
+    <div class="card"><button data-rst>Hapus semua progres</button></div>`;
+    $('.n', el).onchange = e => { P.name = e.target.value.trim() || 'DBA Junior'; save(); publishScore(); };
+    $$('[data-wp]', el).forEach(b => b.onclick = () => { P.wp = +b.dataset.wp; $('#os').className = 'wp' + P.wp; save(); });
+    $('[data-mu]', el).onclick = () => { P.mute = !P.mute; save(); RENDER.settings(el); };
+    $('[data-rst]', el).onclick = () => { if (!confirm('Yakin hapus semua progres?')) return; localStorage.removeItem('dbsim_save'); localStorage.removeItem('dbsim_work'); location.reload(); };
+  }
+};
+
+/* ---------- Realtime ---------- */
+let scores = {}, uid = null;
+function publishScore() {
+  if (!uid) return;
+  Cloud.set('leaderboard', uid, { name: P.name.slice(0, 24), xp: P.xp, done: Object.keys(P.done).length, rank: rank() }).catch(e => console.warn(e.message));
+}
+async function boot() {
+  $('#os').className = 'wp' + (+P.wp || 0);
+  try { await loadSQL(); loadEngine(); }
+  catch (e) { $('#say').textContent = 'Gagal memuat mesin database. Periksa koneksi internet lalu muat ulang.'; console.error(e); return; }
+  await Cloud.init();
+  room(); hud(); say('Halo! Ketuk laptop, buka Email Tugas, dan mulai bekerja.');
+  $$('[data-room]').forEach(b => b.onclick = () => ACT[b.dataset.room]());
+  if (Cloud.online) {
+    try { uid = (await Cloud.auth.signInAnonymously()).user.uid; }
+    catch (e) { toast('Login anonim Firebase gagal: aktifkan di Authentication', true); }
+  } else {
+    uid = store.get('dbsim_uid') || 'lokal-' + Math.random().toString(36).slice(2, 9); store.set('dbsim_uid', uid);
+  }
+  let known = null;
+  const changed = () => {
+    const n = missions().length; if (known !== null && n > known) { toast('Ada tugas baru dari pengajar!'); beep('mail'); }
+    known = n; refresh('mail', 'materi'); if ($('#os').style.display === 'block') desktop();
+  };
+  Cloud.watch('content/missions', v => { cloudContent.missions = v; loadEngine(); changed(); });
+  Cloud.watch('content/materi', v => { cloudContent.materi = v; refresh('materi'); });
+  Cloud.watch('leaderboard', v => { scores = v; refresh('board'); });
+  publishScore();
+}
+addEventListener('pagehide', () => { if (engine) save(); });
+boot();

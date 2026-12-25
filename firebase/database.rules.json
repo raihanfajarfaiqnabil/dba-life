@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "dbsim": {
+      "content": {
+        ".read": true,
+        ".write": "auth != null && auth.uid === 'GANTI_DENGAN_UID_ADMIN'"
+      },
+      "leaderboard": {
+        ".read": true,
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['name','xp','done','rank'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
+          },
+          "xp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+          },
+          "done": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+          },
+          "rank": {
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

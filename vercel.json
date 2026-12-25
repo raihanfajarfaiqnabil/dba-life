@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "docs",
+  "cleanUrls": false,
+  "rewrites": [
+    {
+      "source": "/tambah",
+      "destination": "/tambah.html"
+    },
+    {
+      "source": "/pengajar",
+      "destination": "/tambah.html"
+    }
+  ]
+}

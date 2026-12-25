@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel Pengajar: DBA Life</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0e1422;--panel:#18213a;--panel2:#0f172a;--line:#2b3a5c;--txt:#e8eefc;--mut:#93a3c4;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--wall:#27345a}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;min-height:36px}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.45;cursor:default}
+button.pri{background:#0369a1;border-color:#0ea5e9;font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+.ic{width:18px;height:18px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mut{color:var(--mut)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.tag{font-size:11px;border-radius:99px;padding:2px 8px;border:1px solid var(--line);color:var(--mut)}
+.tag.ok{color:var(--ok);border-color:var(--ok)}
+pre,code,.mono{font-family:ui-monospace,Consolas,Menlo,monospace}
+pre{background:#080d1a;border-radius:8px;padding:10px;overflow:auto;white-space:pre-wrap;margin:8px 0;font-size:12.5px}
+
+#hud{position:fixed;top:0;left:0;right:0;height:48px;background:rgba(15,23,42,.94);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 10px;z-index:50;overflow-x:auto;white-space:nowrap}
+.stat{display:flex;align-items:center;gap:5px;font-size:12.5px}
+.bar{width:56px;height:8px;background:#05080f;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+#room,#os{position:fixed;inset:48px 0 0 0}
+#room{display:flex;flex-direction:column;align-items:center;background:linear-gradient(var(--wall) 0 68%,#5b3f2c 68%);overflow:auto}
+#scene svg{width:100%;max-width:760px;flex:1;min-height:260px}
+#room .acts{display:flex;gap:8px;padding:10px;flex-wrap:wrap;justify-content:center}
+#say{margin:10px;background:#fff;color:#111;border-radius:14px;padding:8px 14px;max-width:420px;text-align:center}
+.hot{cursor:pointer}.hot:hover{filter:brightness(1.2)}
+@keyframes type{50%{transform:translateY(-5px)}}@keyframes breathe{50%{transform:translateY(3px)}}@keyframes steam{to{transform:translateY(-12px);opacity:0}}
+.hand{animation:breathe 2.4s infinite}.typing .hand{animation:type .22s infinite}.typing .hand.r{animation-delay:.11s}
+.head{animation:breathe 3s infinite}.steam{animation:steam 2s infinite}
+.sleeping .head{transform:translate(0,22px);animation:none}
+#zzz{display:none}.sleeping #zzz{display:block}
+
+#os{display:none;background:radial-gradient(at 20% 20%,#1d4ed8,#0b1023 70%);overflow:hidden}
+#os.wp1{background:linear-gradient(135deg,#064e3b,#0b1023)}#os.wp2{background:linear-gradient(135deg,#581c87,#1e1b4b 60%,#0b1023)}
+#desk{position:absolute;inset:0 0 52px 0;display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;gap:6px;padding:10px}
+.dico{width:84px;background:none;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;text-shadow:0 1px 3px #000;line-height:1.2;position:relative}
+.dico:hover{background:#ffffff18}
+.aico{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:#ffffff;color:#0f172a}
+.aico img{width:30px;height:30px}.aico .ic{width:25px;height:25px}
+.badge{position:absolute;top:2px;right:14px;background:#ef4444;border-radius:99px;font-size:10px;min-width:17px;height:17px;display:grid;place-items:center;text-shadow:none}
+#task{position:absolute;left:0;right:0;bottom:0;height:52px;background:rgba(8,13,26,.92);display:flex;align-items:center;gap:6px;padding:0 8px;overflow-x:auto;z-index:40}
+#task button{white-space:nowrap;display:flex;align-items:center;gap:6px}#task img{width:20px;height:20px;background:#fff;border-radius:5px;padding:1px}
+#task .on{border-color:var(--acc)}#clock{margin-left:auto;font-size:12px;white-space:nowrap}
+.win{position:absolute;background:var(--panel2);border:1px solid #3b4d78;border-radius:12px;box-shadow:0 18px 50px #000a;display:flex;flex-direction:column;overflow:hidden;min-width:300px;min-height:240px;resize:both}
+.tbar{display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--panel);cursor:move;user-select:none;touch-action:none}
+.tbar b{flex:1;font-size:13px}.tbar img{width:20px;height:20px;background:#fff;border-radius:5px;padding:1px}.tbar button{min-height:28px;padding:2px 9px}
+.body{flex:1;overflow:auto;padding:10px;min-height:0}
+.res{overflow:auto;max-height:260px;margin:6px 0}
+table.t{border-collapse:collapse;font-size:12.5px;min-width:100%}
+.t th,.t td{border:1px solid var(--line);padding:4px 9px;text-align:left;white-space:nowrap}.t th{background:var(--panel);position:sticky;top:0}
+.msg{color:var(--ok)}.err{color:var(--bad);white-space:pre-wrap}
+textarea.code{min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:13px;resize:vertical;tab-size:2;white-space:pre;background:#080d1a}
+.chips{display:flex;gap:5px;overflow-x:auto;padding:5px 0}.chips button{min-height:30px;padding:2px 9px;font-size:12px;white-space:nowrap}
+iframe.pv{width:100%;border:0;background:#fff;border-radius:8px;min-height:240px;height:100%}
+.term{background:#000;color:#4ade80;min-height:100%;font:12.5px ui-monospace,Consolas,monospace;padding:8px;white-space:pre-wrap;word-break:break-word}
+.term input{background:none;border:0;color:#4ade80;padding:0;width:70%;outline:0}
+#toast{position:fixed;top:56px;right:10px;left:10px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:99;pointer-events:none}
+#toast div{background:var(--panel);border:1px solid var(--acc);border-radius:10px;padding:9px 14px;max-width:360px;box-shadow:0 8px 24px #0008}
+@media(max-width:760px){
+ .win{inset:0 0 52px 0!important;width:auto!important;height:auto!important;border-radius:0;resize:none;min-width:0}
+ #desk{flex-direction:row;align-content:flex-start;overflow:auto;justify-content:center}
+ .dico{width:78px}input,select,textarea,.term input{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+html,body{overflow:auto;height:auto}main{max-width:760px;margin:auto;padding:14px}label{display:block;margin-bottom:8px}textarea{min-height:80px;font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+<main>
+<h2>Panel Pengajar</h2>
+<p><a href="index.html" style="color:var(--acc)">Kembali ke simulator</a> · <span id="mode" class="mut">Memuat...</span></p>
+<form id="login" class="card" hidden><b>Login admin (Firebase Authentication)</b><label>Email<input type="email" name="email" required></label><label>Password<input type="password" name="pw" required></label><button class="pri">Masuk</button></form>
+<div id="panel" hidden>
+  <form id="fm" class="card"><h3>Materi</h3><input type="hidden" name="id">
+    <label>Judul<input name="title" required maxlength="100"></label>
+    <label>Level<select name="level"></select></label>
+    <label>Isi materi (blok kode diapit ```)<textarea name="body" required maxlength="8000" style="min-height:150px"></textarea></label>
+    <button class="pri">Simpan materi</button> <button type="reset">Baru</button></form>
+
+  <form id="fp" class="card"><h3>Praktik / Misi</h3><input type="hidden" name="id">
+    <label>Judul<input name="title" required maxlength="100"></label>
+    <label>Level<select name="level"></select></label>
+    <label>Pemberi tugas<input name="from" value="Dosen" maxlength="40"></label>
+    <label>Cerita dan instruksi<textarea name="story" required maxlength="2000"></textarea></label>
+    <label>Materi singkat (opsional)<textarea name="materi" maxlength="4000"></textarea></label>
+    <label>SQL persiapan (membuat tabel dan data)<textarea name="setup" required maxlength="10000"></textarea></label>
+    <label>Cara penilaian<select name="type">
+      <option value="result">Hasil SELECT siswa harus sama dengan hasil query kunci</option>
+      <option value="state">Kondisi database: query cek harus bernilai 1</option>
+      <option value="web">Website: teks halaman harus memuat hasil query cek</option></select></label>
+    <label class="f-check">Query cek (untuk penilaian kondisi / website)<textarea name="csql"></textarea></label>
+    <label>Kunci jawaban<textarea name="solution" required maxlength="6000"></textarea></label>
+    <label class="f-web">Kode awal website<textarea name="starter" maxlength="6000"></textarea></label>
+    <label class="f-ord"><input type="checkbox" name="ordered" style="width:auto"> Urutan baris dinilai</label>
+    <label>XP<input type="number" name="xp" min="10" max="1000" value="80"></label>
+    <div class="row"><button type="button" id="uji">Uji kunci jawaban</button><button class="pri">Terbitkan</button><button type="reset">Baru</button></div>
+    <div id="hasil"></div></form>
+
+  <div class="card"><h3>Sudah terbit</h3><div id="list"></div>
+    <div class="row"><button id="exp">Ekspor JSON</button><label style="margin:0">Impor JSON<input type="file" id="imp" accept=".json"></label></div></div>
+</div>
+</main>
+<div id="toast" aria-live="polite"></div>
+<script>
+/* ===== KONFIGURASI FIREBASE (isi dengan milik Anda, lihat README) =====
+   Kosongkan apiKey untuk mode lokal (tanpa server). */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCq2DWdK4M20KvZ-5m51nsrlVn5vi7_YUo",
+  authDomain: "evermoreproject23.firebaseapp.com",
+  databaseURL: "https://evermoreproject23-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "evermoreproject23",
+  storageBucket: "evermoreproject23.firebasestorage.app",
+  messagingSenderId: "906519048038",
+  appId: "1:906519048038:web:cdfd75b7335a09871a22a7"
+};
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
+};
+
+/* ---------- Lapisan data realtime: Firebase atau localStorage ---------- */
+const Cloud = {
+  online: false, db: null, auth: null,
+  async init() {
+    if (!FIREBASE_CONFIG.apiKey) return;
+    const base = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+    try {
+      for (const m of ['app-compat', 'auth-compat', 'database-compat'])
+        await loadScript(base + m + '.js');
+      firebase.initializeApp(FIREBASE_CONFIG);
+      this.db = firebase.database(); this.auth = firebase.auth(); this.online = true;
+    } catch (e) { console.warn('Firebase gagal, pakai mode lokal', e); }
+  },
+  watch(path, cb) {
+    if (this.online) return this.db.ref('dbsim/' + path).on('value', s => cb(s.val() || {}), e => console.warn(e.message));
+    const read = () => cb(store.get('cloud:' + path, {}));
+    addEventListener('storage', e => { if (e.key === 'cloud:' + path) read(); });
+    addEventListener('cloud-local', e => { if (e.detail === path) read(); });
+    read();
+  },
+  async set(path, key, val) {
+    if (this.online) return this.db.ref('dbsim/' + path + '/' + key).set(val);
+    const all = store.get('cloud:' + path, {});
+    if (val === null) delete all[key]; else all[key] = val;
+    if (!store.set('cloud:' + path, all)) throw new Error('Penyimpanan browser penuh');
+    dispatchEvent(new CustomEvent('cloud-local', { detail: path }));
+  }
+};
+function loadScript(src) {
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Gagal memuat ' + src)); document.head.append(s); });
+}
+
+/* ---------- Mesin database: SQLite asli + perintah DBA simulasi ---------- */
+let SQL;
+async function loadSQL() {
+  const cdn = 'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/';
+  if (!window.initSqlJs) await loadScript(cdn + 'sql-wasm.js');
+  SQL = await initSqlJs({ locateFile: f => cdn + f });
+}
+
+const META = `CREATE TABLE IF NOT EXISTS _users(name TEXT PRIMARY KEY, pass TEXT, is_role INT DEFAULT 0);
+CREATE TABLE IF NOT EXISTS _grants(grantee TEXT, priv TEXT, obj TEXT, UNIQUE(grantee,priv,obj));
+CREATE TABLE IF NOT EXISTS _roles(user TEXT, role TEXT, UNIQUE(user,role));
+CREATE TABLE IF NOT EXISTS _process(id INTEGER PRIMARY KEY, user TEXT, command TEXT, seconds INT, state TEXT, query TEXT);
+CREATE TABLE IF NOT EXISTS _vars(name TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS _log(action TEXT, detail TEXT);
+INSERT OR IGNORE INTO _vars VALUES('max_connections','50'),('slow_query_log','OFF'),('innodb_buffer_pool_size','128M'),('long_query_time','10'),('log_bin','OFF');
+INSERT OR IGNORE INTO _users(name,pass) VALUES('root','***');`;
+
+function splitSQL(text) {
+  const out = []; let cur = '', depth = 0, isTrigger = false;
+  const re = /(--[^\n]*|\/\*[\s\S]*?\*\/)|('(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`)|([A-Za-z_]+)|([\s\S])/g;
+  let m;
+  while ((m = re.exec(text))) {
+    if (m[1]) { cur += ' '; continue; }
+    if (m[3]) {
+      const w = m[3].toUpperCase();
+      if (w === 'TRIGGER' && /^\s*CREATE\b/i.test(cur)) isTrigger = true;
+      if (isTrigger) { if (w === 'BEGIN' || w === 'CASE') depth++; else if (w === 'END') depth--; }
+    }
+    if (m[4] === ';' && depth <= 0) { if (cur.trim()) out.push(cur.trim()); cur = ''; isTrigger = false; depth = 0; continue; }
+    cur += m[0];
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+class Engine {
+  constructor(setup = '', bytes = null, backups = {}) {
+    this.backups = backups;
+    this.db = bytes ? new SQL.Database(bytes) : new SQL.Database();
+    this.db.run('PRAGMA foreign_keys=ON;');
+    this.db.run(META);
+    if (!bytes && setup) { this.run(setup); this.q('DELETE FROM _log'); }
+    this.last = null;
+  }
+  q(sql, params) {                       // satu statement -> {columns, values}
+    const st = this.db.prepare(sql);
+    try {
+      if (params) st.bind(params);
+      const values = [];
+      while (st.step()) values.push(st.get());
+      return { columns: st.getColumnNames(), values };
+    } finally { st.free(); }
+  }
+  one(sql) { const r = this.q(sql); return r.values[0]?.[0]; }
+  log(a, d = '') { this.q('INSERT INTO _log VALUES(?,?)', [a, d]); }
+  run(script) {
+    const results = [];
+    for (const s of splitSQL(script)) results.push(this.exec(s));
+    return results;
+  }
+  exec(s) {
+    let m;
+    const name = "['\"`]?([\\w]+)['\"`]?(?:\\s*@\\s*['\"`]?[\\w%.]+['\"`]?)?";
+    const is = p => (m = s.match(new RegExp('^' + p.replace(/NAME/g, name) + '$', 'is')));
+    const msg = text => ({ message: text });
+    const need = u => { if (!this.q('SELECT 1 FROM _users WHERE name=?', [u]).values.length) throw new Error(`User/role '${u}' belum ada`); };
+
+    if (is('CREATE\\s+USER\\s+NAME\\s+IDENTIFIED\\s+BY\\s+\'([^\']*)\'')) {
+      if (m[2].length < 6) throw new Error('Password minimal 6 karakter (kebijakan keamanan)');
+      this.q('INSERT INTO _users(name,pass) VALUES(?,?)', [m[1], '***']); return msg(`User '${m[1]}' dibuat`);
+    }
+    if (is('CREATE\\s+ROLE\\s+NAME')) { this.q('INSERT INTO _users VALUES(?,NULL,1)', [m[1]]); return msg(`Role '${m[1]}' dibuat`); }
+    if (is('DROP\\s+(?:USER|ROLE)\\s+NAME')) {
+      need(m[1]); if (m[1] === 'root') throw new Error('root tidak boleh dihapus');
+      for (const q of ['DELETE FROM _users WHERE name=?', 'DELETE FROM _grants WHERE grantee=?']) this.q(q, [m[1]]);
+      this.q('DELETE FROM _roles WHERE user=?1 OR role=?1', [m[1]]); return msg(`'${m[1]}' dihapus`);
+    }
+    if (is('ALTER\\s+USER\\s+NAME\\s+IDENTIFIED\\s+BY\\s+\'([^\']*)\'')) {
+      need(m[1]); if (m[2].length < 6) throw new Error('Password minimal 6 karakter');
+      this.log('PASSWORD', m[1]); return msg('Password diganti');
+    }
+    if (is('(GRANT|REVOKE)\\s+([\\w\\s,]+?)\\s+ON\\s+([\\w.*]+)\\s+(?:TO|FROM)\\s+NAME')) {
+      const [, verb, privs, rawObj, who] = m; need(who);
+      const obj = rawObj.replace(/^\w+\./, '').toLowerCase();
+      for (let p of privs.split(',')) {
+        p = p.trim().toUpperCase().replace(/\s+PRIVILEGES/, '');
+        if (!['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'ALL', 'CREATE', 'DROP', 'ALTER', 'INDEX'].includes(p)) throw new Error('Hak akses tidak dikenal: ' + p);
+        if (verb.toUpperCase() === 'GRANT') this.q('INSERT OR IGNORE INTO _grants VALUES(?,?,?)', [who, p, obj]);
+        else if (p === 'ALL') this.q('DELETE FROM _grants WHERE grantee=? AND obj=?', [who, obj]);
+        else this.q('DELETE FROM _grants WHERE grantee=? AND priv=? AND obj=?', [who, p, obj]);
+      }
+      return msg(`${verb.toUpperCase()} berhasil`);
+    }
+    if (is('GRANT\\s+NAME\\s+TO\\s+NAME')) {
+      need(m[1]); need(m[2]); this.q('INSERT OR IGNORE INTO _roles VALUES(?,?)', [m[2], m[1]]);
+      return msg(`Role '${m[1]}' diberikan ke '${m[2]}'`);
+    }
+    if (is('SHOW\\s+GRANTS\\s+FOR\\s+NAME')) { need(m[1]); return this.q("SELECT priv,obj FROM _grants WHERE grantee=?1 UNION ALL SELECT 'ROLE',role FROM _roles WHERE user=?1", [m[1]]); }
+    if (is('SHOW\\s+USERS')) return this.q('SELECT name, CASE is_role WHEN 1 THEN \'role\' ELSE \'user\' END AS tipe FROM _users');
+    if (is('SHOW\\s+TABLES')) return this.q("SELECT name AS tabel, type AS jenis FROM sqlite_master WHERE type IN('table','view') AND substr(name,1,1)<>'_' AND name NOT LIKE 'sqlite%'");
+    if (is('(?:DESCRIBE|DESC)\\s+(\\w+)')) return this.q('SELECT name AS kolom, type AS tipe, "notnull" AS wajib, pk FROM pragma_table_info(?)', [m[1]]);
+    if (is('SHOW\\s+INDEX(?:ES)?\\s+(?:FROM|ON)\\s+(\\w+)')) return this.q('SELECT * FROM pragma_index_list(?)', [m[1]]);
+    if (is('SHOW\\s+(?:FULL\\s+)?PROCESSLIST')) return this.q('SELECT * FROM _process');
+    if (is('KILL\\s+(\\d+)')) {
+      if (!this.q('SELECT 1 FROM _process WHERE id=?', [+m[1]]).values.length) throw new Error('Proses tidak ditemukan');
+      this.q('DELETE FROM _process WHERE id=?', [+m[1]]); this.log('KILL', m[1]); return msg(`Proses ${m[1]} dihentikan`);
+    }
+    if (is('SHOW\\s+VARIABLES')) return this.q('SELECT * FROM _vars');
+    if (is('SET\\s+GLOBAL\\s+(\\w+)\\s*=\\s*\'?([\\w.]+)\'?')) {
+      const k = m[1].toLowerCase();
+      if (!this.q('SELECT 1 FROM _vars WHERE name=?', [k]).values.length) throw new Error('Variabel tidak dikenal: ' + k);
+      this.q('UPDATE _vars SET value=? WHERE name=?', [m[2].toUpperCase(), k]); return msg(`${k} = ${m[2]}`);
+    }
+    if (is('BACKUP\\s+DATABASE(?:\\s+TO\\s+\'([\\w.-]+)\')?')) {
+      const file = m[1] || 'backup-' + (Object.keys(this.backups).length + 1) + '.db';
+      this.log('BACKUP', file);
+      this.backups[file] = toB64(this.snapshot()); return msg('Backup tersimpan: ' + file);
+    }
+    if (is('SHOW\\s+BACKUPS')) return { columns: ['file'], values: Object.keys(this.backups).map(f => [f]) };
+    if (is('RESTORE\\s+DATABASE\\s+FROM\\s+\'([\\w.-]+)\'')) {
+      const b = this.backups[m[1]]; if (!b) throw new Error('File backup tidak ada: ' + m[1]);
+      const logs = this.q('SELECT * FROM _log').values;
+      this.db.close(); this.db = new SQL.Database(fromB64(b)); this.db.run('PRAGMA foreign_keys=ON;');
+      this.q('DELETE FROM _log'); logs.forEach(r => this.log(...r)); this.log('RESTORE', m[1]);
+      return msg('Database dipulihkan dari ' + m[1]);
+    }
+    if (/^USE\s+\w+$/i.test(s) || /^FLUSH\s+PRIVILEGES$/i.test(s)) return msg('OK');
+    if (/^(ATTACH|DETACH|PRAGMA\s+writable_schema)/i.test(s)) throw new Error('Perintah ini dinonaktifkan');
+
+    // Penyesuaian sintaks MySQL -> SQLite
+    s = s.replace(/^TRUNCATE\s+(?:TABLE\s+)?/i, 'DELETE FROM ')
+         .replace(/\bINT(?:EGER)?(?:\(\d+\))?\s+(?:AUTO_INCREMENT\s+PRIMARY\s+KEY|PRIMARY\s+KEY\s+AUTO_INCREMENT)/i, 'INTEGER PRIMARY KEY')
+         .replace(/^START\s+TRANSACTION$/i, 'BEGIN')
+         .replace(/^EXPLAIN\s+(?!QUERY)/i, 'EXPLAIN QUERY PLAN ');
+    const r = this.q(s);
+    const verb = s.split(/\s+/)[0].toUpperCase();
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(verb)) this.log(verb);
+    if (r.columns.length) { if (verb === 'SELECT' || verb === 'WITH') this.last = r; return r; }
+    return msg(`OK, ${this.db.getRowsModified()} baris terpengaruh`);
+  }
+  snapshot() { const b = this.db.export(); this.db.run('PRAGMA foreign_keys=ON;'); return b; }
+  tables() { return this.exec('SHOW TABLES').values; }
+  dump() {
+    let out = '-- Dump Database Simulator\n';
+    for (const [name, type, sql] of this.q("SELECT name,type,sql FROM sqlite_master WHERE sql IS NOT NULL AND substr(name,1,1)<>'_' AND name NOT LIKE 'sqlite%' ORDER BY type<>'table'").values) {
+      out += sql + ';\n';
+      if (type === 'table') for (const row of this.q(`SELECT * FROM "${name}"`).values)
+        out += `INSERT INTO "${name}" VALUES(${row.map(v => v === null ? 'NULL' : typeof v === 'number' ? v : "'" + String(v).replace(/'/g, "''") + "'").join(',')});\n`;
+    }
+    return out;
+  }
+}
+function toB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); }
+function fromB64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+
+/* ---------- Pemeriksa jawaban ---------- */
+function sameResult(a, b, ordered) {
+  if (!a || a.columns.length !== b.columns.length) return false;
+  const norm = r => { const rows = r.values.map(v => JSON.stringify(v.map(x => typeof x === 'number' ? Math.round(x * 100) / 100 : x))); return ordered ? rows : rows.sort(); };
+  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+}
+// web = teks halaman preview (hanya untuk misi tipe web)
+function checkMission(mission, engine, web, code = '') {
+  const c = mission.check;
+  try {
+    if (c.type === 'result') {
+      const ref = new Engine(mission.setup);
+      ref.run(c.sql);
+      return sameResult(engine.last, ref.last, c.ordered);
+    }
+    if (c.type === 'state') return !!engine.one(c.sql);
+    if (c.type === 'web') {
+      if (web == null || !/db\s*\.\s*query/.test(code)) return false;
+      const need = c.sql ? engine.q(c.sql).values.flat().map(String) : [];
+      return need.every(v => web.includes(v)) && (c.require || []).every(v => web.includes(v)) && !(c.forbid || []).some(v => web.includes(v));
+    }
+  } catch (e) { console.warn(e); }
+  return false;
+}
+
+/* ---------- Preview web: iframe terisolasi + jembatan db.query ---------- */
+function previewDoc(code) {
+  const bridge = `<script>(()=>{let n=0;const w={};window.db={query:(sql,params)=>new Promise((ok,no)=>{w[++n]={ok,no};parent.postMessage({dbq:n,sql,params},'*')})};
+addEventListener('message',e=>{if(e.source!==parent)return;const d=e.data;if(d.dbr){const p=w[d.dbr];d.error?p.no(new Error(d.error)):p.ok(d.rows)}
+if(d.grade){const g=d.grade;if(g.input){const i=document.querySelector(g.input.sel);if(i)i.value=g.input.val}if(g.click){const b=document.querySelector(g.click);if(b)b.click()}
+setTimeout(()=>parent.postMessage({graded:g.id,text:document.body.innerText,missing:!!((g.input&&!document.querySelector(g.input.sel))||(g.click&&!document.querySelector(g.click)))},'*'),500)}});
+addEventListener('error',e=>{const p=document.createElement('pre');p.style.color='red';p.textContent='Error: '+e.message;document.body.append(p)});
+addEventListener('unhandledrejection',e=>{const p=document.createElement('pre');p.style.color='red';p.textContent='Error: '+e.reason.message;document.body.append(p)})})()<\/script>`;
+  return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui;margin:12px;background:#fff;color:#111}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 10px}</style>' + bridge + code;
+}
+
+/* Data misi bawaan. Misi tambahan dibuat lewat tambah.html. */
+const TOKO = `CREATE TABLE produk(id INTEGER PRIMARY KEY, nama TEXT NOT NULL, kategori TEXT, harga INT, stok INT);
+INSERT INTO produk VALUES(1,'Keyboard','Aksesoris',150000,20),(2,'Mouse','Aksesoris',75000,35),(3,'Monitor','Display',1800000,7),(4,'Laptop','Komputer',7500000,4),(5,'Flashdisk','Penyimpanan',60000,50),(6,'SSD 512GB','Penyimpanan',650000,12);
+CREATE TABLE pelanggan(id INTEGER PRIMARY KEY, nama TEXT, kota TEXT);
+INSERT INTO pelanggan VALUES(1,'Andi','Purwokerto'),(2,'Budi','Semarang'),(3,'Citra','Purwokerto'),(4,'Dewi','Jakarta');
+CREATE TABLE pesanan(id INTEGER PRIMARY KEY, pelanggan_id INT REFERENCES pelanggan(id), produk_id INT REFERENCES produk(id), jumlah INT);
+INSERT INTO pesanan VALUES(1,1,1,2),(2,1,3,1),(3,2,2,3),(4,3,4,1),(5,3,5,5),(6,1,6,1);`;
+const BANK = `CREATE TABLE rekening(id INTEGER PRIMARY KEY, pemilik TEXT, saldo INT CHECK(saldo>=0));
+INSERT INTO rekening VALUES(1,'Andi',1000000),(2,'Budi',500000);`;
+const LOGIN = `CREATE TABLE akun(id INTEGER PRIMARY KEY, username TEXT, password TEXT, nama TEXT);
+INSERT INTO akun VALUES(1,'andi','rahasia1','Andi Pratama'),(2,'sari','rahasia2','Sari Wulandari');`;
+
+const WEB_SHOP = `<h2>Toko Komputer</h2>
+<table id="t"><tr><th>Nama</th><th>Harga</th></tr></table>
+<script>
+async function muat() {
+  // TODO: ambil data produk dengan await db.query("...")
+  //       lalu tambahkan tiap baris ke tabel #t
+}
+muat();
+<\/script>`;
+const WEB_LOGIN = `<h3>Cek Akun</h3>
+<input id="u" placeholder="username"> <button id="cari">Cari</button>
+<div id="hasil"></div>
+<script>
+cari.onclick = async () => {
+  // BERBAHAYA: input digabung langsung ke SQL!
+  const rows = await db.query("SELECT nama FROM akun WHERE username = '" + u.value + "'");
+  hasil.textContent = rows.map(r => r.nama).join(', ') || 'Tidak ditemukan';
+};
+<\/script>`;
+const WEB_DASH = `<h2>Dashboard Penjualan</h2>
+<div id="app">Memuat...</div>
+<script>
+// Tampilkan nama tiap pelanggan yang pernah memesan beserta total belanjanya (angka polos)
+<\/script>`;
+
+const M = (level, id, title, from, materi, story, setup, check, solution, extra = {}) =>
+  ({ id, level, title, from, materi, story, setup, check, solution, app: 'sql', ...extra });
+const R = (sql, ordered) => ({ type: 'result', sql, ordered });
+const S = sql => ({ type: 'state', sql });
+const LEVELS = ['Pemula', 'Menengah', 'Mahir', 'Expert'];
+
+const MISSIONS = [
+M('Pemula','p1','Lihat semua produk','Bu Rina (Kepala Toko)',
+ 'Database menyimpan data dalam tabel: baris (record) dan kolom (field). Perintah membaca data adalah SELECT.\n```\nSELECT * FROM nama_tabel;\n```\nTanda * berarti semua kolom.',
+ 'Selamat datang, DBA baru! Tampilkan seluruh data dari tabel produk.',TOKO,R('SELECT * FROM produk'),'SELECT * FROM produk;'),
+M('Pemula','p2','Filter data dengan WHERE','Pak Joko (Gudang)',
+ 'WHERE menyaring baris.\n```\nSELECT nama, stok FROM produk WHERE stok < 10;\n```\nOperator: = <> < > <= >= AND OR LIKE IN BETWEEN',
+ 'Barang apa yang hampir habis? Tampilkan kolom nama dan stok untuk produk dengan stok di bawah 10.',TOKO,R('SELECT nama,stok FROM produk WHERE stok<10'),'SELECT nama, stok FROM produk WHERE stok < 10;'),
+M('Pemula','p3','Urutkan dan batasi','Bu Rina (Kepala Toko)',
+ 'ORDER BY mengurutkan (ASC naik, DESC turun). LIMIT membatasi jumlah baris.\n```\nSELECT * FROM produk ORDER BY harga DESC LIMIT 5;\n```',
+ 'Tampilkan nama dan harga dari 3 produk termahal, urut dari yang paling mahal.',TOKO,R('SELECT nama,harga FROM produk ORDER BY harga DESC LIMIT 3',true),'SELECT nama, harga FROM produk ORDER BY harga DESC LIMIT 3;'),
+M('Pemula','p4','Buat tabel baru','Pak Dimas (IT Lead)',
+ 'CREATE TABLE membuat struktur tabel. Tentukan tipe data dan PRIMARY KEY (penanda unik tiap baris).\n```\nCREATE TABLE nama(\n  id INTEGER PRIMARY KEY,\n  nama TEXT NOT NULL\n);\n```',
+ 'Buat tabel supplier dengan kolom: id (INTEGER PRIMARY KEY), nama (TEXT, wajib diisi), dan telepon (TEXT).',TOKO,
+ S(`SELECT COUNT(*)=3 FROM pragma_table_info('supplier') WHERE (name='id' AND pk=1) OR (name='nama' AND "notnull"=1) OR name='telepon'`),
+ 'CREATE TABLE supplier(id INTEGER PRIMARY KEY, nama TEXT NOT NULL, telepon TEXT);'),
+M('Pemula','p5','Tambah data','Pak Joko (Gudang)',
+ 'INSERT menambah baris.\n```\nINSERT INTO tabel (kolom1, kolom2) VALUES (\'a\', 10);\n```\nTeks diapit tanda petik tunggal.',
+ 'Barang baru datang: Webcam, kategori Aksesoris, harga 250000, stok 15. Masukkan ke tabel produk.',TOKO,
+ S("SELECT COUNT(*)=1 FROM produk WHERE nama='Webcam' AND kategori='Aksesoris' AND harga=250000 AND stok=15"),
+ "INSERT INTO produk(nama,kategori,harga,stok) VALUES('Webcam','Aksesoris',250000,15);"),
+M('Pemula','p6','Ubah data dengan aman','Bu Rina (Kepala Toko)',
+ 'UPDATE mengubah data. SELALU pakai WHERE, kalau tidak semua baris berubah!\n```\nUPDATE produk SET harga = 1000 WHERE id = 1;\n```',
+ 'Harga Mouse naik menjadi 85000. Ubah hanya Mouse.',TOKO,
+ S("SELECT (SELECT harga FROM produk WHERE nama='Mouse')=85000 AND (SELECT SUM(harga) FROM produk)=10245000"),
+ "UPDATE produk SET harga=85000 WHERE nama='Mouse';"),
+M('Pemula','p7','Hapus data tertentu','Pak Joko (Gudang)',
+ 'DELETE menghapus baris. Cek dulu dengan SELECT memakai WHERE yang sama sebelum menghapus.\n```\nDELETE FROM tabel WHERE kondisi;\n```',
+ 'Flashdisk berhenti dijual, tapi masih ada riwayat pesanannya. Hapus dulu pesanan Flashdisk (produk_id 5), baru produknya. Ini contoh foreign key.',TOKO,
+ S("SELECT (SELECT COUNT(*) FROM produk)=5 AND (SELECT COUNT(*) FROM pesanan)=5 AND NOT EXISTS(SELECT 1 FROM produk WHERE id=5)"),
+ 'DELETE FROM pesanan WHERE produk_id=5;\nDELETE FROM produk WHERE id=5;'),
+
+M('Menengah','m1','Agregasi per kategori','Bu Rina (Kepala Toko)',
+ 'Fungsi agregat: COUNT, SUM, AVG, MIN, MAX. GROUP BY mengelompokkan.\n```\nSELECT kategori, COUNT(*) FROM produk GROUP BY kategori;\n```\nHAVING menyaring hasil kelompok.',
+ 'Tampilkan kategori dan total stok tiap kategori.',TOKO,R('SELECT kategori,SUM(stok) FROM produk GROUP BY kategori'),'SELECT kategori, SUM(stok) FROM produk GROUP BY kategori;'),
+M('Menengah','m2','JOIN tiga tabel','Sari (Sales)',
+ 'JOIN menggabungkan tabel lewat kunci yang berhubungan.\n```\nSELECT a.nama, b.jumlah\nFROM a JOIN b ON b.a_id = a.id;\n```',
+ 'Tampilkan nama pelanggan, nama produk, dan jumlah untuk setiap pesanan.',TOKO,
+ R('SELECT pl.nama,pr.nama,ps.jumlah FROM pesanan ps JOIN pelanggan pl ON pl.id=ps.pelanggan_id JOIN produk pr ON pr.id=ps.produk_id'),
+ 'SELECT pl.nama, pr.nama, ps.jumlah FROM pesanan ps\nJOIN pelanggan pl ON pl.id = ps.pelanggan_id\nJOIN produk pr ON pr.id = ps.produk_id;'),
+M('Menengah','m3','LEFT JOIN: yang belum belanja','Sari (Sales)',
+ 'LEFT JOIN mempertahankan semua baris tabel kiri. Baris tanpa pasangan bernilai NULL.\n```\n... LEFT JOIN b ON ... WHERE b.id IS NULL\n```',
+ 'Tim marketing mau kirim voucher. Tampilkan nama pelanggan yang belum pernah memesan.',TOKO,
+ R('SELECT nama FROM pelanggan WHERE id NOT IN(SELECT pelanggan_id FROM pesanan)'),
+ 'SELECT p.nama FROM pelanggan p LEFT JOIN pesanan s ON s.pelanggan_id=p.id WHERE s.id IS NULL;'),
+M('Menengah','m4','Subquery di atas rata-rata','Bu Rina (Kepala Toko)',
+ 'Subquery adalah query di dalam query.\n```\nSELECT * FROM t WHERE x > (SELECT AVG(x) FROM t);\n```',
+ 'Tampilkan nama produk yang harganya di atas rata-rata harga semua produk.',TOKO,R('SELECT nama FROM produk WHERE harga>(SELECT AVG(harga) FROM produk)'),'SELECT nama FROM produk WHERE harga > (SELECT AVG(harga) FROM produk);'),
+M('Menengah','m5','Ubah struktur tabel','Pak Dimas (IT Lead)',
+ 'ALTER TABLE mengubah struktur tanpa membuat ulang.\n```\nALTER TABLE t ADD COLUMN kolom TEXT DEFAULT \'x\';\n```',
+ 'Tambahkan kolom email (TEXT) pada tabel pelanggan, lalu isi email Andi dengan andi@mail.com.',TOKO,
+ S("SELECT COUNT(*)=1 FROM pelanggan WHERE nama='Andi' AND email='andi@mail.com'"),
+ "ALTER TABLE pelanggan ADD COLUMN email TEXT;\nUPDATE pelanggan SET email='andi@mail.com' WHERE nama='Andi';"),
+M('Menengah','m6','Buat VIEW laporan','Sari (Sales)',
+ 'VIEW adalah query yang disimpan dan bisa dipanggil seperti tabel.\n```\nCREATE VIEW v_nama AS SELECT ...;\n```',
+ 'Buat view bernama v_omzet berisi kolom nama (pelanggan) dan total (jumlah x harga) per pelanggan yang pernah memesan.',TOKO,
+ S("SELECT (SELECT COUNT(*) FROM v_omzet)=3 AND (SELECT total FROM v_omzet WHERE nama='Andi')=2750000"),
+ 'CREATE VIEW v_omzet AS SELECT pl.nama AS nama, SUM(ps.jumlah*pr.harga) AS total FROM pesanan ps JOIN pelanggan pl ON pl.id=ps.pelanggan_id JOIN produk pr ON pr.id=ps.produk_id GROUP BY pl.id;'),
+M('Menengah','m7','Website katalog toko','Pak Dimas (IT Lead)',
+ 'Aplikasi web membaca database lalu menampilkannya sebagai HTML. Di simulator ini tersedia await db.query(sql, params) yang mengembalikan array objek.\n```\nconst rows = await db.query("SELECT * FROM produk");\nfor (const r of rows) t.insertRow().innerHTML = `<td>${r.nama}</td>`;\n```',
+ 'Lengkapi website agar menampilkan nama dan harga semua produk dari database. Buka Code Editor, tekan Jalankan, lalu Kirim.',TOKO,
+ {type:'web', sql:'SELECT nama,harga FROM produk'},
+ WEB_SHOP.replace(/  \/\/ TODO[\s\S]*?tabel #t\n/, '  for (const r of await db.query("SELECT nama, harga FROM produk")) {\n    const b = t.insertRow();\n    b.insertCell().textContent = r.nama;\n    b.insertCell().textContent = r.harga;\n  }\n'),
+ {app:'web', starter:WEB_SHOP}),
+
+M('Mahir','a1','Percepat query dengan INDEX','Pak Dimas (IT Lead)',
+ 'Index seperti daftar isi buku: pencarian tidak perlu membaca seluruh tabel. Periksa rencana query dengan EXPLAIN (SCAN = lambat, SEARCH USING INDEX = cepat).\n```\nCREATE INDEX idx ON tabel(kolom);\n```',
+ 'Pencarian pesanan per pelanggan lambat. Cek dengan EXPLAIN SELECT * FROM pesanan WHERE pelanggan_id=1; lalu buat index pada kolom itu.',TOKO,
+ S("SELECT COUNT(*)>0 FROM pragma_index_list('pesanan') l, pragma_index_info(l.name) i WHERE i.seqno=0 AND i.name='pelanggan_id'"),
+ 'CREATE INDEX idx_pesanan_pelanggan ON pesanan(pelanggan_id);'),
+M('Mahir','a2','Trigger audit harga','Bu Ayu (Auditor)',
+ 'Trigger berjalan otomatis saat data berubah. OLD = nilai lama, NEW = nilai baru.\n```\nCREATE TRIGGER nama AFTER UPDATE OF kolom ON tabel\nBEGIN\n  INSERT INTO log VALUES(OLD.x, NEW.x);\nEND;\n```',
+ 'Buat tabel log_harga(produk_id INT, lama INT, baru INT) dan trigger yang mencatat setiap perubahan harga. Setelah itu ubah harga produk id 1 menjadi 175000.',TOKO,
+ S("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='trigger') AND (SELECT COUNT(*) FROM log_harga WHERE produk_id=1 AND lama=150000 AND baru=175000)=1"),
+ 'CREATE TABLE log_harga(produk_id INT, lama INT, baru INT);\nCREATE TRIGGER trg_harga AFTER UPDATE OF harga ON produk BEGIN INSERT INTO log_harga VALUES(OLD.id, OLD.harga, NEW.harga); END;\nUPDATE produk SET harga=175000 WHERE id=1;'),
+M('Mahir','a3','Transaksi transfer bank','Bu Ayu (Auditor)',
+ 'Transaksi bersifat ACID: semua berhasil atau semua batal.\n```\nBEGIN;\nUPDATE ...;\nUPDATE ...;\nCOMMIT;   -- atau ROLLBACK\n```',
+ 'Transfer 200000 dari Andi ke Budi secara aman dalam satu transaksi.',BANK,
+ S("SELECT (SELECT saldo FROM rekening WHERE id=1)=800000 AND (SELECT saldo FROM rekening WHERE id=2)=700000 AND EXISTS(SELECT 1 FROM _log WHERE action='COMMIT')"),
+ 'BEGIN;\nUPDATE rekening SET saldo=saldo-200000 WHERE id=1;\nUPDATE rekening SET saldo=saldo+200000 WHERE id=2;\nCOMMIT;'),
+M('Mahir','a4','Normalisasi data berulang','Pak Dimas (IT Lead)',
+ 'Normalisasi mengurangi data ganda. Data yang berulang dipindah ke tabel sendiri lalu dihubungkan dengan id (1NF, 2NF, 3NF).\n```\nINSERT INTO dosen(nama) SELECT DISTINCT dosen FROM jadwal;\n```',
+ 'Tabel jadwal mengulang nama dosen. Buat tabel dosen(id INTEGER PRIMARY KEY, nama TEXT) berisi dosen unik, tambah kolom jadwal.dosen_id, dan isi dengan id yang sesuai.',
+ "CREATE TABLE jadwal(matkul TEXT, dosen TEXT); INSERT INTO jadwal VALUES('Basis Data','Bu Ani'),('SQL Lanjut','Bu Ani'),('Jaringan','Pak Heru'),('Data Mining','Pak Heru'),('Web','Bu Lina');",
+ S("SELECT (SELECT COUNT(*) FROM dosen)=3 AND (SELECT COUNT(*) FROM jadwal j JOIN dosen d ON d.id=j.dosen_id AND d.nama=j.dosen)=5"),
+ 'CREATE TABLE dosen(id INTEGER PRIMARY KEY, nama TEXT);\nINSERT INTO dosen(nama) SELECT DISTINCT dosen FROM jadwal;\nALTER TABLE jadwal ADD COLUMN dosen_id INT;\nUPDATE jadwal SET dosen_id=(SELECT id FROM dosen WHERE nama=jadwal.dosen);'),
+M('Mahir','a5','User dan hak akses minimal','Bu Ayu (Auditor)',
+ 'Prinsip least privilege: beri hanya hak yang dibutuhkan.\n```\nCREATE USER nama IDENTIFIED BY \'password\';\nGRANT SELECT, INSERT ON tabel TO nama;\nSHOW GRANTS FOR nama;\n```',
+ 'Buat user kasir (password bebas, minimal 6 karakter). Beri SELECT pada produk, serta SELECT dan INSERT pada pesanan. Tidak boleh ada hak lain.',TOKO,
+ S("SELECT EXISTS(SELECT 1 FROM _users WHERE name='kasir') AND (SELECT group_concat(x) FROM (SELECT priv||':'||obj AS x FROM _grants WHERE grantee='kasir' ORDER BY x))='INSERT:pesanan,SELECT:pesanan,SELECT:produk'"),
+ "CREATE USER kasir IDENTIFIED BY 'Kasir#123';\nGRANT SELECT ON produk TO kasir;\nGRANT SELECT, INSERT ON pesanan TO kasir;"),
+M('Mahir','a6','Cabut akses berbahaya','Bu Ayu (Auditor)',
+ 'REVOKE mencabut hak; DROP USER menghapus akun.\n```\nREVOKE DELETE ON tabel FROM nama;\nDROP USER nama;\n```',
+ 'Audit: user magang punya hak DELETE pada produk, dan akun tamu tidak terpakai. Cabut DELETE dari magang dan hapus user tamu. Cek dengan SHOW USERS.',
+ TOKO + "CREATE USER magang IDENTIFIED BY 'magang123'; CREATE USER tamu IDENTIFIED BY 'tamu1234'; GRANT SELECT, DELETE ON produk TO magang; GRANT ALL ON produk TO tamu;",
+ S("SELECT NOT EXISTS(SELECT 1 FROM _users WHERE name='tamu') AND EXISTS(SELECT 1 FROM _grants WHERE grantee='magang' AND priv='SELECT') AND NOT EXISTS(SELECT 1 FROM _grants WHERE grantee='magang' AND priv='DELETE')"),
+ 'REVOKE DELETE ON produk FROM magang;\nDROP USER tamu;'),
+M('Mahir','a7','Tutup celah SQL Injection','Bu Ayu (Auditor)',
+ 'SQL Injection terjadi bila input pengguna digabung ke string SQL. Solusinya parameterized query:\n```\ndb.query("SELECT * FROM t WHERE u = ?", [input])\n```\nPassword asli juga harus di-hash, bukan teks biasa.',
+ "Di website cek akun, ketik ' OR '1'='1 lalu lihat semua nama bocor. Perbaiki kodenya.",LOGIN,
+ {type:'web', input:{sel:'#u', val:"' OR '1'='1"}, click:'#cari', require:['Tidak ditemukan'], forbid:['Pratama','Wulandari']},
+ WEB_LOGIN.replace(`username = '" + u.value + "'");`, `username = ?", [u.value]);`),
+ {app:'web', starter:WEB_LOGIN}),
+
+M('Expert','x1','Disaster recovery','ALARM Sistem (02.00 WIB)',
+ 'Backup adalah penyelamat. Lihat daftar file lalu pulihkan.\n```\nSHOW BACKUPS;\nRESTORE DATABASE FROM \'file.db\';\n```\nSetelah pulih, verifikasi jumlah data.',
+ 'DARURAT! Seseorang menghapus semua pesanan. Pulihkan database dari backup semalam, lalu buat backup baru bernama pasca-insiden.db.',TOKO,
+ S("SELECT (SELECT COUNT(*) FROM pesanan)=6 AND EXISTS(SELECT 1 FROM _log WHERE action='RESTORE') AND EXISTS(SELECT 1 FROM _log WHERE action='BACKUP' AND detail='pasca-insiden.db')"),
+ "RESTORE DATABASE FROM 'semalam.db';\nBACKUP DATABASE TO 'pasca-insiden.db';",
+ {incident:"BACKUP DATABASE TO 'semalam.db'; DELETE FROM pesanan;"}),
+M('Expert','x2','Matikan query pengunci','Monitoring Server',
+ 'Query yang berjalan lama dapat memegang lock dan membuat query lain antre.\n```\nSHOW PROCESSLIST;\nKILL id;\n```\nBunuh sumber masalahnya, bukan korbannya.',
+ 'Aplikasi kasir macet. Cari proses yang memegang lock dan hentikan hanya proses itu.',
+ TOKO + "INSERT INTO _process VALUES(11,'kasir','Query',95,'Waiting for lock','UPDATE produk SET stok=stok-1 WHERE id=1'),(12,'report','Query',3600,'Sending data (holding lock)','SELECT * FROM produk, pesanan, pelanggan FOR UPDATE'),(13,'kasir','Query',80,'Waiting for lock','UPDATE produk SET stok=stok-2 WHERE id=2'),(14,'web','Sleep',2,'','');",
+ S("SELECT NOT EXISTS(SELECT 1 FROM _process WHERE id=12) AND (SELECT COUNT(*) FROM _process)=3"),'KILL 12;'),
+M('Expert','x3','Tuning konfigurasi server','Monitoring Server',
+ 'Parameter server memengaruhi kapasitas dan diagnosa.\n```\nSHOW VARIABLES;\nSET GLOBAL max_connections = 200;\n```\nslow_query_log mencatat query lambat; log_bin untuk replikasi dan point-in-time recovery.',
+ 'Server menolak koneksi saat promo. Set max_connections ke 200, aktifkan slow_query_log, set long_query_time ke 2, dan aktifkan log_bin.',TOKO,
+ S("SELECT COUNT(*)=4 FROM _vars WHERE (name='max_connections' AND value='200') OR (name='slow_query_log' AND value='ON') OR (name='long_query_time' AND value='2') OR (name='log_bin' AND value='ON')"),
+ 'SET GLOBAL max_connections=200;\nSET GLOBAL slow_query_log=ON;\nSET GLOBAL long_query_time=2;\nSET GLOBAL log_bin=ON;'),
+M('Expert','x4','Window function peringkat','Bu Rina (Kepala Toko)',
+ 'Window function menghitung tanpa meringkas baris.\n```\nRANK() OVER (PARTITION BY kategori ORDER BY harga DESC)\n```',
+ 'Tampilkan kategori, nama, harga, dan peringkat harga di dalam kategorinya (termahal = 1).',TOKO,
+ R('SELECT kategori,nama,harga,RANK() OVER(PARTITION BY kategori ORDER BY harga DESC) FROM produk'),
+ 'SELECT kategori, nama, harga, RANK() OVER (PARTITION BY kategori ORDER BY harga DESC) AS peringkat FROM produk;'),
+M('Expert','x5','Struktur organisasi rekursif','HRD',
+ 'Recursive CTE menelusuri data hierarki.\n```\nWITH RECURSIVE t AS (\n  SELECT ... WHERE atasan IS NULL\n  UNION ALL\n  SELECT ... FROM k JOIN t ON k.atasan = t.id\n) SELECT * FROM t;\n```',
+ 'Tampilkan nama dan level setiap karyawan (pimpinan tertinggi = level 1).',
+ "CREATE TABLE karyawan(id INTEGER PRIMARY KEY, nama TEXT, atasan INT); INSERT INTO karyawan VALUES(1,'Direktur',NULL),(2,'Manajer IT',1),(3,'DBA Senior',2),(4,'DBA Junior',3),(5,'Manajer Sales',1);",
+ R('WITH RECURSIVE t(id,nama,l) AS(SELECT id,nama,1 FROM karyawan WHERE atasan IS NULL UNION ALL SELECT k.id,k.nama,t.l+1 FROM karyawan k JOIN t ON k.atasan=t.id) SELECT nama,l FROM t'),
+ 'WITH RECURSIVE t(id,nama,level) AS (\n SELECT id,nama,1 FROM karyawan WHERE atasan IS NULL\n UNION ALL\n SELECT k.id,k.nama,t.level+1 FROM karyawan k JOIN t ON k.atasan=t.id\n) SELECT nama, level FROM t;'),
+M('Expert','x6','Bersihkan duplikat dan cegah lagi','Bu Ayu (Auditor)',
+ 'Hapus duplikat dengan menyisakan id terkecil, lalu pasang UNIQUE INDEX agar tidak terulang.\n```\nDELETE FROM t WHERE id NOT IN (SELECT MIN(id) FROM t GROUP BY kolom);\nCREATE UNIQUE INDEX ux ON t(kolom);\n```',
+ 'Tabel member punya email ganda. Sisakan satu per email (id terkecil) dan cegah duplikat baru.',
+ "CREATE TABLE member(id INTEGER PRIMARY KEY, email TEXT); INSERT INTO member VALUES(1,'a@x.id'),(2,'b@x.id'),(3,'a@x.id'),(4,'c@x.id'),(5,'b@x.id');",
+ S("SELECT (SELECT group_concat(id) FROM member)='1,2,4' AND EXISTS(SELECT 1 FROM pragma_index_list('member') WHERE \"unique\"=1)"),
+ 'DELETE FROM member WHERE id NOT IN (SELECT MIN(id) FROM member GROUP BY email);\nCREATE UNIQUE INDEX ux_email ON member(email);'),
+M('Expert','x7','Kelola akses dengan ROLE','Pak Dimas (IT Lead)',
+ 'Role mengelompokkan hak akses sehingga mudah diberikan ke banyak user.\n```\nCREATE ROLE analis;\nGRANT SELECT ON tabel TO analis;\nGRANT analis TO budi;\n```',
+ 'Buat role analis dengan SELECT pada produk dan pesanan. Buat user rani dan tono, lalu berikan role itu ke keduanya.',TOKO,
+ S("SELECT (SELECT COUNT(*) FROM _roles WHERE role='analis' AND user IN('rani','tono'))=2 AND (SELECT COUNT(*) FROM _grants WHERE grantee='analis' AND priv='SELECT' AND obj IN('produk','pesanan'))=2"),
+ "CREATE ROLE analis;\nGRANT SELECT ON produk TO analis;\nGRANT SELECT ON pesanan TO analis;\nCREATE USER rani IDENTIFIED BY 'rani123';\nCREATE USER tono IDENTIFIED BY 'tono123';\nGRANT analis TO rani;\nGRANT analis TO tono;"),
+M('Expert','x8','Proyek akhir: dashboard web','Direktur',
+ 'Gabungkan JOIN, agregasi, dan tampilan web.\n```\nSELECT pl.nama, SUM(ps.jumlah*pr.harga) AS total ... GROUP BY pl.id\n```',
+ 'Buat dashboard web berisi setiap pelanggan yang pernah memesan beserta total belanjanya.',TOKO,
+ {type:'web', sql:'SELECT pl.nama,SUM(ps.jumlah*pr.harga) FROM pesanan ps JOIN pelanggan pl ON pl.id=ps.pelanggan_id JOIN produk pr ON pr.id=ps.produk_id GROUP BY pl.id'},
+ WEB_DASH.replace(/\/\/ Tampilkan[^\n]*/, 'db.query("SELECT pl.nama n, SUM(ps.jumlah*pr.harga) t FROM pesanan ps JOIN pelanggan pl ON pl.id=ps.pelanggan_id JOIN produk pr ON pr.id=ps.produk_id GROUP BY pl.id")\n  .then(r => app.innerHTML = r.map(x => `<p>${x.n}: <b>${x.t}</b></p>`).join(""));'),
+ {app:'web', starter:WEB_DASH}),
+];
+
+const content = { missions: {}, materi: {} };
+const toast = (t, bad) => { const d = document.createElement('div'); d.textContent = t; if (bad) d.style.borderColor = 'var(--bad)'; $('#toast').append(d); setTimeout(() => d.remove(), 4000); };
+const fm = $('#fm'), fp = $('#fp');
+const el = (f, n) => f.elements.namedItem(n);
+const val = (f, n) => el(f, n).value;
+const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+$$('select[name=level]').forEach(s => s.innerHTML = LEVELS.map(l => `<option>${l}</option>`).join(''));
+
+function toggle() {
+  const t = val(fp, 'type');
+  $('.f-check').hidden = t === 'result'; $('.f-web').hidden = t !== 'web'; $('.f-ord').hidden = t !== 'result';
+}
+el(fp, 'type').onchange = toggle;
+[fm, fp].forEach(f => f.addEventListener('reset', () => setTimeout(() => { el(f, 'id').value = ''; $('#hasil').textContent = ''; toggle(); })));
+
+function read() {
+  const type = val(fp, 'type'), solution = val(fp, 'solution');
+  const check = type === 'result' ? { type, sql: solution, ordered: el(fp, 'ordered').checked } : { type, sql: val(fp, 'csql') };
+  const m = { title: val(fp, 'title'), level: val(fp, 'level'), from: val(fp, 'from'), story: val(fp, 'story'), materi: val(fp, 'materi'), setup: val(fp, 'setup'), solution, check, xp: +val(fp, 'xp') || 80, app: type === 'web' ? 'web' : 'sql' };
+  if (type === 'web') m.starter = val(fp, 'starter');
+  return m;
+}
+function test() {
+  const m = read(), out = $('#hasil');
+  try {
+    if (!m.check.sql.trim()) throw new Error('Query cek masih kosong');
+    const e = new Engine(m.setup);
+    if (m.app === 'web') {
+      if (!e.q(m.check.sql).values.length) throw new Error('Query cek tidak menghasilkan baris');
+      out.innerHTML = '<p class="msg">SQL persiapan dan query cek valid. Kode website diuji di simulator.</p>'; return true;
+    }
+    if (m.check.type === 'state' && checkMission(m, e)) throw new Error('Misi sudah lulus sebelum dikerjakan. Perketat query cek.');
+    e.run(m.solution);
+    if (!checkMission(m, e)) throw new Error('Kunci jawaban tidak lulus penilaian');
+    out.innerHTML = '<p class="msg">✔ Lulus uji. Siap diterbitkan.</p>'; return true;
+  } catch (err) { out.innerHTML = `<p class="err">✖ ${esc(err.message)}</p>`; return false; }
+}
+$('#uji').onclick = test;
+async function put(kind, id, data) {
+  try { await Cloud.set('content/' + kind, id, data); toast(data ? 'Tersimpan' : 'Dihapus'); return true; }
+  catch (e) { toast('Gagal: ' + e.message + ' (periksa login dan rules)', true); return false; }
+}
+fp.onsubmit = async e => { e.preventDefault(); if (test() && await put('missions', val(fp, 'id') || newId('u'), read())) fp.reset(); };
+fm.onsubmit = async e => { e.preventDefault(); if (await put('materi', val(fm, 'id') || newId('t'), { title: val(fm, 'title'), level: val(fm, 'level'), body: val(fm, 'body') })) fm.reset(); };
+
+function list() {
+  const items = [['materi', 'Materi'], ['missions', 'Praktik']].flatMap(([k, label]) => Object.entries(content[k]).map(([id, x]) => ({ k, id, x, label })));
+  $('#list').innerHTML = items.map((i, n) => `<div class="row card"><span style="flex:1"><span class="tag">${i.label}</span> ${esc(i.x.title)}</span><button data-e="${n}">Ubah</button><button data-d="${n}">Hapus</button></div>`).join('') || '<p class="mut">Belum ada.</p>';
+  $$('[data-d]').forEach(b => b.onclick = () => { const i = items[b.dataset.d]; if (confirm('Hapus "' + i.x.title + '"?')) put(i.k, i.id, null); });
+  $$('[data-e]').forEach(b => b.onclick = () => {
+    const i = items[b.dataset.e], f = i.k === 'materi' ? fm : fp;
+    const data = { ...i.x, id: i.id, type: i.x.check?.type, csql: i.x.check?.type === 'result' ? '' : i.x.check?.sql };
+    for (const x of f.elements) if (x.name) { if (x.type === 'checkbox') x.checked = !!i.x.check?.ordered; else x.value = data[x.name] ?? ''; }
+    toggle(); f.scrollIntoView({ behavior: 'smooth' });
+  });
+}
+$('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(content, null, 2)])); a.download = 'konten.json'; a.click(); };
+$('#imp').onchange = async e => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    for (const k of ['materi', 'missions']) for (const [id, x] of Object.entries(data[k] || {}))
+      if (/^[\w-]+$/.test(id) && x?.title) await put(k, id, x);
+  } catch (err) { toast('File tidak valid: ' + err.message, true); }
+  e.target.value = '';
+};
+
+(async () => {
+  await Cloud.init();
+  try { await loadSQL(); } catch { $('#mode').textContent = 'Gagal memuat mesin database. Periksa internet.'; return; }
+  let watching = false;
+  const start = () => {
+    $('#login').hidden = true; $('#panel').hidden = false; toggle();
+    if (watching) return; watching = true;
+    for (const k of ['missions', 'materi']) Cloud.watch('content/' + k, v => { content[k] = v; list(); });
+  };
+  if (!Cloud.online) { $('#mode').textContent = 'Mode lokal: konten hanya tersimpan di browser ini'; return start(); }
+  $('#mode').textContent = 'Terhubung ke Firebase';
+  Cloud.auth.onAuthStateChanged(u => { if (u && !u.isAnonymous) start(); else { $('#login').hidden = false; $('#panel').hidden = true; } });
+  $('#login').onsubmit = async e => { e.preventDefault(); try { await Cloud.auth.signInWithEmailAndPassword(e.target.email.value, e.target.pw.value); } catch (err) { toast('Login gagal: ' + err.message, true); } };
+})();
+
+</script>
+</body>
+</html>

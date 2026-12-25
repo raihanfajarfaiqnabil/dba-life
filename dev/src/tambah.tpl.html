@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel Pengajar: DBA Life</title>
+<style>/*CSS*/
+html,body{overflow:auto;height:auto}main{max-width:760px;margin:auto;padding:14px}label{display:block;margin-bottom:8px}textarea{min-height:80px;font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+<main>
+<h2>Panel Pengajar</h2>
+<p><a href="index.html" style="color:var(--acc)">Kembali ke simulator</a> · <span id="mode" class="mut">Memuat...</span></p>
+<form id="login" class="card" hidden><b>Login admin (Firebase Authentication)</b><label>Email<input type="email" name="email" required></label><label>Password<input type="password" name="pw" required></label><button class="pri">Masuk</button></form>
+<div id="panel" hidden>
+  <form id="fm" class="card"><h3>Materi</h3><input type="hidden" name="id">
+    <label>Judul<input name="title" required maxlength="100"></label>
+    <label>Level<select name="level"></select></label>
+    <label>Isi materi (blok kode diapit ```)<textarea name="body" required maxlength="8000" style="min-height:150px"></textarea></label>
+    <button class="pri">Simpan materi</button> <button type="reset">Baru</button></form>
+
+  <form id="fp" class="card"><h3>Praktik / Misi</h3><input type="hidden" name="id">
+    <label>Judul<input name="title" required maxlength="100"></label>
+    <label>Level<select name="level"></select></label>
+    <label>Pemberi tugas<input name="from" value="Dosen" maxlength="40"></label>
+    <label>Cerita dan instruksi<textarea name="story" required maxlength="2000"></textarea></label>
+    <label>Materi singkat (opsional)<textarea name="materi" maxlength="4000"></textarea></label>
+    <label>SQL persiapan (membuat tabel dan data)<textarea name="setup" required maxlength="10000"></textarea></label>
+    <label>Cara penilaian<select name="type">
+      <option value="result">Hasil SELECT siswa harus sama dengan hasil query kunci</option>
+      <option value="state">Kondisi database: query cek harus bernilai 1</option>
+      <option value="web">Website: teks halaman harus memuat hasil query cek</option></select></label>
+    <label class="f-check">Query cek (untuk penilaian kondisi / website)<textarea name="csql"></textarea></label>
+    <label>Kunci jawaban<textarea name="solution" required maxlength="6000"></textarea></label>
+    <label class="f-web">Kode awal website<textarea name="starter" maxlength="6000"></textarea></label>
+    <label class="f-ord"><input type="checkbox" name="ordered" style="width:auto"> Urutan baris dinilai</label>
+    <label>XP<input type="number" name="xp" min="10" max="1000" value="80"></label>
+    <div class="row"><button type="button" id="uji">Uji kunci jawaban</button><button class="pri">Terbitkan</button><button type="reset">Baru</button></div>
+    <div id="hasil"></div></form>
+
+  <div class="card"><h3>Sudah terbit</h3><div id="list"></div>
+    <div class="row"><button id="exp">Ekspor JSON</button><label style="margin:0">Impor JSON<input type="file" id="imp" accept=".json"></label></div></div>
+</div>
+</main>
+<div id="toast" aria-live="polite"></div>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
