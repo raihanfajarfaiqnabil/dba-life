@@ -99,6 +99,14 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Di luar: mall DBA Town Square, Wisata Bukit Data, upgrade halaman, mobil, dan lantai dua.
 - Tombol robot: asisten AI yang membaca situasi permainan dan menjawab dengan suara (butuh Gemini; tanpa itu memakai petunjuk offline).
 
+## Tahap 31: ruangan 3D, buat karakter, barang bisa dipakai
+
+- Pemain baru membuat karakter: nama, cowok/cewek, model dan warna rambut, warna baju, dengan pratinjau 3D.
+- Mall, kafe, dan kantor adalah ruangan 3D yang bisa dimasuki. Barang dibeli dari etalase, baju dan rambut dicoba langsung.
+- Bianglala bisa dinaiki, mobil bisa dikendarai (WASD atau analog).
+- Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
+- Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
+
 ## Riwayat Progres & Perubahan (Changelog)
 - **Tahap 0–1 — Keamanan & Backend AI Gemini**: Rules Firebase ketat (`firebase/database.rules.json`), endpoint serverless Vercel (`/api/health`, `/api/generate`, `/api/chat`) dengan `GEMINI_API_KEY` aman di Environment Variables Vercel, verifikasi Firebase ID token, cek admin `dbsim/admins`, dan kuota harian anti-reset.
 - **Tahap 2 — Generate Massal AI & Review Berkala**: Panel pengajar (`/tambah`) dapat generate hingga 40 materi + kuis + praktik SQL sekaligus via Gemini dan diuji otomatis dengan SQLite sebelum terbit; pembagian tugas unik per UID siswa + aplikasi **Review & Kuis** (*spaced repetition* 1/3/7/14/30 hari).

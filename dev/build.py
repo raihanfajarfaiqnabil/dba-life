@@ -25,7 +25,7 @@ if vend.exists() and os.environ.get('REBUILD_ICONS') == '1':
 shutil.copy2(src / 'app.css', assets_css / 'app.css')
 (assets_js / 'icons.js').write_text('const ICONS = ' + (src / 'icons.json').read_text() + ';\n')
 
-js_files = ['engine.js', 'missions.js', 'autogen.js', 'gfx3d.js', 'room3d.js', 'social_phone.js', 'phone.js', 'world3d.js', 'apps.js', 'career.js', 'ide.js', 'app.js', 'guide.js', 'extras.js', 'incident3d.js', 'cinema.js', 'home.js', 'tambah.js']
+js_files = ['engine.js', 'missions.js', 'autogen.js', 'gfx3d.js', 'room3d.js', 'social_phone.js', 'phone.js', 'world3d.js', 'apps.js', 'career.js', 'ide.js', 'app.js', 'guide.js', 'extras.js', 'incident3d.js', 'cinema.js', 'town3d.js', 'home.js', 'tambah.js']
 for f in js_files:
     p = src / f
     if p.exists():
@@ -44,5 +44,5 @@ def build(out, tpl, *scripts):
     (docs / out).write_text(html)
     print(f'{out}: {len(html)//1024} KB (modular, {len(scripts)} scripts)')
 
-build('index.html', 'index.tpl.html', 'icons.js', 'engine.js', 'missions.js', 'autogen.js', 'gfx3d.js', 'room3d.js', 'world3d.js', 'social_phone.js', 'phone.js', 'apps.js', 'career.js', 'ide.js', 'app.js', 'guide.js', 'extras.js', 'incident3d.js', 'cinema.js', 'home.js')
+build('index.html', 'index.tpl.html', 'icons.js', 'engine.js', 'missions.js', 'autogen.js', 'gfx3d.js', 'room3d.js', 'world3d.js', 'social_phone.js', 'phone.js', 'apps.js', 'career.js', 'ide.js', 'app.js', 'guide.js', 'extras.js', 'incident3d.js', 'cinema.js', 'town3d.js', 'home.js')
 build('tambah.html', 'tambah.tpl.html', 'icons.js', 'engine.js', 'missions.js', 'tambah.js')

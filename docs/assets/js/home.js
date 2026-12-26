@@ -74,28 +74,6 @@
     $$('[data-m]', m).forEach(b => b.onclick = () => { close(); startOrder(MENU[+b.dataset.m]); });
   };
 
-  /* Mall, wisata, dan upgrade rumah */
-  const UPG = [['yard', 'Halaman, pagar & taman', 300000, 'fa-seedling'], ['car', 'Mobil keluarga', 1500000, 'fa-car'], ['floor2', 'Lantai dua', 2500000, 'fa-house-chimney']];
-  const upgrades = () => {
-    P.home ||= {};
-    const { m } = modal('Upgrade Rumah', 'fa-house-chimney', `<div style="display:grid;gap:8px">${UPG.map(([k, n, c, ic]) => `<button data-u="${k}" style="justify-content:space-between" ${P.home[k] ? 'disabled' : ''}><span><i class="fa-solid ${ic}"></i> ${n}</span><b>${P.home[k] ? 'Dimiliki' : 'Rp' + c.toLocaleString('id')}</b></button>`).join('')}</div><p class="mut" style="margin:10px 0 0;font-size:12.5px">Hasilnya terlihat di rumahmu di luar.</p>`);
-    $$('[data-u]', m).forEach(b => b.onclick = () => {
-      const u = UPG.find(x => x[0] === b.dataset.u);
-      if (!pay(u[2], u[1])) return;
-      P.home[u[0]] = 1; save(); beep('ok'); toast(`${u[1]} sudah jadi!`); World3D.syncHome?.(); upgrades();
-    });
-  };
-  window.openMall = () => choices('DBA Town Square', 'fa-bag-shopping', [
-    ['fa-house-chimney', 'Properti & dealer (upgrade rumah)', upgrades],
-    ['fa-couch', 'Toko furnitur & cat tembok', () => openDecor()],
-    ['fa-shirt', 'Butik & salon rambut', () => openWardrobe()],
-    ['fa-bowl-food', 'Food court: makan mie ayam (Rp15.000)', () => { if (pay(15000, 'Mie ayam food court')) { tick(12, 10, 6, 45); save(); toast('Kenyang! Mie ayam food court mantap.'); } }]
-  ]);
-  window.openWisata = () => choices('Wisata Bukit Data', 'fa-mountain-sun', [
-    ['fa-circle-notch', 'Naik bianglala (Rp25.000)', () => { if (pay(25000, 'Tiket bianglala')) { tick(10, 6, 30, -4); save(); toast('Pemandangan dari atas bikin segar! +Fokus'); } }],
-    ['fa-camera', 'Foto-foto di taman', () => { tick(4, 2, 10, -2); save(); toast('Cekrek! Pikiran jadi ringan.'); }]
-  ]);
-
   /* Asisten AI: membaca situasi permainan lalu menjawab dengan suara */
   const situation = () => {
     const win = $$('.win').filter(w => w.getClientRects().length).pop();
@@ -134,8 +112,105 @@
   const fab = Object.assign(document.createElement('button'), { id: 'aiFab', title: 'Asisten AI', innerHTML: '<i class="fa-solid fa-robot"></i>' });
   fab.setAttribute('aria-label', 'Asisten AI'); fab.onclick = assistant; document.body.append(fab);
   setInterval(() => {
-    fab.hidden = !!($('#storyOverlay') || $('#tutCard') || !$('#modal').hidden);
+    fab.hidden = !!($('#storyOverlay') || $('#tutCard') || $('#creator') || !$('#modal').hidden);
     if ($('#tvView') && (($('#os').style.display === 'block') || (typeof World3D !== 'undefined' && World3D.isActive()) || (Room3D.isActive() && Room3D.state() !== 'watch'))) closeTv();
     if (order && !order.arrived) pill();
   }, 500);
+})();
+
+/* ---------- Pemakaian barang kamar, buat karakter, menu rapi, petunjuk tombol ---------- */
+(() => {
+  /* Barang kamar: setiap ketukan menjalankan animasi di 3D */
+  const busy3d = () => !Room3D.isActive();
+  ACT.ac = () => {
+    if (!P.items.ac) return openDecor();
+    const seq = !P.roomDev.ac ? 24 : (P.acTemp || 24) > 18 ? 18 : 0;
+    if ((seq === 0) === !!P.roomDev.ac) { const on = Room3D.toggle('ac'); P.roomDev.ac = on; }
+    if (seq) P.acTemp = seq;
+    beep('switch'); AmbientAudio.sync(); if (seq) tick(2, 0, 4, 0); save();
+    say(seq ? `AC ${seq}°C, anginnya terasa.` : 'AC dimatikan.');
+  };
+  Object.assign(ACT, {
+    item_plant: () => ACT.plant(),
+    item_lamp: () => { P.lampOff = !P.lampOff; Room3D.updateDayNight(); beep('switch'); save(); },
+    item_rgb: () => { P.rgbMode = ((P.rgbMode || 0) + 1) % 4; beep('click'); save(); },
+    item_monitor: () => { Room3D.setState('sit'); setTimeout(() => showOS(true), busy3d() ? 0 : 900); },
+    item_espresso: () => ACT.coffee(),
+    item_server: () => { Room3D.playItem('server'); beep('ok'); say('Server diperiksa: semua lampu berkedip normal.'); setTimeout(() => launch('monitor'), 2600); },
+    item_guitar: () => { Room3D.playItem('guitar'); beep('guitar'); setTimeout(() => beep('guitar'), 1600); setTimeout(() => beep('guitar'), 3200); tick(10, -2, 8, -2); save(); },
+    item_gamingchair: () => { Room3D.playItem('spin'); tick(3, 0, 4, 0); save(); }
+  });
+
+  /* Buat karakter: nama dan tampilan, dipratinjau langsung di kamar 3D */
+  const HAIR = [['short', 'Pendek'], ['spiky', 'Spiky'], ['bob', 'Bob'], ['long', 'Panjang'], ['ponytail', 'Kuncir']];
+  const COLORS = ['#231712', '#4a2c1d', '#c27824', '#1e3a8a', '#e11d48', '#e2e8f0'];
+  const open = done => {
+    if ($('#creator')) return;
+    const d = document.createElement('div'); d.id = 'creator'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Buat karakter');
+    const old = P.name === 'DBA Junior' ? '' : P.name;
+    d.innerHTML = `<h3><i class="fa-solid fa-user-pen"></i> Buat karaktermu</h3>
+      <label>Nama<input maxlength="16" placeholder="Tulis namamu" value="${esc(old)}" autocomplete="off"></label>
+      <div class="row"><button data-g="m"><i class="fa-solid fa-mars"></i> Cowok</button><button data-g="f"><i class="fa-solid fa-venus"></i> Cewek</button></div>
+      <b>Model rambut</b><div class="row">${HAIR.map(([k, n]) => `<button data-hs="${k}">${n}</button>`).join('')}</div>
+      <b>Warna rambut</b><div class="swatches">${COLORS.map(c => `<button data-hc="${c}" style="background:${c}" aria-label="Warna rambut ${c}"></button>`).join('')}</div>
+      <b>Warna baju</b><div class="swatches">${Object.entries(AVATARS).map(([k, c]) => `<button data-av="${k}" style="background:${c}" aria-label="${k}"></button>`).join('')}</div>
+      <button class="pri" data-ok>Mulai main</button>`;
+    document.body.append(d);
+    let tries = 0;
+    const look = () => { if (!$('#creator')) return; if (Room3D.isActive() && Room3D.position()) { Room3D.stage(); Room3D.syncProps(); Room3D.focus('me'); } else if (tries++ < 60) setTimeout(look, 500); };
+    look();
+    const mark = () => $$('[data-hs],[data-hc],[data-av],[data-g]', d).forEach(b => b.classList.toggle('on', !!(b.dataset.hs === (P.hairStyle || 'short') || b.dataset.hc === (P.hairColor || '#231712') || b.dataset.av === (P.avatar || 'sky') || (b.dataset.g && b.dataset.g === P.gender))));
+    const apply = () => { Room3D.syncProps(); save(); mark(); };
+    $$('[data-g]', d).forEach(b => b.onclick = () => { P.gender = b.dataset.g; P.hairStyle = P.gender === 'f' ? 'ponytail' : 'short'; apply(); });
+    $$('[data-hs]', d).forEach(b => b.onclick = () => { P.hairStyle = b.dataset.hs; apply(); });
+    $$('[data-hc]', d).forEach(b => b.onclick = () => { P.hairColor = b.dataset.hc; apply(); });
+    $$('[data-av]', d).forEach(b => b.onclick = () => { P.avatar = b.dataset.av; apply(); });
+    $('[data-ok]', d).onclick = () => {
+      const name = $('input', d).value.replace(/[<>&"']/g, '').trim();
+      if (!name) { $('input', d).focus(); return toast('Isi namamu dulu ya.', true); }
+      P.name = name; P.named = 1; save(); d.remove(); Room3D.unfocus(); Room3D.setState('sit'); room(); hud();
+      done?.();
+    };
+    mark();
+  };
+  window.Creator = { open };
+
+  /* Menu utama dikelompokkan, tidak ditampilkan sekaligus */
+  const GROUPS = [
+    ['Kerja & belajar', 'fa-briefcase', 'mLap mTutor mMat mVsc mFree mBills mInc mExam mDuel mErd mXampp mPma mHerd'],
+    ['Rumah & jalan', 'fa-house', 'mWard mDecor mFood mVis mOut'],
+    ['HP, toko & hiburan', 'fa-mobile-screen-button', 'mHp mYt mPriv mStore mRaie mPrem mIgPromo'],
+    ['Pengaturan', 'fa-gear', 'mNet mFs mStory mGfx m3d mBgm mProf mSet']
+  ];
+  new MutationObserver(() => {
+    const m = $('#modal'), box = $('#mLap', m)?.closest('.mbox');
+    if (!box || box.dataset.grouped) return;
+    box.dataset.grouped = 1;
+    const resume = $('#mResume', box), weather = $('[data-wea]', box)?.closest('.card');
+    const groups = GROUPS.map(([title, icon, ids], i) => {
+      const g = document.createElement('details'); g.className = 'mgroup'; g.name = 'menu'; g.open = i === 0;
+      g.innerHTML = `<summary><i class="fa-solid ${icon}"></i> ${title}</summary><div></div>`;
+      ids.split(' ').forEach(id => { const b = $('#' + id, box); if (b) g.lastElementChild.append(b); });
+      return g;
+    });
+    const cr = document.createElement('button'); cr.innerHTML = '<i class="fa-solid fa-user-pen"></i> Nama & karakter';
+    cr.onclick = () => { m.hidden = true; open(); }; groups[3].lastElementChild.prepend(cr);
+    if (weather) groups[3].lastElementChild.append(weather);
+    const head = box.firstElementChild;
+    [...box.children].forEach(c => { if (c !== head && c !== resume && !c.querySelector('#mResume')) c.remove(); });
+    box.append(...groups);
+    $$('.row', box).forEach(r => { if (!r.children.length) r.remove(); });
+  }).observe($('#modal'), { childList: true, subtree: true });
+
+  /* Petunjuk tombol untuk laptop, dan HUD bertahap untuk pemain baru */
+  const hint = document.createElement('div'); hint.id = 'keyHint';
+  hint.innerHTML = '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> jalan <kbd>Shift</kbd> lari <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> kamera <kbd>E</kbd> pakai <kbd>C</kbd> sudut pandang';
+  $('#room').append(hint);
+  const stageHud = () => {
+    const n = Object.keys(P.done || {}).length;
+    document.body.classList.toggle('hud-s0', n === 0);
+    document.body.classList.toggle('hud-s1', n > 0 && n < 3);
+    hint.hidden = !Room3D.isActive() || $('#os').style.display === 'block';
+  };
+  setInterval(stageHud, 700); stageHud();
 })();

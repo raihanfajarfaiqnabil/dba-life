@@ -3,7 +3,7 @@
   const el = (html, parent = document.body) => { const d = document.createElement('div'); d.innerHTML = html.trim(); parent.append(d.firstChild); return parent.lastChild; };
   const roomEl = $('#room');
   el(`<div id="stick" aria-label="Analog gerak" role="application"><i></i></div>`, roomEl);
-  const startCollapsed = innerWidth <= 760;
+  const startCollapsed = true;
   el(`<div id="camTools" class="${startCollapsed ? 'collapsed' : ''}">
     <button data-cam="mode" title="Ganti sudut POV kamera (C)"><i class="fa-solid fa-video"></i> <span>Bebas</span></button>
     <div id="camPad" aria-label="Atur arah kamera">
@@ -42,7 +42,7 @@
     const label = NAMES[m] || m;
     const sp = $('[data-cam=mode] span'); if (sp) sp.textContent = label;
     const povSm = $('#hudPov small'); if (povSm) povSm.textContent = m === 'mata' ? '1st POV' : m === 'belakang' ? '3rd POV' : label;
-    say(m === 'belakang' || m === 'mata' ? `Mode ${label}: analog atas/bawah jalan, kiri/kanan belok.` : `Kamera ${label}`);
+    say(m === 'belakang' || m === 'mata' ? `Mode ${label}: maju/mundur untuk jalan, kiri/kanan untuk belok.` : `Kamera ${label}`);
   };
   const use = () => {
     if (!near) return;
@@ -330,8 +330,12 @@
   /* ---------- Tutorial: sorot satu hal, jelaskan, tunggu pemain ---------- */
   const STEPS = [
     { t: 'Selamat datang di DBA Simulator', d: 'Halo, aku Kak Dini! Kamu juga bisa menemuiku langsung di map 3D. Ikuti sorotan kuning ini sekitar 1 menit saja.' },
-    { s: '#stick', t: 'Analog gerak & lari', d: 'Geser analog ini atau tekan WASD untuk bergerak bebas. Panah memutar kamera 360 derajat. Dekati benda lalu tekan E atau T, atau ketuk bendanya. Dorong penuh atau tekan tombol Lari untuk sprint!' },
-    { s: '#actionHud', t: 'Tombol Aksi & POV Kamera', d: 'Gunakan tombol POV untuk ganti sudut kamera 3rd/1st Person, buka HP, atau tekan tombol biru saat dekat benda & Kak Dini!' },
+    ...(matchMedia('(pointer: coarse)').matches ? [
+      { s: '#stick', t: 'Jalan pakai analog', d: 'Geser bulatan biru ini untuk berjalan. Dorong sampai ujung untuk berlari.' },
+      { s: '.act-pad', t: 'Tombol di kanan', d: 'Lari, ganti sudut pandang, buka HP, dan atur kamera. Untuk memakai benda, cukup ketuk bendanya.' }
+    ] : [
+      { s: '#keyHint', t: 'Kendali keyboard', d: 'WASD untuk berjalan, Shift untuk lari, tombol panah untuk memutar kamera. Dekati benda lalu tekan E atau T, atau klik bendanya.' }
+    ]),
     { s: '[data-room=laptop]', t: 'Mulai bekerja di Laptop', d: 'Tekan Laptop untuk membuka komputer kerjamu.', click: true },
     { s: '.dico[data-app=mail]', t: 'Kotak tugas klien', d: 'Semua proyek masuk lewat Email Tugas. Buka sekarang.', click: true },
     { s: '.win [data-m]', t: 'Ambil tugas pertama', d: 'Tekan Kerjakan pada tugas paling atas.', click: true },
@@ -388,8 +392,9 @@
     if (sp && !sp.classList.contains('done')) return boot2();
     if ($('#os').style.display === 'block' || Object.keys(P.done).length) return;
     if (!P.storySeen) {
-      window.StoryIntro.start(() => { if (!P.tut) Tutorial.start(); });
+      window.StoryIntro.start(() => window.Creator ? Creator.open(() => { if (!P.tut) Tutorial.start(); }) : Tutorial.start());
     }
+    else if (!P.named && window.Creator) Creator.open(() => { if (!P.tut) Tutorial.start(); });
     else if (!P.tut) Tutorial.start();
   }
   const boot2 = () => setTimeout(tryStart, 900);

@@ -42,10 +42,10 @@ const World3D = (() => {
   const WORLD_SPOTS = {
     home:   { x: 0, z: -0.3, label: 'Masuk Rumah', act: () => exit() },
     tutor:  { x: -2.0, z: 2.3, label: 'Tanya Kak Dini (Tutor)', act: () => window.openMapTutor?.() },
-    cafe:   { x: -8.5, z: 8.2, label: 'Masuk Kafe DBA', act: () => openCafe() },
-    office: { x: 8.5, z: -0.3, label: 'Masuk Kantor Server', act: () => openOffice() },
-    mall:   { x: 20, z: 0.6, label: 'Masuk DBA Town Square (mall)', act: () => window.openMall?.() },
-    wisata: { x: -20, z: 0.6, label: 'Wisata Bukit Data', act: () => window.openWisata?.() },
+    cafe:   { x: -8.5, z: 8.2, label: 'Masuk Kafe DBA', act: () => window.Town.go('cafe') },
+    office: { x: 8.5, z: -0.3, label: 'Masuk Kantor Server', act: () => window.Town.go('office') },
+    mall:   { x: 20, z: 0.6, label: 'Masuk DBA Town Square (mall)', act: () => window.Town.go('mall') },
+    wisata: { x: -20, z: 0.6, label: 'Naik bianglala (Rp25.000)', act: () => window.Town.ride() },
     pond:   { x: 0, z: 9.6, label: 'Santai di Kolam Taman', act: () => { if (typeof tick === 'function') tick(5, 8, 12, 0); if (typeof save === 'function') save(); toast('Menikmati angin segar di Kolam Taman! +8 Energi, +12 Fokus'); } }
   };
 
@@ -154,7 +154,19 @@ const World3D = (() => {
     g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
     g.closePath();
   }
+  let place = null;   // interior yang sedang dimasuki (mall, kafe, kantor)
   function resolveWorldCollision(pos, r = 0.42) {
+    if (place) {
+      const [x0, x1, z0, z1] = place.bounds;
+      pos.x = Math.max(x0 + r, Math.min(x1 - r, pos.x)); pos.z = Math.max(z0 + r, Math.min(z1 - r, pos.z));
+      for (const [a, b, c, d] of place.blocks) {
+        if (pos.x > a - r && pos.x < b + r && pos.z > c - r && pos.z < d + r) {
+          const pen = [pos.x - (a - r), b + r - pos.x, pos.z - (c - r), d + r - pos.z], m = Math.min(...pen);
+          if (m === pen[0]) pos.x = a - r; else if (m === pen[1]) pos.x = b + r; else if (m === pen[2]) pos.z = c - r; else pos.z = d + r;
+        }
+      }
+      return;
+    }
     pos.x = Math.max(-27, Math.min(27, pos.x));
     pos.z = Math.max(-0.72, Math.min(14.75, pos.z));
     for (let pass = 0; pass < 2; pass++) {
@@ -1430,7 +1442,7 @@ const World3D = (() => {
       car.add(box(1.5, 0.5, 2.6, paint, 0, 0.55, 0), box(1.36, 0.45, 1.35, paint, 0, 1.0, -0.12), box(1.4, 0.3, 1.2, mat(0x93c5fd, 0.1, 0.7), 0, 1.02, -0.12));
       for (const x of [-0.76, 0.76]) for (const z of [-0.85, 0.85]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.18, 16), tyre); w.rotation.z = Math.PI / 2; w.position.set(x, 0.3, z); car.add(w); }
       for (const x of [-0.45, 0.45]) car.add(box(0.28, 0.14, 0.04, new THREE.MeshBasicMaterial({ color: 0xfef9c3 }), x, 0.6, 1.31, false));
-      car.position.set(4.6, 0, 0.1); homeG.add(car);
+      car.position.set(4.6, 0, 0.1); car.name = 'mycar'; homeG.add(car);
     }
     if (own.floor2) {
       homeG.add(box(4.2, 1.9, 2.6, mat(0xe2e8f0, 0.85), 0, 4.55, -3.4), box(4.5, 0.3, 2.9, mat(0x0284c7, 0.5, 0.5), 0, 5.65, -3.4));
@@ -1540,8 +1552,10 @@ const World3D = (() => {
     const stickMag = Math.hypot(ix, iz);
     const shiftHeld = !!(keys.ShiftLeft || keys.ShiftRight || wSprint || stickMag > 0.92);
     let dirX = 0, dirZ = 0;
+    const locked = !!window.Town?.locked();
+    if (locked) target = null;
 
-    if (stickMag > 0.14) {
+    if (stickMag > 0.14 && !locked) {
       target = null;
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
       dirX = ix * cy + iz * sy;
@@ -1670,12 +1684,12 @@ const World3D = (() => {
     }
 
     // Contextual nearby interaction button + live Phone unread badge
-    let bestNear = null, bestD = 2.65;
-    for (const [k, sp] of Object.entries(WORLD_SPOTS)) {
+    let bestNear = window.Town?.near(myPos) || null, bestD = 2.65;
+    for (const [k, sp] of Object.entries(place || bestNear || locked ? {} : WORLD_SPOTS)) {
       const d = Math.hypot(sp.x - myPos.x, sp.z - myPos.z);
       if (d < bestD) { bestD = d; bestNear = { key: k, label: sp.label, act: sp.act }; }
     }
-    if (!bestNear) {
+    if (!bestNear && !place && !locked) {
       for (const n of NPCS_OUT) {
         if (n.npcId === 'tutor') continue;
         const o = others[n.id];
@@ -1829,6 +1843,7 @@ const World3D = (() => {
     }
 
     window.Incident3D?.tick(THREE, scene, 'w', myPos, t);
+    window.Town?.tick(dt, t);
     window.Explore?.tick(THREE, scene, 'w', myPos, t, [-17, 17, 0, 14], p => { const q = { x: p.x, z: p.z }; resolveWorldCollision(q, .6); return Math.hypot(q.x - p.x, q.z - p.z) > .01; });
     if (pipeline) pipeline.render();
     else renderer.render(scene, cam);
@@ -1895,13 +1910,13 @@ const World3D = (() => {
           </div>
         </div>
         <form id="wChat" class="world-chat">
-          <input name="m" maxlength="100" placeholder="Chat ke pemain sekitar... (Analog / WASD + Shift lari / klik tanah)" autocomplete="off">
+          <input name="m" maxlength="100" placeholder="Chat ke pemain sekitar... " autocomplete="off">
           <button class="pri"><i class="fa-solid fa-paper-plane"></i> Kirim</button>
         </form>`;
       document.body.append(wrap);
       $('#wHome', wrap).onclick = exit;
-      $('#wCafe', wrap).onclick = openCafe;
-      $('#wOffice', wrap).onclick = openOffice;
+      $('#wCafe', wrap).onclick = () => window.Town.go('cafe');
+      $('#wOffice', wrap).onclick = () => window.Town.go('office');
       $('#wPhone', wrap).onclick = () => PhoneUI.toggle();
       $('#wPhoneHud', wrap).onclick = () => PhoneUI.toggle();
       $('#wFsBtn', wrap).onclick = () => { if (typeof toggleFullscreen === 'function') toggleFullscreen(true); };
@@ -1978,9 +1993,11 @@ const World3D = (() => {
         mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
         ray.setFromCamera(mouse, cam);
         for (const h of ray.intersectObjects(scene.children, true)) {
+          if (window.Town?.locked()) return;
+          if (h.object.userData.station) { window.Town.use(h.object.userData.station); return; }
           if (h.object.userData.place === 'home') { exit(); return; }
-          if (h.object.userData.place === 'cafe') { openCafe(); return; }
-          if (h.object.userData.place === 'office') { openOffice(); return; }
+          if (h.object.userData.place === 'cafe') { window.Town.go('cafe'); return; }
+          if (h.object.userData.place === 'office') { window.Town.go('office'); return; }
           if (h.object.userData.companionName) { toast(`${h.object.userData.companionName} sedang menemanimu keliling Perumahan DBA!`); return; }
           if (h.object.userData.npcId === 'tutor') { window.openMapTutor?.(); return; }
           if (h.object.userData.npcId) { activeChat = h.object.userData.npcId; socialTab = 'ai'; PhoneUI.show('whatsapp'); return; }
@@ -2035,10 +2052,18 @@ const World3D = (() => {
     }
     if (!raf) raf = requestAnimationFrame(animate);
     setTimeout(() => { hideFade(); transitioning = false; }, 40);
-    toast('Selamat datang di Perumahan DBA! Gunakan Analog untuk jelajahi Kafe DBA, Kantor, atau temui Kak Dini.');
+    toast('Selamat datang di Perumahan DBA! Jalan ke mall, kafe, kantor, atau bianglala lalu masuk.');
+  }
+
+  function ctx() {
+    return { scene, cam, meG, meAv, keys, wInput, box, mat, sign, makeAvatar, update: updateAvatarLocomotion, pos: myPos, home: () => homeG,
+      setPlace(p) { place = p; }, place: () => place, collide: resolveWorldCollision,
+      teleport(x, z, rot = 0) { myPos.x = x; myPos.z = z; myPos.rot = rot; target = null; playerVelX = playerVelZ = 0; },
+      view(y, p, d) { const old = [yaw, pitch, dist]; yaw = y; pitch = p; dist = d; snapCamera(); return old; } };
   }
 
   function exit() {
+    window.Town?.leave();
     if (transitioning) return;
     transitioning = true;
     active = false; keys = {}; target = null; wInput.x = 0; wInput.y = 0; wSprint = false;
@@ -2059,5 +2084,5 @@ const World3D = (() => {
     }, 220);
   }
 
-  return { enter, exit, syncHome, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion, applyQuality, setBeacon };
+  return { enter, exit, ctx, syncHome, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion, applyQuality, setBeacon };
 })();

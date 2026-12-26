@@ -21,6 +21,8 @@ const Room3D = (() => {
   let headGlanceYaw = 0;
   let vis = null, tutorRig = null, beaconG = null, walkStuckT = 0;
   let groutG = null, shellG = null;
+  let focusJob = null, serverBoost = 0, fridgeFx = null, acStreaks = null, acSign = null, acSignTemp = 0, notes = [], guitarHome = null;
+  const ITEMS = { plant: 'Tanaman hias', lamp: 'Lampu meja', monitor: 'Monitor kedua', espresso: 'Mesin espresso', server: 'Mini server', rgb: 'Lampu RGB', guitar: 'Gitar', ac: 'AC', gamingchair: 'Kursi gaming' };
   let curWeather = 'cerah', lastEnvMood = '', lastFloorKey = '', lastWallKey = '';
   let shakeAmt = 0, steamEmitT = 0, cookEmitT = 0, acEmitT = 0, plantEmitT = 0;
   let pSprinting = false;
@@ -1308,6 +1310,9 @@ const Room3D = (() => {
     updateDayNight();
   }
 
+  function markItems() {
+    for (const k of ['plant', 'lamp', 'monitor', 'espresso', 'server', 'rgb', 'guitar', 'gamingchair']) props[k]?.traverse(o => { if (o.isMesh) { o.userData.act = 'item_' + k; delete o.userData.spot; } });
+  }
   function syncDevices() {
     if (!scene) return;
     const dev = ensureDev();
@@ -1463,7 +1468,7 @@ const Room3D = (() => {
       switchLedMat.emissive.setHex(lightOn ? 0x34d399 : 0xef4444);
     }
     const lampOn = !!props.lamp?.visible;
-    if (lampLight) lampLight.intensity = lampOn ? (night ? 5.4 : lightOn ? 2.2 : 3.8) : 0;
+    if (lampLight) lampLight.intensity = lampOn && !(typeof P !== 'undefined' && P.lampOff) ? (night ? 5.4 : lightOn ? 2.2 : 3.8) : 0;
     if (lampShadeMat) lampShadeMat.emissiveIntensity = lampOn ? (night ? 1.95 : 1.45) : 0;
 
     updateClockHands();
@@ -2175,7 +2180,8 @@ const Room3D = (() => {
     }
     serverLeds.forEach((l, i) => { l.visible = Math.sin(t * (4 + i * 2.3)) > -0.2; });
     if (props.rgb?.visible) {
-      props.rgb.material.color.setHSL((t * 0.12) % 1, 0.88, 0.60);
+      const md = P.rgbMode || 0;
+      props.rgb.material.color.setHSL(md === 1 ? 0 : md === 2 ? 0.6 : (t * 0.12) % 1, 0.88, md === 3 ? 0.04 : 0.60);
       props.rgb.material.emissive.copy(props.rgb.material.color);
     }
     const feedingCat = state === 'use' && job?.kind === 'feedCat';
@@ -2390,6 +2396,16 @@ const Room3D = (() => {
       elbL.rotation.x = dVal(elbL.rotation.x, 0, 12, dt); elbR.rotation.x = dVal(elbR.rotation.x, 0, 12, dt);
       upperG.rotation.z = dVal(upperG.rotation.z, s * 0.6, 12, dt);
       if (stateT > 2.8) { state = 'stand'; stateT = 0; }
+    } else if (state === 'guitar') {
+      relax(dt); upperG.rotation.set(0, 0, 0); headG.rotation.set(0.12, Math.sin(t * 3) * 0.12, 0);
+      armL.rotation.set(0.95, 0, -0.55); elbL.rotation.x = 0.9; armR.rotation.set(0.55 + Math.sin(t * 13) * 0.14, 0, 0.1); elbR.rotation.x = 1.15 + Math.sin(t * 13) * 0.22;
+      const f = charG.rotation.y, g = props.guitar;
+      if (g) { g.position.set(charG.position.x - Math.sin(f) * 0.3, 0.55, charG.position.z - Math.cos(f) * 0.3); g.rotation.set(0, f, 1.15); }
+      if (stateT > 5.5) { state = 'stand'; stateT = 0; }
+    } else if (state === 'spin') {
+      sitPose(dt); const a = stateT * 4.2; charG.rotation.y = a; if (props.gamingchair) props.gamingchair.rotation.y = a;
+      armL.rotation.set(0, 0, -1.6); armR.rotation.set(0, 0, 1.6);
+      if (stateT > 3) { state = 'sit'; charG.rotation.y = 0; if (props.gamingchair) props.gamingchair.rotation.y = 0; }
     } else if (state === 'lie' || state === 'watch') {
       relax(dt); upperG.rotation.set(0, 0, 0); headG.rotation.set(0, 0, 0); upperG.rotation.x = 0;
       if (state === 'lie') {
@@ -2462,7 +2478,9 @@ const Room3D = (() => {
     }
     if (particlePool) particlePool.update(dt);
 
+    itemFx(dt, t);
     placeCamera(dt, t);
+    focusCamera(dt, t);
     window.Incident3D?.tick(THREE, scene, 'r', charG.position, t);
     window.Explore?.tick(THREE, scene, 'r', charG.position, t, [ROOM.minX + .6, ROOM.maxX - .6, ROOM.minZ + .6, ROOM.maxZ - .6], p => { const q = p.clone(); resolveRoomPos(q); return q.distanceTo(p) > .01; });
     if (pipeline) pipeline.render();
@@ -2470,11 +2488,108 @@ const Room3D = (() => {
   }
 
   // Benda terdekat yang bisa dipakai
+  const centerOf = k => new THREE.Box3().setFromObject(props[k]).getCenter(new THREE.Vector3());
+  // Kamera menyorot benda (atau karakter) sambil benda muncul dengan animasi
+  function focus(key, sec = 3.6) {
+    if (!scene || !charG) return false;
+    if (focusJob?.g) { focusJob.g.scale.copy(focusJob.s); focusJob.g.position.copy(focusJob.p); }
+    const g = key === 'me' ? null : props[key];
+    focusJob = { key, t: 0, dur: key === 'me' ? 1e9 : sec };
+    if (g) { g.visible = true; Object.assign(focusJob, { g, s: g.scale.clone(), p: g.position.clone(), c: centerOf(key) }); }
+    return true;
+  }
+  function unfocus() { if (focusJob?.g) { focusJob.g.scale.copy(focusJob.s); focusJob.g.position.copy(focusJob.p); } focusJob = null; }
+  function stage() { if (!charG) return; getUp(); job = null; doorJob = null; walkTarget = null; state = 'stand'; seated = false; charG.position.set(1.0, 0, 1.1); charG.rotation.set(0, Math.PI, 0); }
+  function playItem(kind) {
+    if (!charG) return;
+    getUp(); job = null; doorJob = null; walkTarget = null; stateT = 0;
+    if (kind === 'guitar') { state = 'guitar'; seated = false; charG.position.set(3.0, 0, 2.6); charG.rotation.set(0, Math.PI * 0.85, 0); guitarHome ||= { p: props.guitar.position.clone(), r: props.guitar.rotation.clone() }; }
+    if (kind === 'spin') { state = 'spin'; seated = true; }
+    if (kind === 'server') serverBoost = 5;
+  }
+  function focusCamera(dt, t) {
+    if (!focusJob) return;
+    const f = focusJob; f.t += dt;
+    if (f.t > f.dur) return unfocus();
+    let c, from;
+    if (f.key === 'me') {
+      const r = charG.rotation.y, tall = cam.aspect < 0.85;
+      c = new THREE.Vector3(charG.position.x, tall ? 0.05 : 1.05, charG.position.z);
+      from = new THREE.Vector3(c.x - Math.sin(r) * (tall ? 3.6 : 3.2), tall ? 1.7 : c.y + 0.45, c.z - Math.cos(r) * (tall ? 3.6 : 3.2));
+      if (!tall) c.x += 0.7;
+    } else {
+      c = f.c;
+      const dir = new THREE.Vector3(ROOM.cx - c.x, 0, ROOM.cz - c.z).normalize();
+      from = c.clone().addScaledVector(dir, 2.7); from.y = Math.max(1.3, Math.min(3.4, c.y + 0.55));
+      if (f.g) {
+        const u = Math.min(1, f.t / 0.9), k = Math.max(0.02, 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2));
+        f.g.scale.copy(f.s).multiplyScalar(k);
+        f.g.position.copy(f.p).multiplyScalar(k).addScaledVector(c, 1 - k);
+        if (particlePool && f.t < 1.4 && Math.random() < 0.5) particlePool.emit(c.x, c.y, c.z, (Math.random() - 0.5) * 2, Math.random() * 1.6, (Math.random() - 0.5) * 2, 0.8, 0.25, 0.05, [0xfacc15, 0x38bdf8, 0xf472b6][Math.floor(Math.random() * 3)], -2);
+      }
+    }
+    cam.position.lerp(from, Math.min(1, f.t * 1.6)); cam.lookAt(c); _curCam.copy(cam.position); _curLook.copy(c);
+  }
+  // Animasi perangkat: hembusan AC, pintu kulkas, uap espresso, nada gitar
+  function itemFx(dt, t) {
+    const dev = ensureDev(), acOn = !!(props.ac?.visible && dev.ac);
+    if (!acStreaks) {
+      acStreaks = new THREE.Group();
+      for (let i = 0; i < 18; i++) acStreaks.add(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.34), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, depthWrite: false })));
+      scene.add(acStreaks);
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
+      const tex = new THREE.CanvasTexture(cv);
+      acSign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true })); acSign.scale.set(0.7, 0.35, 1); acSign.position.set(5.25, 3.3, -3.1); acSign.userData.cv = cv; scene.add(acSign);
+    }
+    acStreaks.visible = acSign.visible = acOn;
+    if (acOn) {
+      const temp = P.acTemp || 24, speed = temp <= 18 ? 1.0 : 0.6;
+      acStreaks.children.forEach((m, i) => {
+        const u = (t * speed + i * 0.137) % 1;
+        m.position.set(3.55 + (i % 6) * 0.28 + Math.sin(t * 3 + i) * 0.04, 3.08 - u * 1.3, -3.12 + u * 2.2);
+        m.rotation.x = 0.55; m.material.opacity = 0.75 * (1 - u);
+      });
+      if (temp !== acSignTemp) {
+        acSignTemp = temp; const g = acSign.userData.cv.getContext('2d');
+        g.clearRect(0, 0, 128, 64); g.fillStyle = '#082f49'; rrect(g, 4, 6, 120, 52, 14); g.fill(); g.fillStyle = '#e0f2fe'; g.font = 'bold 32px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(temp + '°C', 64, 34);
+        acSign.material.map.needsUpdate = true;
+      }
+    }
+    // Pintu kulkas terbuka saat mengambil makanan
+    const open = job?.kind === 'fridge' && job.phase !== 'go' ? Math.max(0, Math.min(1, job.t / 0.6, (job.sp.dur - job.t) / 0.6)) : 0;
+    if (props.fridge && (open > 0 || fridgeFx)) {
+      if (!fridgeFx) {
+        const inside = new THREE.Group();
+        inside.add(box(0.72, 1.22, 0.02, new THREE.MeshBasicMaterial({ color: 0xe0f2fe }), 0, 0.66, 0.375));
+        for (const y of [0.35, 0.68, 0.98]) { inside.add(box(0.7, 0.025, 0.1, mat(0x94a3b8), 0, y, 0.42)); [0xef4444, 0xfacc15, 0x22c55e].forEach((col, i) => inside.add(box(0.13, 0.15, 0.08, mat(col), -0.2 + i * 0.2, y + 0.09, 0.42))); }
+        const door = new THREE.Group(); door.position.set(0.39, 0, 0.48);
+        door.add(box(0.78, 1.28, 0.06, mat(0xcbd5e1, { rough: 0.35 }), -0.39, 0.66, 0), box(0.04, 0.4, 0.05, mat(0x475569), -0.7, 0.75, 0.05));
+        props.fridge.add(inside, door); fridgeFx = { inside, door };
+      }
+      fridgeFx.inside.visible = fridgeFx.door.visible = open > 0; fridgeFx.door.rotation.y = open * 1.9;
+    }
+    if (job?.kind === 'coffee' && props.espresso?.visible && particlePool && Math.random() < 0.3) { const c = centerOf('espresso'); particlePool.emit(c.x, c.y + 0.3, c.z, 0, 0.45, 0, 1, 0.3, 0.2, 0xffffff, 0); }
+    if (serverBoost > 0) { serverBoost -= dt; serverLeds.forEach((l, i) => { l.visible = Math.sin(t * (22 + i * 5)) > 0; }); if (particlePool && props.server && Math.random() < 0.4) { const c = centerOf('server'); particlePool.emit(c.x, c.y + 0.5, c.z, (Math.random() - 0.5) * 0.5, 0.8, 0.2, 0.8, 0.2, 0.05, 0x34d399, 0); } }
+    if (state === 'guitar' && Math.random() < 0.06) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+      g.fillStyle = ['#facc15', '#38bdf8', '#f472b6'][notes.length % 3]; g.font = 'bold 52px system-ui'; g.textAlign = 'center'; g.fillText(Math.random() < 0.5 ? '♪' : '♫', 32, 50);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); s.scale.set(0.3, 0.3, 1);
+      s.position.set(charG.position.x + (Math.random() - 0.5) * 0.8, 1.5, charG.position.z); s.userData.age = 0; scene.add(s); notes.push(s);
+    }
+    notes = notes.filter(s => { s.userData.age += dt; s.position.y += dt * 0.7; s.material.opacity = 1 - s.userData.age / 1.6; if (s.userData.age < 1.6) return true; scene.remove(s); s.material.map.dispose(); s.material.dispose(); return false; });
+    if (state !== 'guitar' && guitarHome && props.guitar) { props.guitar.position.copy(guitarHome.p); props.guitar.rotation.copy(guitarHome.r); guitarHome = null; }
+  }
+
   function nearby() {
     if (!active || !charG || state === 'sleep' || state === 'use' || state === 'walk') return null;
     if (resting()) return { key: 'up', label: 'Bangun / berdiri', act: 'standUp' };
     if (seated) return null;
     let best = null, bd = 1.15;
+    for (const [k, label] of Object.entries(ITEMS)) {
+      if (!props[k]?.visible) continue;
+      const c = centerOf(k), d = Math.hypot(c.x - charG.position.x, c.z - charG.position.z) - 0.35;
+      if (d < bd) { bd = d; best = { key: k, label: k === 'gamingchair' ? 'Putar kursi gaming' : 'Pakai ' + label, act: k === 'ac' ? 'ac' : 'item_' + k }; }
+    }
     for (const [k, sp] of Object.entries(SPOTS)) {
       if (sp.need && !props[sp.need]?.visible) continue;
       const d = Math.hypot(sp.stand[0] - charG.position.x, sp.stand[1] - charG.position.z);
@@ -2604,6 +2719,7 @@ const Room3D = (() => {
         renderer.setPixelRatio(Math.min(devicePixelRatio || 1, maxDpr));
         renderer.shadowMap.enabled = true;
         buildScene();
+        markItems();
         if (typeof Gfx3D !== 'undefined') {
           pipeline = Gfx3D.createPipeline(renderer, scene, cam, {
             exposure: 1.06, bloomStrength: 0.30, bloomRadius: 0.42, bloomThreshold: 1.08, ssaoRadius: 0.55
@@ -2625,7 +2741,7 @@ const Room3D = (() => {
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
   return {
-    mount, unmount, rest, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
+    mount, unmount, rest, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
     stick(x, y) { input.x = x; input.y = y; },
     key(k, down) { down ? keys.add(k) : keys.delete(k); },

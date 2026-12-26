@@ -522,7 +522,7 @@ function onDayAdvance() {
 /* ---------- Sistem Misi Eksplorasi & Alur Cerita Berkelanjutan (QuestSys + 3D Waypoint Beacon) ---------- */
 const QuestSys = (() => {
   const QUESTS = [
-    { id: 'q1_tutor',   title: 'Temui Kak Dini di Kamar',      hint: 'Gerakkan karakter dengan analog atau klik Kak Dini di dalam kamar 3D untuk menerima panduan awal.', reward: 25000, xp: 40, roomSpot: 'tutor',    worldSpot: 'tutor',  go: () => window.openMapTutor?.() },
+    { id: 'q1_tutor',   title: 'Temui Kak Dini di Kamar',      hint: `Jalan pakai ${matchMedia('(pointer: coarse)').matches ? 'analog' : 'tombol WASD'} ke Kak Dini di kamar, atau langsung ketuk dia, untuk panduan awal.`, reward: 25000, xp: 40, roomSpot: 'tutor',    worldSpot: 'tutor',  go: () => window.openMapTutor?.() },
     { id: 'q2_need',    title: 'Ambil Kopi atau Makanan',      hint: 'Dekati meja camilan / dapur mini di sisi kanan kamar lalu ambil kopi, makan roti, atau masak mi.', reward: 25000, xp: 40, roomSpot: 'coffee',   worldSpot: null,     go: () => ACT.coffee() },
     { id: 'q3_sql',     title: 'Selesaikan 1 Misi di Laptop',  hint: 'Buka Laptop -> Email Tugas, lalu selesaikan 1 misi SQL atau VS Code Web untuk gaji pertamamu!', reward: 50000, xp: 80, roomSpot: 'laptop',   worldSpot: null,     go: () => { showOS(true); launch('mail'); } },
     { id: 'q4_social',  title: 'Cek Medsos & Notif di HP',     hint: 'Tekan tombol HP lalu buka Instagram, WhatsApp, atau Threads untuk terhubung dengan rekan DBA.', reward: 30000, xp: 50, roomSpot: null,       worldSpot: null,     go: () => PhoneUI.show('instagram') },
@@ -530,7 +530,7 @@ const QuestSys = (() => {
     { id: 'q6_cafe',    title: 'Mampir ke Kafe DBA',           hint: 'Di Perumahan 3D, jalan ke Kafe DBA di seberang selatan untuk ngopi, WFC, atau ajak teman.', reward: 40000, xp: 60, roomSpot: 'outside',  worldSpot: 'cafe',   go: () => { if (World3D.isActive()) World3D.openCafe(); else ACT.outside(); } },
     { id: 'q7_office',  title: 'Cek Kantor & Gedung Server',   hint: 'Kunjungi Kantor & Gedung Server di sisi timur perumahan dan klaim absen shift harian!', reward: 50000, xp: 75, roomSpot: 'outside',  worldSpot: 'office', go: () => { if (World3D.isActive()) World3D.openOffice(); else ACT.outside(); } },
     { id: 'q8_style',   title: 'Ganti Outfit / Dekor Kamar',   hint: 'Buka Lemari Pakaian 3D untuk ganti gaya karakter atau buka Kamar Gaming untuk pasang furnitur.', reward: 40000, xp: 60, roomSpot: 'wardrobe', worldSpot: 'home',   go: () => openWardrobe() },
-    { id: 'q10_room',  title: 'Eksplorasi: 5 Kristal Data di Kamar', hint: 'Jalan keliling kamar (analog/WASD) dan dekati kristal bercahaya. Kristal baru muncul setiap hari.', reward: 30000, xp: 60, roomSpot: null, worldSpot: null, go: () => toast('Cari kristal hijau bercahaya di lantai kamar.') },
+    { id: 'q10_room',  title: 'Eksplorasi: 5 Kristal Data di Kamar', hint: 'Jalan keliling kamar  dan dekati kristal bercahaya. Kristal baru muncul setiap hari.', reward: 30000, xp: 60, roomSpot: null, worldSpot: null, go: () => toast('Cari kristal hijau bercahaya di lantai kamar.') },
     { id: 'q11_world', title: 'Eksplorasi: 5 Kristal di Perumahan', hint: 'Keluar rumah lalu jelajahi jalan dan halaman untuk menemukan 5 kristal data.', reward: 60000, xp: 100, roomSpot: 'outside', worldSpot: null, go: () => { if (World3D.isActive()) toast('Cari kristal hijau di sepanjang jalan.'); else ACT.outside(); } },
     { id: 'q9_ig',      title: 'Klaim Bonus IG @raihanevermore', hint: 'Follow Instagram @raihanevermore untuk hadiah GRATIS Rp1.000.000 Saldo RAIE!', reward: 0, xp: 100, roomSpot: null, worldSpot: null, go: () => window.claimInstagramPromo?.() }
   ];
@@ -1050,9 +1050,10 @@ function openDecor() {
   const close = () => { m.hidden = true; };
   $('[data-close]', m).onclick = close;
   m.onclick = e => { if (e.target === m) close(); };
-  $('#dvLight', m).onclick = () => { ACT.light(); openDecor(); };
-  $('#dvAc', m)?.addEventListener('click', () => { ACT.ac(); openDecor(); });
-  $('#dvTv', m)?.addEventListener('click', () => { ACT.tv(); openDecor(); });
+  const seeIt = k => { if (Room3D.isActive()) { m.hidden = true; if (k !== 'light') Room3D.focus(k); } else openDecor(); };
+  $('#dvLight', m).onclick = () => { ACT.light(); seeIt('light'); };
+  $('#dvAc', m)?.addEventListener('click', () => { ACT.ac(); seeIt('ac'); });
+  $('#dvTv', m)?.addEventListener('click', () => { ACT.tv(); seeIt('tv'); });
   $$('[data-wall]', m).forEach(b => b.onclick = () => { const h = +b.dataset.price; if (h && !P.wallOwned?.[b.dataset.wall]) { if (P.money < h) return toast('Saldo RAIE belum cukup!', true); P.money -= h; (P.wallOwned ||= {})[b.dataset.wall] = 1; logRaie(-h, 'Cat tembok baru'); beep('ok'); } P.roomCfg.wall = b.dataset.wall; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openDecor(); });
   $$('[data-fl]', m).forEach(b => b.onclick = () => { P.roomCfg.floor = b.dataset.fl; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openDecor(); });
   $$('[data-eq]', m).forEach(b => b.onclick = () => { const k = b.dataset.eq; P.equipped[k] = P.equipped[k] === false ? true : false; Room3D.syncProps(); room(); save(); openDecor(); });
@@ -1060,7 +1061,8 @@ function openDecor() {
     const s = SHOP.find(x => x[0] === b.dataset.dbuy);
     if (P.money < s[2]) return toast('Saldo RAIE belum cukup!', true);
     P.money -= s[2]; P.items[s[0]] = 1; P.equipped[s[0]] = true; logRaie(-s[2], `Beli ${s[1]}`); beep('ok'); toast(`Membeli & memasang ${s[1]}!`);
-    Room3D.syncProps(); room(); save(); QuestSys.complete('q8_style'); openDecor();
+    Room3D.syncProps(); room(); save(); QuestSys.complete('q8_style');
+    if (Room3D.isActive()) { m.hidden = true; Room3D.focus(s[0]); } else openDecor();
   });
 }
 
@@ -2746,7 +2748,7 @@ async function boot() {
   room(); hud(); setWeather(P.weather || 'cerah');
   QuestSys.init();
   if (typeof PhoneNotif !== 'undefined') PhoneNotif.startTicker();
-  say('Halo! Gerakkan karakter pakai analog, temui Kak Dini di map 3D, buka Laptop, atau cek HP!');
+  if (P.named) say(`Halo ${P.name}! Jalan pakai ${matchMedia('(pointer: coarse)').matches ? 'analog' : 'tombol WASD'}, temui Kak Dini, lalu buka Laptop.`);
   $$('[data-room]').forEach(b => b.onclick = () => ACT[b.dataset.room]?.());
   const unlockAmb = () => { AmbientAudio.unlock(); removeEventListener('pointerdown', unlockAmb); removeEventListener('keydown', unlockAmb); };
   addEventListener('pointerdown', unlockAmb, { passive: true });

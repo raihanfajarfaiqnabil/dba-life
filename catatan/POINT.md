@@ -94,3 +94,10 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - Selesai: dev/src/home.js (baru), room3d.js, world3d.js. Diuji di browser headless (1000x620 dan 390x780).
 - Belum: HP asli, asisten AI dengan Gemini asli (baru jawaban offline yang diuji), mengendarai mobil, interior mall yang bisa dijelajahi, telepon suara dua arah dari tombol robot.
 - Gaya visual masih kotak-kotak (low poly). Model manusia realistis perlu aset GLB berlisensi.
+
+## Tahap 31 (26 Des 2026)
+- Permintaan: semua jadi 3D (bukan menu/teks), tutorial sesuai tombol yang tampil, HUD bertahap, input nama dan pilih karakter.
+- Aturan dari user: fitur baru harus berupa benda/ruangan 3D dengan animasi, jangan hanya modal teks.
+- Selesai: dev/src/town3d.js (interior, bianglala, mengemudi), buat karakter dan menu berkelompok di home.js.
+- Masih berupa panel: ujian/tugas di laptop, HP, toko OS, tagihan, absen kantor, ajak teman. Orang masih low poly (perlu aset GLB berlisensi).
+- Diuji di browser headless (1000x620 dan 390x780). Belum HP asli.
