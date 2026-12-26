@@ -32,6 +32,9 @@ window.Kamar3 = (() => {
     const wf = new T.Group(); sil(.2, .13, .11, putih, 0, .82, .08, wf); sil(.035, .05, .78, putih, 0, .39, .08, wf); box(.03, .1, .03, krom, 0, .93, -.03, wf); box(.46, .56, .03, mat(0xbae6fd, { metalness: .85, roughness: .08 }), 0, 1.42, -.07, wf); wf.position.set(4.82, 0, 2.66); scene.add(wf); tandai(wf, 'wcWastafel');
     const sk = new T.Group(); box(.16, .2, .03, putih, 0, 0, 0, sk); box(.05, .08, .02, mat(0x94a3b8), 0, 0, .02, sk); sk.position.set(5.35, 1.3, 2.61); scene.add(sk); tandai(sk, 'wcLampu');
     const pm = new T.Group(); box(.22, .3, .08, putih, 0, 0, 0, pm); ledPanas = box(.05, .05, .02, mat(0x38bdf8, { emissive: 0x38bdf8 }), 0, .07, .05, pm); pm.position.set(6.0, 1.45, 2.63); scene.add(pm); tandai(pm, 'wcPanas');
+    const bk = new T.Group(), kuning = mat(0xfacc15, { roughness: .35 }); const badan = new T.Mesh(new T.SphereGeometry(.09, 16, 12), kuning); badan.scale.set(1.2, .8, 1); badan.position.y = .07; bk.add(badan);
+    const kpl = new T.Mesh(new T.SphereGeometry(.055, 16, 12), kuning); kpl.position.set(.07, .17, 0); bk.add(kpl); box(.05, .02, .04, mat(0xf97316), .135, .16, 0, bk); for (const z of [-.028, .028]) box(.012, .012, .012, mat(0x111111), .115, .188, z, bk);
+    bk.position.set(6.2, 0, 3.4); bk.rotation.y = 2.6; scene.add(bk); tandai(bk, 'wcBebek'); ACT.wcBebek = () => window.Kamar3.bebek();
     lampuWC = new T.PointLight(0xfff1cf, 0, 3.2, 1.4); lampuWC.position.set(5.4, 1.9, 3.5); scene.add(lampuWC);
   }
 
@@ -130,29 +133,84 @@ window.Kamar3 = (() => {
   }
   const goyang = u => busa.forEach((b, i) => { const p = (u * 1.5 + i / 26) % 1; b.position.set(5.6 + Math.sin(i * 4) * .7, 1.3 + p * 1.1, 3.5 + Math.cos(i * 3) * .65); b.visible = p < .9; });
   const L = (t, ikon, detik, mulai, gerak, akhir) => ({ t, ikon, detik, mulai, gerak, akhir });
+
+  /* ----- mandi 18+: tetap terlihat, selalu memakai kimono handuk tertutup; baju berpindah ke gantungan ----- */
+  let gantungan = null, handukKepala = null, jamNyanyi = 0, ketukBebek = 0;
+  const aktorku = () => Room3D.duo().actor;
+  function kimono() {
+    const a = aktorku(); if (!a || !window.Wardrobe || window.Anime?.has(P.look)) return false;
+    const s = P.style || {}, perempuan = a.id[0] === 'f' || a.id === 'dini', kulit = '#c4906f';
+    window.Wardrobe.apply(a, { body: s.body, face: s.face, skin: s.skin, lip: s.lip, alis: s.alis, rambut: s.rambut, outfit: 'asli', top: '#f4f1ea', bottom: '#f4f1ea', motifTop: 'rajut', motifBottom: 'rajut', skirt: perempuan ? 'panjang' : '', hijab: 'none', acc: [], tas: '', shoes: kulit, sock: kulit, soft: 1, jubah: '#e9e5dc' });
+    return true;
+  }
+  function gantung() {
+    const s = P.style || {}, a = aktorku(), o = window.Wardrobe?.OUTFITS?.[s.outfit];
+    const atas = s.top || o?.[2]?.c || '#9f1239', bawah = s.bottom || o?.[3]?.c || '#27272a', hijab = s.hijab && s.hijab !== 'none' ? s.hijabColor || '#c98b8b' : null;
+    gantungan = new T.Group(); box(.86, .03, .03, mat(0xcbd5e1, { metalness: .9, roughness: .2 }), 5.68, 1.22, 2.63, gantungan);
+    box(.24, .5, .045, mat(atas, { roughness: .9 }), 5.42, .95, 2.645, gantungan); box(.2, .6, .04, mat(bawah, { roughness: .9 }), 5.69, .9, 2.645, gantungan);
+    if (hijab) box(.18, .42, .035, mat(hijab, { roughness: .85 }), 5.93, .99, 2.645, gantungan);
+    for (const x of [5.5, 5.66]) box(.11, .07, .24, mat(s.shoes || '#1f2937', { roughness: .5 }), x, .055, 2.78, gantungan);
+    for (const x of [5.84, 5.93]) box(.06, .03, .17, mat(s.sock || '#f8fafc', { roughness: 1 }), x, .035, 2.78, gantungan);
+    scene.add(gantungan); a?.emote?.('senyum', 2);
+  }
+  function handuk(on) {
+    handukKepala?.parent?.remove(handukKepala); handukKepala = null; if (!on) return;
+    const h = aktorku()?.group.getObjectByName('Bip01_Head'); if (!h) return;
+    const g = new T.Group(), m = mat(0xf4f1ea, { roughness: 1 });
+    const bola = new T.Mesh(new T.SphereGeometry(.125, 20, 14, 0, 6.29, 0, 1.75), m); bola.scale.set(1, .9, 1.08); g.add(bola);
+    const simpul = new T.Mesh(new T.SphereGeometry(.06, 12, 8), m); simpul.position.set(0, .11, -.04); g.add(simpul);
+    g.position.copy(h.getWorldPosition(new T.Vector3())); g.position.y += .135; g.rotation.y = Room3D.duo().actor.group.parent?.rotation.y || 0; scene.add(g); h.attach(g); handukKepala = g;
+  }
+  // juga dipakai saat mandi dibatalkan di tengah jalan: kembalikan baju dan kamera
+  function rapikanAkhir() {
+    if (gantungan) { scene.remove(gantungan); gantungan = null; }
+    handuk(false); Room3D.sorot(null); Room3D.skinPlayer();
+  }
+  function langkahTerlihat(spa) {
+    const air = () => bunyiAir(3.2, .16), nyiram = on => () => { privat.jenis = on ? 'mandi' : 'spa'; };
+    const busaDiBadan = u => goyang(u);
+    return [
+      L('Lepas hijab, sepatu, kaos kaki; ganti kimono handuk', 'fa-shirt', 2.2, () => { kain(); layarGelap(() => { kimono(); gantung(); }); }),
+      L('Guyur dari shower', 'fa-shower', 3.5, () => { privat.jenis = 'mandi'; air(); }, null, nyiram(false)),
+      L('Keramas pakai sampo', 'fa-pump-soap', 4.5, () => { gelembung(true); Room3D.gaya('hati', 4.5); aktorku()?.emote?.('tawa', 4); }, busaDiBadan),
+      L('Bilas sampai bersih', 'fa-shower', 3.5, () => { privat.jenis = 'mandi'; air(); }, busaDiBadan, () => { privat.jenis = 'spa'; gelembung(!!spa); }),
+      L('Bungkus rambut pakai handuk', 'fa-wind', 2.6, () => { kain(); handuk(true); aktorku()?.emote?.('senyum', 3); }),
+      L('Pakai baju bersih', 'fa-shirt', 2.2, () => { kain(); gelembung(false); layarGelap(() => { handuk(false); if (gantungan) { scene.remove(gantungan); gantungan = null; } Room3D.skinPlayer(); }); })
+    ];
+  }
+  function bebek() {
+    window.beep?.('click');
+    if (!(P.age >= 18)) return window.say?.('Kwek!');
+    if (++ketukBebek < 3) return window.say?.(ketukBebek === 1 ? 'Kwek!' : 'Kwek kwek… sekali lagi?');
+    ketukBebek = 0; window.say?.('Rahasia ditemukan: Spa Time!'); pakai('mandi', false, true);
+  }
   const LANGKAH = {
     bak: () => [L('Buka celana, jongkok/duduk', 'fa-shirt', 1.6, kain), L('Buang air kecil', 'fa-droplet', 3, () => bunyiAir(2.4, .05)), L('Bersihkan pakai air', 'fa-hand-holding-droplet', 2.2, () => bunyiAir(1.8, .14)), L('Siram kloset', 'fa-toilet', 2.8, flush), L('Keringkan pakai tisu', 'fa-toilet-paper', 1.8, kain), L('Pakai celana lagi', 'fa-shirt', 1.6, kain)],
     bab: () => [L('Buka celana, duduk di kloset', 'fa-shirt', 1.6, kain), L('Buang air besar', 'fa-toilet', 5, () => window.Suara?.napas(.7)), L('Cebok pakai air', 'fa-hand-holding-droplet', 3, () => bunyiAir(2.6, .16)), L('Siram kloset', 'fa-toilet', 3, flush), L('Lap pakai tisu', 'fa-toilet-paper', 2.2, kain), L('Siram sekali lagi', 'fa-faucet', 2.6, flush), L('Pakai celana lagi', 'fa-shirt', 1.6, kain)],
     mandi: () => [L('Gantung baju, ambil handuk', 'fa-shirt', 1.8, kain), L('Guyur badan', 'fa-shower', 3.5, () => { privat = { jenis: 'mandi' }; bunyiAir(3.2, .16); }, null, () => { privat = { jenis: 'bab' }; }), L('Pakai sabun dan sampo', 'fa-pump-soap', 4, () => gelembung(true), goyang), L('Bilas sampai bersih', 'fa-shower', 3.5, () => { privat = { jenis: 'mandi' }; bunyiAir(3.2, .16); }, goyang, () => { privat = { jenis: 'bab' }; gelembung(false); }), L('Keringkan dengan handuk', 'fa-wind', 2.4, kain), L('Pakai baju bersih', 'fa-shirt', 2, kain)]
   };
   const SELESAI = { bak: 'Lega.', bab: 'Bersih dan lega. Jangan lupa cuci tangan.', mandi: 'Segar! Badan wangi lagi.' };
-  async function pakai(jenis, auto = false) {
+  async function pakai(jenis, auto = false, spa = false) {
     if (sibuk) return; sibuk = true;
+    const tampil = jenis === 'mandi' && P.age >= 18;
     try {
       await jalanKe(3.85, 3.62); await jalanKe(4.95, 3.55);
       if (jenis === 'cuci' || jenis === 'sikat') {
         await jalanKe(4.82, 3.05); Room3D.hadap(4.82, 2.5); Room3D.gaya(jenis === 'cuci' ? 'cuci' : 'sikat', 5); bunyiAir(4, .07); await tunggu(5200);
         window.say?.(jenis === 'cuci' ? 'Tangan bersih.' : 'Gigi bersih, napas segar.'); P.focus = Math.min(100, P.focus + 3);
       } else {
-        privat = { jenis: 'bab' }; window.beep?.('door'); window.say?.('Pintu ditutup.');
-        const ok = await Dapur.panelLangkah(jenis === 'mandi' ? 'Mandi' : jenis === 'bab' ? 'Buang air besar' : 'Buang air kecil', LANGKAH[jenis](), { auto });
-        privat = null; gelembung(false); window.beep?.('door');
+        if (tampil) { await jalanKe(5.85, 3.2); Room3D.hadap(4.1, 4.4); Room3D.sorot([3.9, 2.75, 4.35], [5.75, .95, 2.95]); }
+        privat = { jenis: tampil ? 'spa' : 'bab', tampil }; window.beep?.('door'); window.say?.('Pintu ditutup.');
+        if (spa) jamNyanyi = setInterval(() => aktorku()?.emoji?.(['🎵', '🎶', '🫧', '🦆'][Math.floor(Math.random() * 4)]), 1100);
+        const ok = await Dapur.panelLangkah(spa ? 'Spa Time' : jenis === 'mandi' ? 'Mandi' : jenis === 'bab' ? 'Buang air besar' : 'Buang air kecil', tampil ? langkahTerlihat(spa) : LANGKAH[jenis](), { auto });
+        privat = null; gelembung(false); window.beep?.('door'); if (tampil) setTimeout(rapikanAkhir, 500);
+        if (spa && ok) window.say?.(`${window.Kakak?.pilih().nama || 'Kak Dini'}: Mandinya lama banget! Gantian dong.`);
         if (!ok) return;
         window.Suara?.lega(); window.say?.(SELESAI[jenis]);
         if (jenis === 'mandi') { P.energy = Math.min(100, P.energy + (wc().panas ? 14 : 8)); P.focus = Math.min(100, P.focus + (wc().panas ? 6 : 12)); } else P.focus = Math.min(100, P.focus + 6);
       }
       save(); window.hud?.();
-    } finally { privat = null; gelembung(false); sibuk = false; }
+    } finally { privat = null; gelembung(false); clearInterval(jamNyanyi); sibuk = false; }
   }
 
   /* ----- Teras ----- */
@@ -171,7 +229,7 @@ window.Kamar3 = (() => {
       const w = wc(), ch = ctx.charG?.position;
       dekatPintu = ch && Math.hypot(ch.x - 4.35, ch.z - 3.62) < .75;
       const bukaan = !privat && (w.pintu || dekatPintu) ? -1.45 : 0; sudutPintu += (bukaan - sudutPintu) * Math.min(1, dt * 5); pintu.rotation.y = sudutPintu;
-      for (const d of dinding) { d.material.opacity += ((privat ? 1 : .42) - d.material.opacity) * Math.min(1, dt * 6); }
+      for (const d of dinding) { d.material.opacity += ((privat ? (privat.tampil ? .12 : 1) : .42) - d.material.opacity) * Math.min(1, dt * 6); }
       lampuWC.intensity = w.lampu ? 2.6 : 0;
       ledPanas.material.color.setHex(w.panas ? 0xef4444 : 0x38bdf8); ledPanas.material.emissive.setHex(w.panas ? 0xef4444 : 0x38bdf8);
       if (w.kran && w.air < 1) { w.air = Math.min(1, w.air + dt * .09); if (w.air >= 1) window.toast?.('Ember sudah penuh, matikan kran.'); }
@@ -196,6 +254,6 @@ window.Kamar3 = (() => {
       let best = null, bd = .75; for (const [label, act, x, z] of titik) { const d = Math.hypot(pos.x - x, pos.z - z); if (d < bd) { bd = d; best = { key: act, label, act }; } }
       return best;
     },
-    teras: () => teras, pakai, keTeras, masuk, aturSelimut, bunyiAir, wc, diTeras: () => !!asal, sembunyi: () => !!privat, reset: () => { asal = null; }
+    teras: () => teras, pakai, keTeras, masuk, aturSelimut, bunyiAir, wc, diTeras: () => !!asal, sembunyi: () => !!privat && !privat.tampil, bebek, reset: () => { asal = null; }
   };
 })();

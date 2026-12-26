@@ -193,6 +193,7 @@ window.Wardrobe = (() => {
         if (sport.lis) fill(clip(clip(sport.arm, t => t - (sport.cut - .02)), t => sport.cut - t), '#f1efe8');
         fill(clip(clip(sport.arm, t => t - sport.cut), t => sport.wrist - t), skin);
       }
+      if (sport.warnaJubah) fill(sport.jubah, sport.warnaJubah);   // kimono menutup bahu sampai pergelangan
       if (sport.crop) fill(clip(clip(sport.torso, y => y - sport.crop[0]), y => sport.crop[1] - y), skin);
       const mid = g.getImageData(0, 0, size, size).data;   // sesudah lengan, sebelum kaki
       if (sport.hem !== null) {
@@ -233,10 +234,10 @@ window.Wardrobe = (() => {
     if (style.pants === 'lebar') return null;
     return style.bawah === 'pendek' ? k + .09 : style.bawah === 'selutut' ? k - .01 : style.bawah === 'tigaperempat' ? k - .2 : null;
   }
-  const terbuka = (actor, style) => !!actor.rest?.legs && (style.sport || style.atas || batasKaki(actor, style) !== null);
+  const terbuka = (actor, style) => !!actor.rest?.legs && (style.sport || style.atas || style.jubah || batasKaki(actor, style) !== null);
   function sportUV(actor, style) {
     const legs = actor.rest?.legs, wrist = actor.rest?.wrist; if (!legs || !wrist) return null;
-    const arm = [], leg = [], torso = [], m = legs.unbind.clone().invert(), v = new window.THREE.Vector3(), mid = (legs.lt.x + legs.rt.x) / 2;
+    const arm = [], leg = [], torso = [], jubah = [], m = legs.unbind.clone().invert(), v = new window.THREE.Vector3(), mid = (legs.lt.x + legs.rt.x) / 2;
     const cut = Math.abs(wrist.elbow.x - mid) - .1, end = Math.abs(wrist.hand.x - mid);
     actor.group.traverse(o => {
       if (!o.isSkinnedMesh || !/body$/.test((o.userData.base || o.material).name)) return;
@@ -245,11 +246,12 @@ window.Wardrobe = (() => {
         const q = [0, 1, 2].map(k => { const j = ix[i + k]; v.fromBufferAttribute(p, j).applyMatrix4(m); return { u: uv.getX(j), w: uv.getY(j), x: Math.abs(v.x - mid), y: v.y }; });
         if (q.every(a => a.x > cut - .08 && a.x < end + .06 && a.y > legs.lt.y - .2)) arm.push(q.map(a => [a.u, a.w, a.x]));
         else if (q.every(a => a.x < .3 && a.y < legs.lt.y + .05 && a.y > legs.foot.y - .02)) leg.push(q.map(a => [a.u, a.w, a.y]));
+        if (style.jubah && q.every(a => a.x < end && a.y > legs.pelvis.y - .02 && a.y < legs.pelvis.y + .56 && !(a.x < .06 && a.y > legs.pelvis.y + .47))) jubah.push(q.map(a => [a.u, a.w, a.y]));
         if (q.every(a => a.x < .24 && a.y > legs.pelvis.y - .05 && a.y < legs.pelvis.y + .32)) torso.push(q.map(a => [a.u, a.w, a.y]));
       }
     });
     const pl = legs.pelvis.y;
-    return { arm, leg, torso, cut, wrist: end + .004, hem: batasKaki(actor, style), lengan: style.sport || !!style.atas, lis: !!style.sport, crop: style.atas === 'crop' ? [pl + .085, pl + .15] : null };
+    return { arm, leg, torso, jubah, warnaJubah: style.jubah, cut, wrist: end + .004, hem: batasKaki(actor, style), lengan: style.sport || !!style.atas, lis: !!style.sport, crop: style.atas === 'crop' ? [pl + .085, pl + .15] : null };
   }
   // lengan jaket yang tebal dirampingkan di bawah potongan lengan pendek
   function slim(actor, on) {
@@ -716,7 +718,7 @@ window.Wardrobe = (() => {
       if (!kind) continue;
       if ((kind === 'body' && !recolor) || (kind === 'head' && !style.skin && !Rias.painted(style))) { mesh.material = base; continue; }
       try {
-        const id = kind === 'body' ? [style.outfit, style.top, style.bottom, style.shoes, style.sock, style.skin, style.tato, style.soft, style.sport, style.atas, style.bawah, style.skirt, style.pants, style.motifTop, style.motifBottom].join(';') : Rias.headStyle(style);
+        const id = kind === 'body' ? [style.outfit, style.top, style.bottom, style.shoes, style.sock, style.skin, style.tato, style.soft, style.sport, style.atas, style.bawah, style.skirt, style.pants, style.motifTop, style.motifBottom, style.jubah].join(';') : Rias.headStyle(style);
         const tex = await texture(`${actor.id}|${kind}|${id}`, () => kind === 'body'
           ? bodyTexture(actor.id, base.map.image, style, buka ? sportUV(actor, style) : null).then(c => Rias.paintBody(actor, c, style))
           : Rias.paintHead(actor, headTexture(base.map.image, style.skin || '1,1,1'), style));

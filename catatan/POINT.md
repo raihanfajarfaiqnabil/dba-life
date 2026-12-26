@@ -273,4 +273,4 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Tombol Bantuan berisi panduan dan jalan ke Asisten AI.
 - Perbaikan: kamera teras tidak lagi masuk atap, gerakan baru mengganti gerakan lama, tombol remot TV tidak terpotong di HP.
 - Belum diuji: HP asli, YouTube sungguhan, suara, AI Gemini, login Google.
-
+- Tahap 57b (27 Des 2026): mandi untuk 18+ kini terlihat. Karakter memakai kimono handuk tertutup, baju, hijab, sepatu, dan kaos kaki tampak di gantungan. Easter egg "Spa Time": ketuk bebek karet 3 kali. Di bawah 18 tetap di balik pintu. Tidak ada adegan lepas pakaian atau tampilan pakaian dalam.
