@@ -315,3 +315,12 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Prolog: tiap bab punya jawaban ngawur, ngambek, atau tidur; tunda/bolos membuat cerita lanjut ke hari berikutnya. Ditutup adegan tidur.
 - Bangun tidur: gumam, kucek mata, menguap, duduk di tepi kasur, regangan (tanpa desahan), bisa dilewati.
 - Sisa permintaan besar berikutnya: tahap 64–68 (halaman dan kolam, komplek dan joging, pengaturan dan HP, meja kerja dan rumah, Kakak lebih hidup).
+
+## Tahap 64: halaman modern (27 Des 2026)
+- Buka pintu kamar sekarang terlihat halaman (bukan tembok); karakter berjalan melewati ambang pintu. Pintu teras berengsel.
+- Lantai halaman dicor, halaman diperlebar, rumah lebih lebar.
+- Kolam renang: berenang gaya bebas, mengambang di pelampung bebek, main air, tangga. Keluar kolam baju basah.
+- WC luar untuk bilas dan ganti (di balik pintu tertutup), keranjang cucian, cuci dan jemur (kering 1 menit).
+- Air mancur, kebun sayur, 4 lubang pohon buah (tanam, siram, petik), 3 kursi santai, es kelapa, musik.
+- Lampu pagar dengan sakelar di gerbang, awan bergerak, burung, daun tertiup angin. Halaman hanya dirender saat di luar.
+- Belum: pemain lain bergabung (baru tersedia 3 tempat santai), tempat simpan buah (kulkas, tahap 67).

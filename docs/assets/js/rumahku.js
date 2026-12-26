@@ -56,11 +56,11 @@ window.Rumahku = (() => {
   function halaman(teras, clickables) {
     const putih = std(0xf1f5f9), besi = std(0x1f2937, { metalness: .7, roughness: .35 }), tembok = std(0xd6c3a5, { roughness: .9 });
     const batu = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#8d877b'; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = `hsl(40,10%,${58 + Math.random() * 16}%)`; g.fillRect(x * 32 + (y % 2) * 8 + 2, y * 32 + 2, 28, 28); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1.5, 4); return t; })();
-    const setapak = box(1.3, .02, 3.3, std(0xffffff, { roughness: 1, map: batu }), 0, -.015, 4.9, teras); setapak.userData.floor = true;
+    const setapak = box(1.3, .02, 3.3, std(0xffffff, { roughness: 1, map: batu }), 0, -.001, 4.9, teras); setapak.userData.floor = true;
     // jalan raya di depan rumah
     box(34, .02, 2.4, std(0x3b3f46, { roughness: .95 }), 0, -.02, 8.2, teras); for (let x = -16; x <= 16; x += 2) box(.9, .006, .09, std(0xfacc15), x, -.004, 8.2, teras);
-    for (const x of [-6.2, 6.2]) { box(.16, 1, 9.7, tembok, x, .5, 1.75, teras); for (let z = -2.8; z <= 6.4; z += 1.15) box(.24, 1.14, .24, putih, x, .57, z, teras); }
-    for (const s of [-1, 1]) { box(5.3, 1, .16, tembok, s * 3.55, .5, 6.6, teras); box(.3, 1.5, .3, putih, s * .85, .75, 6.6, teras); const b = new T.Mesh(new T.SphereGeometry(.12, 12, 10), new T.MeshBasicMaterial({ color: 0xfde68a, toneMapped: false })); b.position.set(s * .85, 1.62, 6.6); teras.add(b); }
+    for (const x of [-11.2, 11.2]) { box(.16, 1, 9.7, tembok, x, .5, 1.75, teras); for (let z = -2.8; z <= 6.4; z += 1.15) box(.24, 1.14, .24, putih, x, .57, z, teras); }
+    for (const s of [-1, 1]) { box(10.3, 1, .16, tembok, s * 6.05, .5, 6.6, teras); box(.3, 1.5, .3, putih, s * .85, .75, 6.6, teras); const b = new T.Mesh(new T.SphereGeometry(.12, 12, 10), new T.MeshBasicMaterial({ color: 0xfde68a, toneMapped: false })); b.position.set(s * .85, 1.62, 6.6); teras.add(b); }
     for (const s of [-1, 1]) { const daun = new T.Group(); daun.position.set(s * .7, 0, 6.6); for (let i = 0; i < 6; i++) box(.035, 1.15, .035, besi, -s * (.06 + i * .12), .62, 0, daun); for (const y of [.2, 1.02]) box(.7, .05, .05, besi, -s * .35, y, 0, daun); teras.add(daun); daunGerbang[(s + 1) / 2] = daun; daun.traverse(o => { if (o.isMesh) o.userData.act = 'terasGerbang'; }); clickables.push(daun); }
     gerbangBuka = false; sudutGerbang = 0;
     const papan = tulisan('RUMAH EVERMORE', .9, .22, '#3b2607', '#ffe9a3', 24); papan.position.set(0, 1.45, 6.52); papan.rotation.y = Math.PI; teras.add(papan);

@@ -451,3 +451,6 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 3. Prolog 3D bercabang: jawaban serius, ngawur, ngambek, atau tidur. Menunda membuat ceritanya lanjut ke besok paginya.
 4. Pilih "Bangun dan main" atau "Ke lobi dulu".
 5. Bangun tidur dengan menguap dan regangan, lalu tutorial. Petunjuk tombol muncul di atas layar.
+
+## Halaman rumah
+Keluar lewat pintu kamar. Ada kolam renang dan pelampung, air mancur, kebun dan pohon buah, WC bilas, jemuran, kursi santai, dan lampu pagar. Dekati bendanya lalu tekan tombol biru.
