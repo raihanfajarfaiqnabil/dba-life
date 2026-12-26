@@ -35,7 +35,7 @@ window.Benda = (() => {
     const pintuLama = ACT.outside;
     ACT.outside = () => menu('Pintu depan', [['fa-tree', 'Keluar ke teras', () => Kamar3.keTeras()], ['fa-box', 'Ambil paket', () => (ACT.paket ? ACT.paket() : Room3D.perform('paket'))], ['fa-road', 'Coba pergi jauh', () => pintuLama()]]);
     ACT.teras = () => Kamar3.masuk();
-    ACT.terasDuduk = () => menu('Kursi teras', [['fa-chair', 'Duduk santai', duduk(-31.9, -.02, -1.88, Math.PI)], ['fa-comments', `Ngobrol dengan ${nama()}`, () => { Room3D.bangku(-31.9, -.02, -1.88, Math.PI); setTimeout(() => Bareng.buka(), 900); }]]);
+    ACT.terasDuduk = () => menu('Kursi teras', [['fa-chair', 'Duduk santai', duduk(-31.9, -.02, -1.88, Math.PI)], ['fa-comments', `Ngobrol dengan ${nama()}`, () => { Room3D.bangku(-31.9, -.02, -1.88, Math.PI); setTimeout(() => Obrolan.topik(), 900); }]]);
     ACT.terasKopi = () => { Room3D.bangku(-30.7, -.02, -1.88, Math.PI); setTimeout(() => { Room3D.gaya('tunjuk', 1); window.Suara?.seruput(); P.energy = Math.min(100, P.energy + 10); save(); hud(); kata('Kopi di teras, sambil lihat sawah. Tenang.'); }, 700); };
     ACT.terasSiram = () => { Room3D.hadap(-27.6, -2.6); Room3D.gaya('elusKucing', 4); Kamar3.bunyiAir(3, .07); setTimeout(() => { P.focus = Math.min(100, P.focus + 5); save(); hud(); kata('Bunganya segar lagi.'); }, 3500); };
     ACT.terasSapi = () => { Room3D.hadap(-36.5, 7); Room3D.gaya('tunjuk', 3); window.Suara?.baik(); kata(`${nama()}: Itu sapinya Pak Bram. Mooo... dia menyapa balik.`); };

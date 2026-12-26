@@ -1,7 +1,7 @@
 /* Langkah demi langkah yang nyata: seduh kopi dan makan mie ayam di meja makan.
    Setiap ketukan menjalankan satu gerakan; Kakak bisa diajak duduk dan makan bareng. */
 window.Dapur = (() => {
-  let T, grup = null, aktif = null, panel = null, raf = 0;
+  let T, grup = null, aktif = null, panel = null, raf = 0, jaga = 0;
   const nama = () => window.Kakak?.pilih().nama || 'Kak Dini';
   const kata = t => window.say?.(t);
   const halus = u => u * u * (3 - 2 * u), lerp = (a, b, u) => a + (b - a) * u, puncak = u => Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
@@ -23,7 +23,7 @@ window.Dapur = (() => {
     };
     return new Promise(ok => {
       p.selesaikan = ok;
-      p.maju = maju;
+      p.maju = maju; if (batal === beres) p.dataset.meja = '1';
       document.body.append(p); gambar(); if (auto) setTimeout(maju, 500);
     });
     function maju() {
@@ -72,14 +72,16 @@ window.Dapur = (() => {
     for (let i = 0; i < 60; i++) { const k = Room3D.duo().tutor; if (!k || Math.hypot(k.position.x - meja().x - .8, k.position.z - meja().z) < .12) return; await new Promise(r => setTimeout(r, 200)); }
   }
   function beres() {
-    cancelAnimationFrame(raf); raf = 0; aktif = null;
+    cancelAnimationFrame(raf); raf = 0; clearInterval(jaga); if (aktif && panel?.dataset.meja) { aktif = null; tutupPanel(); } aktif = null;
     grup?.parent?.remove(grup); grup = null;
     const { actor, tutorActor } = Room3D.duo(); if (actor) actor.pose = null; if (tutorActor) tutorActor.pose = null;
     Room3D.sorot(null); Room3D.kakakMeja(false); Room3D.meja(false);
   }
   function siapkan() {
     beres(); T = window.THREE; const d = Room3D.duo(), m = meja();
-    grup = new T.Group(); grup.position.set(m.x, 0, m.z); d.scene.add(grup); aktif = d; return d;
+    grup = new T.Group(); grup.position.set(m.x, 0, m.z); d.scene.add(grup); aktif = d;
+    jaga = setInterval(() => { if (aktif && Room3D.state() !== 'meja') beres(); }, 500);   // berdiri dari meja = selesai
+    return d;
   }
   // tangan kanan diarahkan ke suatu titik dunia; mengembalikan posisi genggaman
   function raih(actor, titik) {
@@ -100,7 +102,7 @@ window.Dapur = (() => {
     return n ? p.divideScalar(n) : actor.hand?.getWorldPosition(new T.Vector3()) || null;
   }
   const mulut = actor => { const h = actor?.group.getObjectByName('Bip01_Head'); if (!h) return null; const p = h.getWorldPosition(new T.Vector3()); const f = new T.Vector3(0, 0, 1).applyQuaternion(actor.group.getWorldQuaternion(new T.Quaternion())).setY(0).normalize(); return p.addScaledVector(f, .13).add(new T.Vector3(0, -.01, 0)); };
-  const lokal = v => grup.worldToLocal(v.clone());
+  const lokal = v => grup ? grup.worldToLocal(v.clone()) : v.clone();
 
   /* ----- seduh kopi ----- */
   async function kopi({ auto = false } = {}) {
@@ -174,7 +176,7 @@ window.Dapur = (() => {
   }
   function suapan(d, sdp, dari, ke, pemakai, penerima, u) {
     // angkat mie dari mangkuk, bawa ke mulut, lalu seruput
-    const m = mulut(penerima); if (!m) return;
+    const m = grup && mulut(penerima); if (!m) return;
     const atas = dari.position.clone().add(new T.Vector3(0, .09, 0)), bibir = lokal(m);
     let p;
     if (u < .25) p = dari.position.clone().add(new T.Vector3(0, .09 + .03 * halus(u / .25), 0));

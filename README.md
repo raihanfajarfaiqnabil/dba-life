@@ -107,6 +107,13 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 56: animasi sehari-hari dan Kakak serba bisa
+- **HUD atas**: Kamera dan Asisten AI, panelnya bisa digeser dan ditutup. Kamera otomatis mengikuti karakter.
+- **Saklar dinding** LAMPU/AC/RGB dan **lampu RGB plafon**; laptop tersambung ke monitor dan CPU.
+- **Seduh kopi** dan **mie ayam** selangkah demi selangkah; Kakak bisa dibelikan porsi, disuapi, atau masak bareng.
+- **Kakak**: obrolan bisa dibalas, kerja cari uang, ambil paket di teras, ganti baju, dan menuruti perintah ketik (panel bisa diperkecil).
+- **Halaman berpagar**, kotak paket, jendela bergorden, dan pencarian YouTube di remot TV.
+
 ## Tahap 52-55: kamar hidup dan Kakak AI
 - **Perintah bebas ke Kakak** (menu Kakak): ketik atau bicara, misalnya "matikan lampu lalu buatkan kopi". Butuh `GEMINI_API_KEY` di Vercel; tanpa itu hanya perintah sederhana.
 - **Benda punya menu**: kasur dan selimut, sofa, dapur, gorden, jam, pintu, teras, kamar mandi, proyektor.

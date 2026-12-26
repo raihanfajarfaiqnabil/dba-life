@@ -781,3 +781,12 @@ body:has(#lobby) :is(#camTools,#aiHelp),body.laptop :is(#camTools,#aiHelp){visib
 #langkahPanel .pilihan{display:flex;flex-wrap:wrap;gap:6px}#langkahPanel .pilihan button{flex:1;min-height:38px;justify-content:center}
 #langkahPanel.kecil{width:min(230px,70vw);left:auto;right:8px;transform:none}#langkahPanel.kecil .bar,#langkahPanel.kecil .pilihan button:not([data-maju]){display:none}
 body:has(#langkahPanel) :is(.room-dock,#stick,#actionHud,#keyHint,#guideSkip,#aturBtn,#tasBtn,#fsBtn,#cariBtn){visibility:hidden}
+#remot{max-height:78vh;overflow:auto}
+#remot .hasil{display:flex;flex-direction:column;gap:5px;max-height:34vh;overflow:auto}
+#remot .hasil button{display:flex;gap:8px;align-items:center;text-align:left;padding:4px;justify-content:flex-start}
+#remot .hasil img{width:72px;height:40px;object-fit:cover;border-radius:6px}
+#remot .hasil span{font-size:12px;line-height:1.25;overflow:hidden}#remot .hasil small{display:block;opacity:.7}
+#perintahPanel.kecil{width:min(260px,80vw)}#perintahPanel.kecil .log{display:none}
+body:has(#barengPanel,#langkahPanel,#perintahPanel) #doorBtn{display:none!important}
+
+body:has(#langkahPanel) #barengPanel { display: none !important; }

@@ -248,3 +248,16 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Masuk/daftar dengan akun Google; status simpan online tampil di menu Akun.
 - Belum diuji: AI Gemini sungguhan, pengenalan suara, suara, login Google, HP asli.
 - Perlu diatur pemilik: Firebase Console > Authentication > aktifkan penyedia Google, dan tambahkan dbasim.vercel.app ke Authorized domains. GEMINI_API_KEY tetap hanya di Vercel.
+
+## Tahap 56 (26 Des 2026) — permintaan: tombol kamera/AI di HUD, saklar nyata, kamera otomatis, animasi realistis, kopi, mie ayam, kerja Kakak, paket, RGB, halaman
+- Tombol Kamera dan Asisten AI ada di HUD atas; panelnya muncul di tengah, bisa digeser dan ditutup.
+- Kamera otomatis kembali pelan ke belakang karakter (bisa dimatikan); tetap bisa 360 derajat dan zoom.
+- Saklar dinding LAMPU, AC, RGB dengan tuas yang bergerak; lampu RGB di pinggir plafon (warna bisa diganti).
+- Laptop tersambung kabel ke monitor luar dan CPU. Pemantau layar AI hanya aktif saat laptop dibuka.
+- Seduh kopi per langkah (kopi, gula, air panas, aduk, seruput). Mie ayam per suapan, bisa belikan porsi Kakak, menyuapi, atau Kakak masak lalu makan bareng.
+- Kamar mandi bertahap di balik pintu tertutup (gantung baju, siram, tisu, cuci tangan).
+- Kakak: percakapan bisa dibalas dan bervariasi, kerja cari uang (maks 3x sehari, tugas tetap dikerjakan pemain), ambil paket, ganti baju.
+- Halaman berpagar dan gerbang, kotak paket di teras. TV: cari YouTube dari remot.
+- Perbaikan: foto tidak tertimpa rak, jendela belakang bergambar desa dengan gorden, kaki Kakak tidak lagi masuk lantai, posisi kepala saat peluk/kecup, misi kristal yang mustahil diganti.
+- Tidak dibuat: copot pakaian, mandi bareng, posisi saling menindih. Perintah seperti itu ditolak dengan halus. Peluk, cium, dan rebahan bareng hanya untuk 18+.
+- Belum diuji: AI Gemini sungguhan, pencarian YouTube di server, suara, HP asli.

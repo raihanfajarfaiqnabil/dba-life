@@ -12,16 +12,31 @@ window.Tivi = (() => {
     if (!panel) return;
     panel.innerHTML = `<div class="kepala"><b><i class="fa-solid fa-tv"></i> Remote TV · ${nyala() ? esc(video?.judul || 'menyala') : 'mati'}</b><button data-x aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="deret">${SALURAN.map(([j, , p], i) => `<button data-s="${i}" title="${esc(j)}">${p}</button>`).join('')}</div>
-      <form class="deret"><input placeholder="Tempel tautan YouTube" aria-label="Tautan YouTube"><button>Putar</button></form>
+      <form class="deret"><input placeholder="Cari di YouTube atau tempel tautan" aria-label="Cari YouTube"><button><i class="fa-solid fa-magnifying-glass"></i> Cari</button></form>
+      <div class="hasil"></div>
       <div class="deret"><button data-daya><i class="fa-solid fa-power-off"></i> ${nyala() ? 'Matikan' : 'Nyalakan'}</button><button data-duduk><i class="fa-solid fa-couch"></i> Duduk</button><button data-rebah><i class="fa-solid fa-bed"></i> Rebahan</button><button data-penuh><i class="fa-solid fa-expand"></i> Layar penuh</button></div>`;
     const q = s => panel.querySelector(s);
     q('[data-x]').onclick = tutup;
     panel.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const [j, id] = SALURAN[+b.dataset.s]; putar(id, j); });
-    q('form').onsubmit = e => { e.preventDefault(); const id = idDari(q('input').value.trim()); if (id) putar(id, 'Video pilihanmu'); else window.toast?.('Tautan YouTube tidak dikenali.', true); };
+    q('form').onsubmit = e => { e.preventDefault(); const id = idDari(q('input').value.trim()); if (id) putar(id, 'Video pilihanmu'); else cari(q('input').value.trim()); };
+    gambarHasil();
     q('[data-daya]').onclick = () => { setNyala(!nyala()); if (!nyala()) buang(); window.Suara?.klik(); gambarPanel(); };
     q('[data-duduk]').onclick = () => { setNyala(true); Room3D.rest('watch', 'sofa'); tutup(); };
     q('[data-rebah]').onclick = () => { Room3D.rest('lie', 'sofa'); tutup(); };
     q('[data-penuh]').onclick = () => { buang(); video = null; tutup(); penuhAsli?.(); };
+  }
+  let hasil = [], pesan = '';
+  function gambarHasil() {
+    const el = panel?.querySelector('.hasil'); if (!el) return;
+    el.innerHTML = pesan ? `<p>${esc(pesan)}</p>` : hasil.map((h, i) => `<button data-h="${i}"><img src="${esc(h.thumb)}" alt=""><span>${esc(h.title)}<small>${esc(h.channel)} ${esc(h.length)}</small></span></button>`).join('');
+    el.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { const h = hasil[+b.dataset.h]; hasil = []; putar(h.id, h.title); });
+  }
+  async function cari(teks) {
+    if (!teks) return;
+    pesan = 'Mencari...'; hasil = []; gambarHasil();
+    try { const r = await fetch('/api/yt?q=' + encodeURIComponent(teks.slice(0, 120))).then(x => x.json()); hasil = (r.items || []).slice(0, 8).filter(h => /^[\w-]{11}$/.test(h.id)); pesan = hasil.length ? '' : 'Tidak ketemu. Coba kata lain.'; }
+    catch { pesan = 'Pencarian belum bisa dipakai. Tempel tautan YouTube saja.'; }
+    gambarHasil();
   }
   function remote() {
     if (panel) return tutup();

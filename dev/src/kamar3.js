@@ -191,11 +191,11 @@ window.Kamar3 = (() => {
       bentukSelimut(dt, ctx);
     },
     dekat(pos) {
-      const titik = asal ? [['Masuk rumah', 'teras', -30, -2.6], ['Duduk di teras', 'terasDuduk', -31.9, -1.45], ['Ngopi', 'terasKopi', -31.3, -.8], ['Siram bunga', 'terasSiram', -27.6, -2.1], ['Lihat sapi', 'terasSapi', -33.2, 2.8]]
+      const titik = asal ? [['Masuk rumah', 'teras', -30, -2.6], ['Duduk di teras', 'terasDuduk', -31.9, -1.45], ['Ngopi', 'terasKopi', -31.3, -.8], ['Siram bunga', 'terasSiram', -27.6, -2.1], ['Lihat sapi', 'terasSapi', -33.2, 2.8], ['Kotak paket', 'terasPaket', -29.0, -2.15]]
         : [['Kloset', 'wcKloset', 5.65, 3.95], ['Mandi', 'wcShower', 5.9, 3.0], ['Kran & ember', 'wcKran', 5.2, 3.8], ['Wastafel', 'wcWastafel', 4.85, 3.05]];
       let best = null, bd = .75; for (const [label, act, x, z] of titik) { const d = Math.hypot(pos.x - x, pos.z - z); if (d < bd) { bd = d; best = { key: act, label, act }; } }
       return best;
     },
-    pakai, keTeras, masuk, aturSelimut, bunyiAir, wc, diTeras: () => !!asal, sembunyi: () => !!privat, reset: () => { asal = null; }
+    teras: () => teras, pakai, keTeras, masuk, aturSelimut, bunyiAir, wc, diTeras: () => !!asal, sembunyi: () => !!privat, reset: () => { asal = null; }
   };
 })();
