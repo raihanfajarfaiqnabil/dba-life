@@ -389,7 +389,7 @@
     if (!P.storySeen) {
       window.StoryIntro.start(() => window.Creator ? Creator.open(() => { if (!P.tut) Tutorial.start(); }) : Tutorial.start());
     }
-    else if (!P.named && window.Creator) Creator.open(() => { if (!P.tut) Tutorial.start(); });
+    else if ((!P.named || !P.age) && window.Creator) Creator.open(() => { if (!P.tut) Tutorial.start(); });
     else if (!P.tut) Tutorial.start();
   }
   const boot2 = () => setTimeout(tryStart, 900);

@@ -30,7 +30,8 @@ window.Human = (() => {
   /* Pasang tubuh realistis pada rig lama. Rig lama tetap mengatur posisi, rotasi, dan klik. */
   async function attach(host, rig, id, opts = {}) {
     const want = rig.wantLook = id;
-    if (rig.actor?.id === id) return rig.actor;
+    const style = opts.style;
+    if (rig.actor?.id === id) { if (style) Wardrobe.apply(rig.actor, style()); return rig.actor; }
     if (!id) { detach(rig); return null; }
     let lib_, gltf, set;
     try { [lib_, gltf, set] = await Promise.all([lib(), model(id), clips(id[0] === 'm' ? 'm' : 'f')]); }
@@ -41,9 +42,11 @@ window.Human = (() => {
     group.rotation.y = opts.turn || 0;
     group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (opts.userData) Object.assign(o.userData, opts.userData); } });
     for (const [k, c] of Object.entries(set)) actions[k] = mixer.clipAction(c);
+    const base = { id, group, userData: opts.userData || {} };
+    Wardrobe.prepare(base);
     let cur = null, last = performance.now(), lift = 0;
-    const actor = {
-      id, group, hand: group.getObjectByName('Bip01_R_Hand'),
+    const actor = Object.assign(base, {
+      hand: group.getObjectByName('Bip01_R_Hand'),
       play(name, speed = 1) {
         const a = actions[name] || actions.idle;
         a.timeScale = name === 'walk' ? Math.max(0.6, Math.min(2.2, speed / 1.4)) : name === 'run' ? Math.max(0.7, Math.min(1.7, speed / 3.6)) : speed || 1;
@@ -51,23 +54,34 @@ window.Human = (() => {
         a.reset().play(); if (cur) cur.crossFadeTo(a, 0.28, false); cur = a; actor.anim = name;
         lift = name === 'sit' || name === 'drink' && opts.seatedDrink ? 0.1 : 0;
       }
-    };
-    actor.play('idle');
+    });
+    actor.play('idle'); mixer.update(0);
+    if (style) Wardrobe.apply(actor, style());
     let first = null; group.traverse(o => { if (!first && o.isSkinnedMesh) first = o; });
     first.onBeforeRender = () => {   // animasi jalan sendiri selama karakter digambar
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
       if (dt < 0.008) return;
       last = now; mixer.update(dt); group.position.y += (lift - group.position.y) * Math.min(1, dt * 10);
+      actor.pose?.(dt);
     };
     if (rig.hipsG) rig.hipsG.visible = false;
     host.add(group); rig.actor = actor;
     opts.onReady?.(actor);
     return actor;
   }
+  function aim(actor, bone, child, target, w = 1) {
+    const T = window.THREE, b = actor.group.getObjectByName('Bip01_' + bone), c = actor.group.getObjectByName('Bip01_' + child);
+    if (!b || !c) return;
+    b.updateWorldMatrix(true, true);
+    const a = b.getWorldPosition(new T.Vector3()), from = c.getWorldPosition(new T.Vector3()).sub(a).normalize(), to = target.clone().sub(a).normalize();
+    const q = new T.Quaternion().setFromUnitVectors(from, to), wq = b.getWorldQuaternion(new T.Quaternion()), pq = b.parent.getWorldQuaternion(new T.Quaternion());
+    const goal = pq.invert().multiply(q.multiply(wq));
+    b.quaternion.slerp(goal, w);
+  }
   function detach(rig) {
     if (!rig.actor) return;
     rig.actor.onRemove?.(); rig.actor.group.parent?.remove(rig.actor.group); rig.actor = null;
     if (rig.hipsG) rig.hipsG.visible = true;
   }
-  return { LOOKS, attach, detach, lookFor, myLook, preload: () => { const id = myLook(); if (id) model(id).catch(() => {}); } };
+  return { LOOKS, aim, attach, detach, lookFor, myLook, preload: () => { const id = myLook(); if (id) model(id).catch(() => {}); } };
 })();

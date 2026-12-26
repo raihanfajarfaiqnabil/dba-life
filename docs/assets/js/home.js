@@ -150,7 +150,10 @@
     const old = P.name === 'DBA Junior' ? '' : P.name;
     d.innerHTML = `<h3><i class="fa-solid fa-user-pen"></i> Buat karaktermu</h3>
       <label>Nama<input maxlength="16" placeholder="Tulis namamu" value="${esc(old)}" autocomplete="off"></label>
-      <b>Pilih karakter</b><div class="looks">${Human.LOOKS.map(([k, n]) => `<button data-look="${k}"><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${n}</span></button>`).join('')}</div>
+      <label>Umur<input data-age type="number" inputmode="numeric" min="7" max="80" placeholder="Berapa umurmu?" value="${P.age || ''}" ${P.age ? 'disabled' : ''}></label>
+      <small>Fitur pacaran dan sponsor hanya terbuka untuk 18 tahun ke atas. Isi dengan jujur ya.</small>
+      <b>Pilih wajah</b><div class="looks">${Human.LOOKS.map(([k, n]) => `<button data-look="${k}"><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${n}</span></button>`).join('')}</div>
+      <button data-style type="button"><i class="fa-solid fa-shirt"></i> Baju, hijab, aksesori & badan</button>
       <details class="classic"><summary>Gaya kartun klasik</summary>
       <button data-look="klasik">Pakai karakter kartun</button>
       <div class="row"><button data-g="m"><i class="fa-solid fa-mars"></i> Cowok</button><button data-g="f"><i class="fa-solid fa-venus"></i> Cewek</button></div>
@@ -170,9 +173,18 @@
     $$('[data-hs]', d).forEach(b => b.onclick = () => { P.hairStyle = b.dataset.hs; apply(); });
     $$('[data-hc]', d).forEach(b => b.onclick = () => { P.hairColor = b.dataset.hc; apply(); });
     $$('[data-av]', d).forEach(b => b.onclick = () => { P.avatar = b.dataset.av; apply(); });
+    const takeAge = () => {
+      const n = Math.floor(+$('[data-age]', d).value);
+      if (P.age) return true;
+      if (!(n >= 7 && n <= 80)) { $('[data-age]', d).focus(); toast('Isi umurmu dulu ya (7 sampai 80).', true); return false; }
+      P.age = n; P.birthYear = new Date().getFullYear() - n; if (n < 18) { P.mode18 = false; P.pacar = null; P.style && (P.style.body = { h: P.style.body?.h || 1 }); }
+      return true;
+    };
+    $('[data-style]', d).onclick = () => { if (!takeAge()) return; save(); d.hidden = true; Warga.openStyle(() => { d.hidden = false; Room3D.focus('me', 9999); }); };
     $('[data-ok]', d).onclick = () => {
       const name = $('input', d).value.replace(/[<>&"']/g, '').trim();
       if (!name) { $('input', d).focus(); return toast('Isi namamu dulu ya.', true); }
+      if (!takeAge()) return;
       P.name = name; P.named = 1; save(); d.remove(); Room3D.unfocus(); Room3D.setState('sit'); room(); hud();
       done?.();
     };

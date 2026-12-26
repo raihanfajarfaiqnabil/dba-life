@@ -42,7 +42,9 @@ window.logRaie = logRaie;
 const work = store.get('dbsim_work', {});   // { idMisi: {db, backups, sql, code} }
 const RANKS = [[0,'Magang'],[300,'DBA Junior'],[900,'DBA'],[1800,'DBA Senior'],[3000,'Database Architect']];
 const rank = () => RANKS.filter(r => P.xp >= r[0]).pop()[1];
-const isAdult = () => !!P.mode18 || (typeof P.birthYear === 'number' && new Date().getFullYear() - P.birthYear >= 18);
+const isAdult = () => P.age ? P.age >= 18 : !!P.mode18 || (typeof P.birthYear === 'number' && new Date().getFullYear() - P.birthYear >= 18);
+const isMinor = () => !!P.age && P.age < 18;
+setInterval(() => document.body.classList.toggle('minor', isMinor()), 1500);
 function applyWallpaper() {
   const os = $('#os'); if (!os) return;
   os.className = 'wp' + (+P.wp || 0) + ' os-' + (P.laptopOs || 'linux') + (P.customWp ? ' has-wp' : '');
@@ -80,6 +82,7 @@ const SMARTLINK_URL = 'https://araplhn.org/4/d699b77f61d6472bb66eb5e47ac6acbd';
 const IG_OFFICIAL_URL = 'https://www.instagram.com/raihanevermore/';
 // Webview sponsor di dalam game. Sandbox tanpa allow-top-navigation: iklan tidak bisa mengganti halaman game.
 function openWebview(url, seconds, onDone) {
+  if (isMinor()) return toast('Halaman sponsor hanya untuk usia 18 tahun ke atas.', true);
   $('#adView')?.remove();
   const d = document.createElement('div'); d.id = 'adView'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Halaman sponsor');
   d.innerHTML = `<div class="av-bar"><i class="fa-solid fa-lock"></i><span>Sponsor · ${esc(new URL(url).hostname)}</span><button data-tab title="Buka di tab baru"><i class="fa-solid fa-arrow-up-right-from-square"></i></button><button data-x aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
@@ -103,6 +106,7 @@ const SmartAd = (() => {
   const minsLeft = () => Math.max(1, Math.ceil(((P.adPassUntil || 0) - Date.now()) / 60000));
   const grant = (ms = PASS_MS) => { P.adPassUntil = Math.max(P.adPassUntil || 0, Date.now() + ms); save(); };
   function require(feature, onUnlock, opts = {}) {
+    if (isMinor()) return onUnlock?.();   // tanpa iklan untuk anak: fiturnya tetap terbuka
     if (hasPass() && !opts.force) { onUnlock?.(); return; }
     const m = $('#modal');
     let timer = null, openedAt = 0, unlocked = false;
@@ -145,7 +149,7 @@ const SmartAd = (() => {
       const now = Date.now();
       if (now - lastClick < 4000) return toast('Tunggu sebentar sebelum membuka tab sponsor lagi...', true);
       lastClick = now; openedAt = now;
-      window.open(SMARTLINK_URL, '_blank', 'noopener');
+      if (!isMinor()) window.open(SMARTLINK_URL, '_blank', 'noopener');
       const btn = $('#adGo', m), st = $('#adStatus', m);
       btn.disabled = true;
       let left = 5;
@@ -210,7 +214,7 @@ const SmartAd = (() => {
       $('#chGo', m).onclick = () => {
         if (stepBusy) return;
         stepBusy = true; openedAt = Date.now();
-        window.open(SMARTLINK_URL, '_blank', 'noopener');
+        if (!isMinor()) window.open(SMARTLINK_URL, '_blank', 'noopener');
         const btn = $('#chGo', m), st = $('#chStat', m);
         btn.disabled = true;
         let left = 4;
@@ -2292,6 +2296,7 @@ const RENDER = {
         save(); await syncCloud(); RENDER.settings(el); refresh('social', 'phone');
         return toast('Mode 18+ dimatikan.');
       }
+      if (isMinor()) return toast('Mode 18+ tidak tersedia untuk usiamu.', true);
       P.mode18 = true;
       save(); await syncCloud(); RENDER.settings(el); refresh('social', 'phone');
       toast('Mode 18+ & Easter Egg aktif! Cek Terminal & Tema Cyberpunk.');
@@ -2591,7 +2596,7 @@ async function syncCloud() {
     const saveStr = JSON.stringify(P);
     let workStr = JSON.stringify(work);
     if (workStr.length > 2900000) workStr = '{}';
-    const profile = { name: P.name.slice(0, 24), avatar: P.avatar || 'sky', mode18: !!P.mode18 };
+    const profile = { name: P.name.slice(0, 24), avatar: P.avatar || 'sky', mode18: !!P.mode18 && !isMinor() };
     if (P.photo) profile.photo = String(P.photo).slice(0, 490);
     if (typeof P.birthYear === 'number' && P.birthYear >= 1900 && P.birthYear <= 2030) profile.birthYear = P.birthYear;
     await Cloud.db.ref('dbsim/users/' + uid).set({ save: saveStr.slice(0, 199000), work: workStr, profile, ts: Date.now() });

@@ -481,14 +481,12 @@ const Room3D = (() => {
   function makeNameBadge(name) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64;
     const g = c.getContext('2d');
-    g.fillStyle = 'rgba(7,12,24,0.86)';
-    rrect(g, 8, 8, 240, 48, 16); g.fill();
-    g.strokeStyle = '#38bdf8'; g.lineWidth = 2.5; g.stroke();
+    g.lineWidth = 5; g.strokeStyle = 'rgba(2,6,23,0.85)'; g.lineJoin = 'round';
     g.fillStyle = '#f8fafc'; g.font = 'bold 21px Inter,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(String(name || 'Teman').slice(0, 18), 128, 33);
+    g.strokeText(String(name || 'Teman').slice(0, 18), 128, 33); g.fillText(String(name || 'Teman').slice(0, 18), 128, 33);
     const tex = new THREE.CanvasTexture(c);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    sp.scale.set(1.75, 0.44, 1);
+    sp.scale.set(1.0, 0.25, 1);
     sp.position.set(0, 2.08, 0);
     return { sprite: sp, tex };
   }
@@ -1285,7 +1283,7 @@ const Room3D = (() => {
     tutorRig.headG.add(box(0.04, 0.01, 0.01, glassRimM, 0, 0.23, -0.225));
     const tBadge = makeNameBadge('Kak Dini · Tutor');
     tBadge.sprite.position.set(0, 2.08, 0);
-    tBadge.sprite.scale.set(1.05, 0.265, 1);
+    tBadge.sprite.scale.set(0.8, 0.2, 1);
     tutorRig.root.add(tBadge.sprite);
     tutorRig.root.position.set(TUTOR_POS.x, 0, TUTOR_POS.z);
     tutorRig.root.rotation.y = heading(-1, -0.4);
@@ -1395,6 +1393,7 @@ const Room3D = (() => {
       applyPackToMat(floorM, fCfg.preset, fCfg);
       lastFloorKey = fKey;
     }
+    applyHouse(P.house || 'kost');
     syncDevices();
     updateDayNight();
   }
@@ -1756,7 +1755,6 @@ const Room3D = (() => {
     if ((rig.prevSin <= 0 && sVal > 0) || (rig.prevSin >= 0 && sVal < 0)) {
       if (speed > 0.45) {
         emitFootDust(rig.root.position.x, rig.root.position.z, sprinting);
-        if (isPlayer && typeof beep === 'function') beep('step');
       }
     }
     rig.prevSin = sVal;
@@ -2594,7 +2592,7 @@ const Room3D = (() => {
   function skinPlayer() {
     if (!playerRig || !charG) return;
     const items = [...Object.values(handItem || {}), handCup, handPhone].filter(Boolean);
-    Human.attach(charG, playerRig, Human.myLook(), { turn: Math.PI, userData: { player: true }, onReady: actor => {
+    Human.attach(charG, playerRig, Human.myLook(), { turn: Math.PI, style: () => Warga.myStyle(), userData: { player: true }, onReady: actor => {
       // Benda yang dipegang pindah ke tangan model
       const hand = actor.hand; if (!hand) return;
       items.forEach(m => hand.add(m));
@@ -2622,7 +2620,7 @@ const Room3D = (() => {
       // Di sofa badan tidak perlu diturunkan seperti rig lama
       a.group.position.x = 0; a.group.position.z = 0;
     }
-    driveDini(dt);
+    driveDini(dt); driveGuest(dt); feet(dt);
   }
   // Kak Dini berjalan dari pintu, mendatangi pemain, lalu bicara
   function diniVisit(done, { stay = false } = {}) {
@@ -2676,6 +2674,142 @@ const Room3D = (() => {
       focusJob = { key: 'screen', t: 0, dur: 1.5 };
       setTimeout(cb, 1100);
     }, 100);
+  }
+
+  /* Tamu yang berjalan masuk (pacar), pelukan dan ciuman */
+  let tamu = null, doorWant = false, stepAcc = 0, hurtAt = 0, guideG = null;
+  function door(force) { doorWant = force ?? !doorWant; doorTarget = doorWant ? 1.28 : 0; return doorWant; }
+  const doorOpen = () => doorWant;
+  function guide(spot) {
+    if (!scene || !charG) return false;
+    if (!guideG) {
+      guideG = new THREE.Group();
+      const geo = new THREE.ConeGeometry(0.11, 0.24, 3), mat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85, depthWrite: false });
+      for (let i = 0; i < 16; i++) { const a = new THREE.Mesh(geo, mat); a.rotation.order = 'YXZ'; a.scale.z = 0.15; a.raycast = () => {}; guideG.add(a); }
+      scene.add(guideG);
+    }
+    const to = spot && SPOTS[spot]?.stand;
+    const dx = to ? to[0] - charG.position.x : 0, dz = to ? to[1] - charG.position.z : 0, d = Math.hypot(dx, dz);
+    guideG.visible = !!to && d > 1.1 && !seated && state !== 'sleep';
+    const t = performance.now() / 700;
+    guideG.children.forEach((a, i) => {
+      const at = 0.6 + i * 0.42 + (t % 1) * 0.42;
+      a.visible = at < d - 0.3;
+      a.position.set(charG.position.x + dx / (d || 1) * at, 0.03, charG.position.z + dz / (d || 1) * at);
+      a.rotation.set(Math.PI / 2, Math.atan2(dx, dz), 0);
+    });
+    return guideG.visible;
+  }
+  async function guest(w, action, done) {
+    if (!scene || !charG) return;
+    getUp(); job = null; walkTarget = null; state = 'stand';
+    diniGreeted = true; diniLeave();
+    if (tamu?.id !== w.id) {
+      if (tamu) scene.remove(tamu.root);
+      const root = new THREE.Group(), rig = {};
+      const badge = makeNameBadge(w.name); badge.sprite.position.set(0, 2.05, 0); root.add(badge.sprite);
+      root.position.set(-3.9, 0, -1.85); scene.add(root);
+      tamu = { id: w.id, root, rig, phase: 'go', t: 0 };
+      await Human.attach(root, rig, w.look, { turn: Math.PI, style: () => w.style });
+      door(true); window.Sfx?.door(true); setTimeout(() => door(false), 2200);
+    }
+    Object.assign(tamu, { phase: 'go', t: 0, action, done });
+    if (charG.position.distanceTo(new THREE.Vector3(0.6, 0, 0.9)) > 2.5) charG.position.set(0.6, 0, 0.9);
+    focusJob = null;
+  }
+  function driveGuest(dt) {
+    if (!tamu) return;
+    const { root, rig } = tamu, actor = rig.actor; tamu.t += dt;
+    const dx = charG.position.x - root.position.x, dz = charG.position.z - root.position.z, d = Math.hypot(dx, dz) || 0.001;
+    const gap = tamu.action === 'kecup' ? 0.3 : tamu.action === 'peluk' ? 0.34 : 1.0;
+    const hug = (who, other, on) => {
+      if (!who) return;
+      if (!on) { who.pose = null; return; }
+      who.pose = () => {
+        const o = other.clone(), mine = who.group.getWorldPosition(new THREE.Vector3()), f = o.clone().sub(mine).setY(0).normalize(), s = new THREE.Vector3(f.z, 0, -f.x);
+        for (const [side, k] of [['L_', 1], ['R_', -1]]) {
+          Human.aim(who, side + 'UpperArm', side + 'Forearm', o.clone().addScaledVector(s, 0.34 * k).setY(1.22));
+          Human.aim(who, side + 'Forearm', side + 'Hand', o.clone().addScaledVector(f, 0.12).setY(tamu.action === 'kecup' ? 1.05 : 1.2));
+        }
+        if (tamu.action === 'kecup') Human.aim(who, 'Spine1', 'Neck', o.clone().setY(1.75), 0.35);
+      };
+    };
+    turnObj(root, heading(dx, dz), 10, dt);
+    if (tamu.phase === 'go') {
+      if (d > gap + 0.04 && tamu.t < 10) { const step = Math.min(d - gap, 1.4 * dt); root.position.x += dx / d * step; root.position.z += dz / d * step; actor?.play('walk', 1.4); return; }
+      root.position.set(charG.position.x - dx / d * gap, 0, charG.position.z - dz / d * gap);
+      tamu.phase = 'act'; tamu.t = 0; tamu.done?.();
+      return;
+    }
+    const close = tamu.action === 'peluk' || tamu.action === 'kecup';
+    if (tamu.phase === 'act') {
+      charG.rotation.y = heading(-dx, -dz);
+      actor?.play(close ? 'idle' : tamu.t < 2 ? 'wave' : 'talk');
+      hug(actor, charG.position, close); hug(playerRig.actor, root.position, close);
+      if (close && tamu.t > 4.5) { tamu.action = 'ngobrol'; hug(actor, null, false); hug(playerRig.actor, null, false); root.position.addScaledVector(new THREE.Vector3(-dx / d, 0, -dz / d), 0.6); tamu.t = 2; }
+      if (tamu.action === 'ngobrol' && tamu.t > 25) { tamu.phase = 'back'; tamu.t = 0; }
+    } else {
+      const bx = -3.9 - root.position.x, bz = -1.85 - root.position.z, b = Math.hypot(bx, bz);
+      if (b < 0.15 || tamu.t > 10) { door(false); scene.remove(root); tamu = null; return; }
+      if (b < 1.4) door(true);
+      root.position.x += bx / b * 1.4 * dt; root.position.z += bz / b * 1.4 * dt; turnObj(root, heading(bx, bz), 12, dt); actor?.play('walk', 1.4);
+    }
+  }
+  /* Dinding dan lantai khas Indonesia */
+  let houseKey = 'kost', houseG = null;
+  const painted = (w, h, draw, rx, ry) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  const skin = (m, map, rough = 0.85) => { if (!m) return; m.map = map; m.normalMap = m.bumpMap = m.roughnessMap = null; m.color.set(0xffffff); m.roughness = rough; m.metalness = 0.02; m.needsUpdate = true; };
+  function applyHouse(kind) {
+    if (kind === houseKey || !wallBackM || !floorM) return;
+    if (houseG) { scene.remove(houseG); houseG = null; }
+    houseKey = kind;
+    if (kind === 'kost') { lastWallKey = lastFloorKey = null; return; }
+    const wall = g => {
+      if (kind === 'desa') { g.fillStyle = '#b08a55'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = 0; x < 256; x += 16) { const h = (x + y) / 16 % 2; g.fillStyle = h ? '#c8a46c' : '#97713f'; g.fillRect(x + 1, y + 1, h ? 30 : 14, h ? 14 : 30); } }
+      else if (kind === 'joglo') { g.fillStyle = '#5a3216'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#2c160a'; g.lineWidth = 10; g.strokeRect(5, 5, 246, 246); g.strokeRect(34, 34, 188, 188); g.strokeStyle = '#a86a2e'; g.lineWidth = 4; for (let k = 0; k < 8; k++) { g.save(); g.translate(128, 128); g.rotate(k * Math.PI / 4); g.beginPath(); g.ellipse(46, 0, 34, 13, 0, 0, 7); g.stroke(); g.restore(); } }
+      else { g.fillStyle = '#f3ead7'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#c9a24b'; g.lineWidth = 5; g.strokeRect(30, 20, 196, 150); g.lineWidth = 2; g.strokeRect(42, 32, 172, 126); g.fillStyle = '#dcc9a1'; g.fillRect(0, 190, 256, 66); g.fillStyle = '#c9a24b'; g.fillRect(0, 186, 256, 6); }
+    };
+    const floor = g => {
+      if (kind === 'desa') { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#9a5a3c' : '#d8c6a1'; g.fillRect(x * 64, y * 64, 62, 62); g.strokeStyle = (x + y) % 2 ? '#d8c6a1' : '#2f6b60'; g.lineWidth = 3; g.beginPath(); g.arc(x * 64 + 32, y * 64 + 32, 18, 0, 7); g.stroke(); } }
+      else if (kind === 'joglo') { for (let y = 0; y < 256; y += 32) { g.fillStyle = y % 64 ? '#6b3f1f' : '#7a4a26'; g.fillRect(0, y, 256, 31); g.fillStyle = '#3f230f'; g.fillRect((y * 5) % 256, y, 3, 31); } }
+      else { g.fillStyle = '#eceae4'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(120,120,130,.28)'; for (let i = 0; i < 14; i++) { g.lineWidth = 1 + i % 3; g.beginPath(); g.moveTo((i * 61) % 256, 0); g.bezierCurveTo((i * 97) % 256, 90, (i * 31) % 256, 170, (i * 143) % 256, 256); g.stroke(); } g.strokeStyle = '#c9a24b'; g.lineWidth = 3; g.strokeRect(0, 0, 256, 256); }
+    };
+    skin(wallBackM, painted(256, 256, wall, 7, 2)); skin(wallLeftM, painted(256, 256, wall, 5, 2));
+    skin(floorM, painted(256, 256, floor, 5, 4), kind === 'gedongan' ? 0.18 : 0.8);
+    if (groutG) groutG.visible = false;
+    houseG = new THREE.Group();
+    const m = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
+    const add = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; o.raycast = () => {}; houseG.add(o); return o; };
+    if (kind === 'joglo') {
+      for (const x of [-4.1, 6.0]) add(new THREE.BoxGeometry(0.24, 3.3, 0.24), m(0x4a2812), x, 1.65, 3.6);
+      const gn = new THREE.Shape(); gn.moveTo(0, 1); gn.bezierCurveTo(0.2, 0.55, 0.55, 0.3, 0.42, -0.1); gn.lineTo(0.1, -0.35); gn.lineTo(-0.1, -0.35); gn.lineTo(-0.42, -0.1); gn.bezierCurveTo(-0.55, 0.3, -0.2, 0.55, 0, 1);
+      const g2 = add(new THREE.ExtrudeGeometry(gn, { depth: 0.04, bevelEnabled: false }), m(0xc58a2c, { metalness: 0.5 }), -4.42, 1.8, 0.6); g2.rotation.y = Math.PI / 2;
+    }
+    if (kind === 'gedongan') {
+      const gold = m(0xe3b84f, { metalness: 0.9, roughness: 0.25 });
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 8), gold, 0.8, 3.1, 0.6);
+      add(new THREE.TorusGeometry(0.42, 0.03, 8, 32), gold, 0.8, 2.8, 0.6).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 10; i++) add(new THREE.OctahedronGeometry(0.07), m(0xffffff, { emissive: 0xfff3c4, emissiveIntensity: 0.9 }), 0.8 + Math.cos(i * 0.628) * 0.42, 2.66, 0.6 + Math.sin(i * 0.628) * 0.42);
+    }
+    if (kind === 'desa') {
+      add(new THREE.BoxGeometry(2.4, 0.03, 1.6), m(0xb7a05e), 1.4, 0.02, 2.4);
+      add(new THREE.CylinderGeometry(0.13, 0.16, 0.28, 12), m(0x1f7a4d, { metalness: 0.6 }), 0.8, 2.55, 0.6);
+      add(new THREE.SphereGeometry(0.12, 12, 8), m(0xfff1b8, { emissive: 0xffb238, emissiveIntensity: 1.1 }), 0.8, 2.78, 0.6);
+      add(new THREE.CylinderGeometry(0.01, 0.01, 0.55, 6), m(0x111111), 0.8, 3.15, 0.6);
+    }
+    scene.add(houseG);
+  }
+  function feet(dt) {
+    if (state === 'move' || state === 'walk') {
+      stepAcc += dt; const fast = speedNow > 2.8;
+      if (speedNow > 0.3 && stepAcc > (fast ? 0.3 : 0.48)) { stepAcc = 0; window.Sfx?.step(fast); }
+      // menabrak dinding atau perabot saat digerakkan sendiri
+      const pushing = state === 'move' && (input.x || input.y || ['w', 'a', 's', 'd'].some(k => keys.has(k)));
+      if (pushing && speedNow < 0.25 && pSprinting && Date.now() - hurtAt > 2500) { hurtAt = Date.now(); shakeAmt = 0.05; window.Sfx?.hurt(); say('Aduh! Kejedot.'); }
+    }
   }
 
   function nearby() {
@@ -2841,7 +2975,7 @@ const Room3D = (() => {
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
   return {
-    mount, unmount, rest, diniVisit, diniLeave, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
+    mount, unmount, rest, door, doorOpen, guide, guest, diniVisit, diniLeave, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
     stick(x, y) { input.x = x; input.y = y; },
     key(k, down) { down ? keys.add(k) : keys.delete(k); },

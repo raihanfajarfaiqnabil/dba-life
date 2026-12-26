@@ -108,3 +108,10 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - Aset: Microsoft Rocketbox Avatar Library (MIT). Wajib sertakan docs/assets/chars/LICENSE.txt.
 - Diuji di browser tanpa kartu grafis (desktop dan ukuran HP). Belum diuji di HP asli dan suara asli.
 - Belum: adegan tidur/duduk memakai pose sederhana (belum ada animasi naik ke kasur); benda di tangan belum pas sempurna dengan jari.
+
+## Tahap 33 (26 Des 2026)
+- Permintaan: pelajar & mahasiswa, outfit/hijab/aksesori/bentuk badan, batik, umur (di bawah 18 dibatasi), analog khusus HP, suara, rumah khas Indonesia, pintu, pacar, nametag kecil, cerita ramai, layar penuh, efek uang, garis arahan, warga bersifat.
+- File baru: dev/src/wardrobe.js (motif, hijab, aksesori, badan), warga.js (umur, warga, pacar), suasana.js (suara, rumah, pintu, layar penuh). assets/chars/mask_*.png (peta bagian baju), story.webp (sprite cerita).
+- ATURAN TETAP: romantis hanya pemain 18+ dengan karakter 18+. Karakter anak/remaja hanya teman.
+- Batasan: motif mengganti warna/corak, bukan potongan baju (belum ada rok/sarung/kebaya 3D baru); wajah terbatas pada model yang ada; bentuk dada tidak disediakan, hanya lebar badan; umur diisi sendiri (tidak diverifikasi); layar penuh otomatis tidak didukung iPhone Safari.
+- Belum diuji di HP asli, suara asli, dan multiplayer.

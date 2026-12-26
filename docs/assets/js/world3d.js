@@ -53,7 +53,8 @@ const World3D = (() => {
     { id: 'npc_tutor', npcId: 'tutor', name: 'Kak Dini (Tutor)', color: '#0284c7', hair: 0x3b2316, gender: 'female', x: -2.0, z: 2.3, msg: 'Klik aku untuk panduan & misi eksplorasi!', stationary: true },
     { id: 'npc_sari', npcId: 'sari', name: 'Sari (Tetangga)', color: '#e11d48', hair: 0x3b2316, gender: 'female', x: -5, z: 1.5, msg: 'Pagi! Lagi istirahat ngoding ya?' },
     { id: 'npc_dimas', npcId: 'dimas', name: 'Pak Dimas (IT Lead)', color: '#059669', hair: 0x1e1b18, gender: 'male', x: 5.5, z: 0.4, msg: 'Jangan lupa absen di Kantor & backup DB!' },
-    { id: 'npc_nadia', npcId: 'nadia', name: 'Nadia', color: '#a855f7', hair: 0x231712, gender: 'female', x: 7.5, z: 8.5, msg: 'Yuk mampir ngopi bareng di Kafe DBA!' }
+    { id: 'npc_nadia', npcId: 'nadia', name: 'Nadia', color: '#a855f7', hair: 0x231712, gender: 'female', x: 7.5, z: 8.5, msg: 'Yuk mampir ngopi bareng di Kafe DBA!' },
+    ...(window.Warga?.R || []).map(w => ({ id: w.id, npcId: w.id, name: w.name, color: '#64748b', hair: 0x1e1410, gender: w.g === 'f' ? 'female' : 'male', x: w.x, z: w.z, msg: `${w.who} · ${w.sifat}` }))
   ];
 
   const DEFAULT_FRIENDS = [
@@ -245,15 +246,14 @@ const World3D = (() => {
   function makeLabel(text, sub = '') {
     const c = document.createElement('canvas'); c.width = 256; c.height = 72;
     const g = c.getContext('2d');
-    g.fillStyle = 'rgba(7,12,24,0.84)'; rrect(g, 8, 8, 240, 56, 14); g.fill();
-    g.strokeStyle = '#38bdf8'; g.lineWidth = 2; g.stroke();
+    g.lineWidth = 4; g.strokeStyle = 'rgba(2,6,23,0.85)'; g.lineJoin = 'round';
     g.fillStyle = '#fff'; g.font = 'bold 20px system-ui'; g.textAlign = 'center';
-    g.fillText(String(text).slice(0, 18), 128, sub ? 34 : 44);
-    if (sub) { g.fillStyle = '#93c5fd'; g.font = '15px system-ui'; g.fillText(String(sub).slice(0, 26), 128, 54); }
+    g.strokeText(String(text).slice(0, 18), 128, sub ? 34 : 44); g.fillText(String(text).slice(0, 18), 128, sub ? 34 : 44);
+    if (sub) { g.fillStyle = '#93c5fd'; g.font = '15px system-ui'; g.strokeText(String(sub).slice(0, 26), 128, 54); g.fillText(String(sub).slice(0, 26), 128, 54); }
     const tex = new THREE.CanvasTexture(c);
     if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-    sp.scale.set(2.4, 0.68, 1); sp.position.set(0, 2.42, 0);
+    sp.scale.set(1.25, 0.35, 1); sp.position.set(0, 2.1, 0);
     return { sprite: sp, canvas: c, tex };
   }
 
@@ -383,8 +383,8 @@ const World3D = (() => {
       hairSpringTilt: new Gfx3D.Spring(0)
     };
     if (window.Human) {
-      const mine = typeof P !== 'undefined' && name === P.name;
-      Human.attach(g, av, mine ? Human.myLook() : Human.lookFor(name, gender), { userData: g.userData });
+      const mine = typeof P !== 'undefined' && name === P.name, w = !mine && window.Warga?.lookOf(name);
+      Human.attach(g, av, mine ? Human.myLook() : w ? w.id : Human.lookFor(name, gender), { userData: g.userData, style: mine ? () => Warga.myStyle() : w?.style });
     }
     return av;
   }
@@ -1611,7 +1611,7 @@ const World3D = (() => {
       emitFootDust(myPos.x, myPos.z, myPos.rot, side, isSprinting);
       if (stepSoundCd <= 0) {
         stepSoundCd = isSprinting ? 0.24 : 0.34;
-        if (typeof beep === 'function') beep('step');
+        window.Sfx?.step(isSprinting);
       }
     });
 
@@ -1707,7 +1707,7 @@ const World3D = (() => {
         if (!o) continue;
         const d = Math.hypot(o.g.position.x - myPos.x, o.g.position.z - myPos.z);
         if (d < 2.2) {
-          bestNear = { key: n.id, label: `Ngobrol dengan ${n.name.split(' ')[0]}`, act: () => { activeChat = n.npcId; socialTab = 'ai'; PhoneUI.show('whatsapp'); } };
+          bestNear = { key: n.id, label: `Ngobrol dengan ${n.name.split(' ')[0]}`, act: () => { if (Warga.has(n.npcId)) return Warga.talk(n.npcId); activeChat = n.npcId; socialTab = 'ai'; PhoneUI.show('whatsapp'); } };
           break;
         }
       }
@@ -2011,6 +2011,7 @@ const World3D = (() => {
           if (h.object.userData.place === 'office') { window.Town.go('office'); return; }
           if (h.object.userData.companionName) { toast(`${h.object.userData.companionName} sedang menemanimu keliling Perumahan DBA!`); return; }
           if (h.object.userData.npcId === 'tutor') { window.openMapTutor?.(); return; }
+          if (Warga.has(h.object.userData.npcId)) { Warga.talk(h.object.userData.npcId); return; }
           if (h.object.userData.npcId) { activeChat = h.object.userData.npcId; socialTab = 'ai'; PhoneUI.show('whatsapp'); return; }
           if (h.object.userData.playerId) { toast(`Kamu menyapa ${h.object.userData.playerName}! Buka HP -> WhatsApp untuk ngobrol.`); return; }
           if (h.object.userData.ground) {
@@ -2036,7 +2037,7 @@ const World3D = (() => {
       addEventListener('keyup', e => { keys[e.code] = false; });
     } else {
       updateWorldDayNight(true);
-      if (window.Human) Human.attach(meG, meAv, Human.myLook(), { userData: meG.userData });
+      if (window.Human) Human.attach(meG, meAv, Human.myLook(), { userData: meG.userData, style: () => Warga.myStyle() });
       if (meTorsoM && typeof AVATARS !== 'undefined') meTorsoM.color.set(AVATARS[P.avatar] || AVATARS.sky);
       if (meHairM && P.hairColor) { try { meHairM.color.set(P.hairColor); } catch {} }
       if (companionCfg && !companion) spawnCompanion();

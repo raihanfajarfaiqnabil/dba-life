@@ -107,6 +107,17 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 33: Lemari nusantara, warga bersifat, rumah Indonesia, suara
+
+- Saat membuat karakter pemain mengisi umur. Di bawah 18 tahun: pacaran, pelukan, ciuman, dan halaman sponsor tidak tersedia. Siswa SMA/SMK hanya bisa jadi teman.
+- Baju & badan: batik (parang, kawung, megamendung, truntum), tenun, songket, sasirangan, koko, seragam SMA/SMK/pramuka, almamater, outfit viral, warna atasan/celana/sepatu/kaos kaki, hijab (segi empat, pashmina, bergo), kacamata, kalung, peci, topi, warna kulit, bentuk badan.
+- 12 warga baru (siswa, mahasiswa, pekerja) dengan sifat dan suasana hati; bisa ngambek dan dimintai maaf. Menu cepat: Warga & teman.
+- Pemain dewasa bisa punya pacar (karakter dewasa), memanggilnya ke rumah, ngobrol, berpelukan, dan mencium.
+- Gaya rumah: kost, rumah desa, joglo, gedongan (Menu cepat: Gaya rumah).
+- Suara langkah, benturan, ketikan, dengkuran, petir, pintu, dan uang masuk; pintu bisa dibuka/ditutup; garis arahan yang bisa dilewati.
+- Cerita pembuka memakai karakter realistis dan lebih ramai.
+- Nametag kecil tanpa latar, tombol HP hanya di layar sentuh, layar penuh mendatar.
+
 ## Tahap 32: Manusia realistis, Kak Dini datang, komputer dibuka secara 3D
 
 - Karakter memakai model manusia 3D bertekstur (Microsoft Rocketbox, lisensi MIT, `docs/assets/chars/LICENSE.txt`): 3 cowok, 3 cewek (termasuk berhijab), dan Kak Dini.
