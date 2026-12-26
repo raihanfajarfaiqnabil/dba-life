@@ -135,7 +135,8 @@ window.Warga = (() => {
       ${Object.entries(groups).map(([g, l], i) => `<details ${i < 2 ? 'open' : ''}><summary>${g}</summary><div class="chips">${l.map(([k, n]) => `<button data-k="outfit" data-v="${k}">${n}</button>`).join('')}</div></details>`).join('')}
       <details><summary>Warna atasan & celana</summary><small>Atasan</small>${swatch('top', W.HIJAB_COLORS.concat('#c8102e', '#12a150'))}<small>Celana / rok</small>${swatch('bottom', W.HIJAB_COLORS.concat('#33507d', '#14151a'))}</details>
       <details><summary>Sepatu & kaos kaki</summary><small>Sepatu</small>${swatch('shoes', W.SHOES)}<small>Kaos kaki</small>${swatch('sock', W.SOCKS)}</details>
-      ${isF ? `<details><summary>Hijab / jilbab</summary><div class="chips">${W.HIJAB.map(([k, n]) => `<button data-k="hijab" data-v="${k}">${n}</button>`).join('')}</div>${swatch('hijabColor', W.HIJAB_COLORS)}</details>` : ''}
+      ${isF ? `<details><summary>Hijab / jilbab</summary><div class="chips">${W.HIJAB.map(([k, n]) => `<button data-k="hijab" data-v="${k}">${n}</button>`).join('')}</div>${swatch('hijabColor', W.HIJAB_COLORS)}${[['maju', 'Hijab mundur ↔ maju'], ['atas', 'Garis dahi turun ↔ naik'], ['lebar', 'Bukaan wajah sempit ↔ lebar'], ['panjang', 'Kain pendek ↔ panjang']].map(([k, n]) => `<label>${n}<input type="range" data-hj="${k}" min="-1" max="1" step="0.1" value="${st.hj?.[k] || 0}"></label>`).join('')}</details>` : ''}
+      <details><summary>Posisi kacamata</summary><label>Turun ↔ naik<input type="range" data-km min="-1" max="1" step="0.1" value="${st.kmY || 0}"></label></details>
       <details><summary>Wajah</summary>${Rias.FACE.map(([k, n]) => `<label>${n}<input type="range" data-face="${k}" min="-1" max="1" step="0.1" value="${st.face?.[k] || 0}"></label>`).join('')}</details>
       <details><summary>Make up, jenggot & tato</summary><small>Lipstik</small>${swatch('lip', Rias.LIPS.slice(1))}${Object.entries(Rias.PICK).map(([key, l]) => `<div class="chips">${l.map(([k, n]) => `<button data-k="${key}" data-v="${k}">${n}</button>`).join('')}</div>`).join('')}</details>
       <details><summary>Warna rambut</summary>${swatch('rambut', Rias.HAIR.slice(1))}</details>
@@ -157,6 +158,8 @@ window.Warga = (() => {
       apply(b.dataset.k); typeof QuestSys !== 'undefined' && QuestSys.complete('q8_style');
     });
     d.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { const a = st.acc ||= [], i = a.indexOf(b.dataset.acc); i < 0 ? a.push(b.dataset.acc) : a.splice(i, 1); apply('acc'); });
+    d.querySelectorAll('[data-hj]').forEach(r => r.onchange = () => { (st.hj ||= {})[r.dataset.hj] = +r.value; apply('acc hijab'); });
+    d.querySelector('[data-km]').onchange = e => { st.kmY = +e.target.value; apply('acc'); };
     d.querySelectorAll('[data-face]').forEach(r => r.onchange = () => { (st.face ||= {})[r.dataset.face] = +r.value; apply('acc'); });
     d.querySelectorAll('[data-body]').forEach(r => r.oninput = () => { (st.body ||= {})[r.dataset.body] = +r.value; apply('body'); });
     d.querySelector('[data-x]').onclick = () => { d.remove(); if (onClose) onClose(); else Room3D.unfocus(); };

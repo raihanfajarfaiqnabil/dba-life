@@ -97,7 +97,7 @@ window.Rias = (() => {
     let soft = null;
     if (style.glow) { const c = document.createElement('canvas'); c.width = c.height = size; const q = c.getContext('2d'); q.filter = 'blur(3px)'; q.drawImage(canvas, 0, 0); soft = q.getImageData(0, 0, size, size).data; }
     const UL = F.MUpperLip, BL = F.MBottomLip, cx = UL.x, ey = F.LEyeBlinkTop.y - .004;
-    const half = Math.abs(F.LMouthCorner.x - F.RMouthCorner.x) / 2, ly = (UL.y + BL.y) / 2, lh = Math.abs(UL.y - BL.y) / 2 + .0055;
+    const half = Math.abs(F.LMouthCorner.x - F.RMouthCorner.x) / 2, ly = (UL.y + BL.y) / 2, lh = Math.abs(UL.y - BL.y) / 2 + .0035;
     const brows = [['L', F.LInnerEyebrow, F.LOuterEyebrow], ['R', F.RInnerEyebrow, F.ROuterEyebrow]];
     const lip = style.lip && rgb(style.lip), hair = style.rambut && rgb(style.rambut);
     const mix = (i, c, a) => { for (let q = 0; q < 3; q++) d[i + q] += (c[q] - d[i + q]) * a; };
@@ -106,8 +106,8 @@ window.Rias = (() => {
       const y = P[t * 3 + 1], z = P[t * 3 + 2], ax = Math.abs(x - cx), lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
       const skin = d[i] > 70 && d[i] > d[i + 1] && d[i] - d[i + 2] > 18, front = z > UL.z - .045;
       if (soft && skin && y > BL.y - .05) { const k = .55; for (let q = 0; q < 3; q++) d[i + q] += (soft[i + q] - d[i + q]) * k; mix(i, [255, 232, 222], style.glow === '2' ? .2 : .1); }
-      const lr = ((x - cx) / (half * 1.02)) ** 2 + ((y - ly) / lh) ** 2;
-      if (lip && front && lr < 1.25) mix(i, lip.map(c => c * Math.min(1.35, .35 + lum / 200)), .8 * sm((1.25 - lr) / .45));
+      const lr = ((x - cx) / (half * .94)) ** 2 + ((y - ly) / lh) ** 2;
+      if (lip && front && lr < 1.25) mix(i, lip.map(c => c * Math.min(1.35, .35 + lum / 200)), .6 * sm((1.25 - lr) / .45));
       if (style.blush && front && skin) for (const s of [-1, 1]) { const r = Math.hypot(x - cx - s * .04, (y - (ey + ly) / 2 - .004) * 1.25); if (r < .028) mix(i, [236, 96, 112], sm(1 - r / .028) * (style.blush === '2' ? .5 : .3)); }
       if (style.alis && z > UL.z - .03 && y > ey + .006) for (const [, a, b] of brows) {
         const u = Math.max(-.12, Math.min(1.15, (x - a.x) / (b.x - a.x))), by = a.y + (b.y - a.y) * u + .0035 * Math.sin(u * 2.6) + .001;

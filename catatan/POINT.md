@@ -154,3 +154,8 @@ Belum mirip penuh: wajah berasal dari library (bukan wajah di lembar), lipatan h
 Permintaan: slider wajah/badan, make up, jenggot, tato, model baju + angin, hijab mucuk, pilih kakak/pacar, teks lobi, foto pilihan asli.
 Tidak dibuat: ukuran payudara/pantat dan tanpa busana (konten seksual).
 Keterbatasan: tato hanya terlihat di baju lengan pendek; model rambut ikut pilihan wajah; tepi bawah hijab masih agak bergerigi; wajah belum semirip lembar karakter (perlu model 3D khusus).
+
+## Tahap 41 (26 Des 2026)
+Keluhan: hijab seperti pocong dan bolong, kacamata terlalu bawah.
+Dikerjakan: hijab dibungkus dari bentuk kepala, pengatur posisi hijab dan kacamata.
+Tetap tidak dibuat: pengatur ukuran payudara/bagian intim.

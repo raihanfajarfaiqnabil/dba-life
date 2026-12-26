@@ -107,6 +107,11 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 41
+- Hijab dibuat ulang: menempel mengikuti kepala dan wajah (tanpa celah), tepi halus, kain jatuh rata dengan lipatan.
+- Pengatur hijab: maju/mundur, garis dahi naik/turun, lebar bukaan, panjang kain; posisi kacamata bisa dinaik-turunkan (bawaan sejajar mata).
+- Lipstik lebih lembut.
+
 ## Tahap 40
 - Pengaturan wajah (tirus, mata, hidung, alis), lipstik, blush on, bedak/glowing, jenggot, kumis, tato lengan, warna rambut.
 - Badan langsing sampai gemuk, panjang kaki, besar kepala.

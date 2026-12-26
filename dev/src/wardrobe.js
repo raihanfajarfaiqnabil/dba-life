@@ -167,62 +167,61 @@ window.Wardrobe = (() => {
     actor.legLift = actor.rest?.legs ? (b.j - 1) * (actor.rest.legs.lt.y - actor.rest.legs.foot.y) : 0;
   }
 
-  // Satu lembar kain: [tinggi, lebar samping, dalam depan, dalam belakang], dengan lubang wajah berbentuk oval
-  function hood(type, material) {
-    const T = window.THREE;
-    const top = [[.158, .002, .002, .002], [.152, .04, .05, .052], [.138, .07, .084, .086], [.115, .092, .108, .11], [.078, .108, .124, .128], [.032, .114, .13, .132], [-.02, .108, .126, .122], [-.07, .093, .114, .106], [-.112, .072, .093, .092]];
-    const drop = type === 'drape' ? [[-.15, .092, .112, .11], [-.2, .15, .118, .152], [-.27, .188, .112, .17], [-.34, .186, .09, .168]]
-      : type === 'bergo' ? [[-.15, .094, .115, .108], [-.2, .165, .14, .13], [-.28, .22, .158, .142], [-.38, .24, .166, .148], [-.48, .25, .172, .155]]
-      : type === 'pashmina' ? [[-.15, .088, .11, .105], [-.19, .122, .134, .12], [-.235, .145, .146, .125]]
-      : [[-.15, .092, .112, .106], [-.2, .156, .152, .13], [-.26, .204, .17, .144], [-.31, .22, .176, .148]];
-    const d2 = type === 'drape', ox = d2 ? .068 : .071, oy = d2 ? .098 : .095;
-    if (d2) top.splice(6, 3, [-.02, .11, .126, .122], [-.07, .102, .114, .11], [-.112, .094, .096, .1]);
-    const ease = v => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
-    const wide = y => ox * (1 - .3 * ease((-.015 - y) / .08));   // lubang wajah menyempit ke dagu
-    const back = y => -.008 * ease((y + .09) / .04) * ease((.09 - y) / .04);
-    const peak = (x, y) => .024 * Math.exp(-((x / .022) ** 2) - ((y - .092) / .032) ** 2);   // ujung lancip di atas dahi
-    const keys = top.concat(drop), at = y => {
-      let i = 0; while (i < keys.length - 2 && keys[i + 1][0] > y) i++;
-      const A = keys[i], B = keys[i + 1], u = Math.max(0, Math.min(1, (A[0] - y) / (A[0] - B[0])));
-      return [1, 2, 3].map(k => A[k] + (B[k] - A[k]) * u);
+  const ease = v => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+  // warna titik dipakai sebagai bayangan lipatan
+  function shade(geo, f) {
+    const n = geo.attributes.position.count, c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.fill(f(i), i * 3, i * 3 + 3);
+    geo.setAttribute('color', new window.THREE.BufferAttribute(c, 3));
+  }
+  /* Kain kepala dibungkus mengikuti bentuk kepala: tepi wajahnya menempel di kulit, jadi tidak ada celah */
+  function hood(actor, C, hj, material) {
+    const T = window.THREE, rest = actor.rest, F = rest.face;
+    const pts = [];
+    for (const [mesh, list] of rest.pts) if (!/opacity/.test(mesh.userData.base?.name || mesh.material.name)) for (const [y, z, x] of list) if (!(z < C.z - .088 && y > C.y - .36)) pts.push([x, y, z]);
+    // jarak permukaan kepala dari pusat, per arah
+    const NLA = 36, NLO = 72, raw = Array.from({ length: NLA + 1 }, () => new Array(NLO).fill(0));
+    const cell = (x, y, z) => { const r = Math.hypot(x, y, z); return [Math.round((Math.asin(y / r) / Math.PI + .5) * NLA), (Math.round(Math.atan2(x, z) / (2 * Math.PI) * NLO) + NLO) % NLO, r]; };
+    for (const [x, y, z] of pts) { if (y < C.y - .14) continue; const [a, o, r] = cell(x - C.x, y - C.y, z - C.z); if (r < .17) raw[a][o] = Math.max(raw[a][o], r); }
+    const near = (g, j, i) => { const out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (g[j + a]) out.push(g[j + a][(i + b + NLO) % NLO]); return out; };
+    let R = raw.map((row, j) => row.map((v, i) => Math.max(...near(raw, j, i))));
+    for (let k = 0; k < 40 && R.some(r => r.includes(0)); k++) R = R.map((row, j) => row.map((v, i) => v || Math.max(...near(R, j, i))));
+    R = R.map((row, j) => row.map((v, i) => Math.max(...near(R, j, i))));
+    for (let k = 0; k < 4; k++) R = R.map((row, j) => row.map((v, i) => { const n = near(R, j, i); return Math.max(raw[j][i], n.reduce((t, x) => t + x, 0) / n.length); }));
+    const radius = d => {
+      const a = (Math.asin(Math.max(-1, Math.min(1, d.y))) / Math.PI + .5) * NLA, o = (Math.atan2(d.x, d.z) / (2 * Math.PI) * NLO + NLO) % NLO;
+      const j = Math.min(NLA - 1, Math.floor(a)), i = Math.floor(o) % NLO, u = a - j, v = o - Math.floor(o);
+      return (R[j][i] * (1 - v) + R[j][(i + 1) % NLO] * v) * (1 - u) + (R[j + 1][i] * (1 - v) + R[j + 1][(i + 1) % NLO] * v) * u;
     };
-    const NY = 88, NA = 112, uv = [], y0 = keys[0][0], y1 = keys[keys.length - 1][0], pos = [], inside = [], idx = [];
-    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NA; i++) {
-      let y = y0 + (y1 - y0) * j / NY;
-      const th = i / NA * Math.PI * 2, [rx, zf, zb] = at(y), c = Math.cos(th);
-      let x = rx * Math.sin(th), z = (c > 0 ? zf : zb) * c;
-      const q = c > 0 ? (x / wide(y)) ** 2 + ((y + .008) / oy) ** 2 : 9;
-      if (q < 1) {
-        const k = 1 / Math.sqrt(Math.max(q, .0004)); x *= k; y = (y + .008) * k - .008;
-        const [r2, f2] = at(y); z = f2 * Math.sqrt(Math.max(0, 1 - (x / r2) ** 2));
-      } else if (j > NY * .7) {   // ujung depan meruncing dan sedikit berlipat
-        const u = (j - NY * .7) / (NY * .3);
-        y -= Math.max(0, c) ** 5 * (type === 'pashmina' || type === 'drape' ? .03 : .085) * u; z *= 1 + .022 * Math.sin(th * 11) * u;
+    const depth = (x, y) => { let z = -9; for (const [vx, vy, vz] of pts) if (Math.abs(vx - x) < .011 && Math.abs(vy - y) < .011 && vz > z) z = vz; return z > -9 ? z : C.z + .08; };
+    const ey = F.LEyeBlinkTop ? F.LEyeBlinkTop.y : C.y, my = F.MUpperLip ? F.MUpperLip.y : C.y - .06;
+    const yc = (ey + my) / 2, ax = .063 + .012 * (hj.lebar || 0), top = ey + .05 + .022 * (hj.atas || 0), bottom = my - .04 + .006 * (hj.atas || 0);
+    const NP = 120, NT = 44, back = new T.Vector3(0, -.12, -1).normalize(), pos = [], uv = [], dark = [], idx = [], rim = [];
+    const oval = Array.from({ length: NP }, (_, i) => { const phi = i / NP * Math.PI * 2, sn = Math.sin(phi), x = C.x + ax * Math.cos(phi) * (sn < 0 ? 1 - .42 * sn * sn : 1), y = sn > 0 ? yc + sn * (top - yc) : yc + sn * (yc - bottom); return [x, y, depth(x, y)]; });
+    let zs = oval.map(p => p[2]);   // tepi wajah dihaluskan supaya tidak bergerigi
+    for (let k = 0; k < 8; k++) zs = zs.map((z, i) => Math.max(oval[i][2] - .002, (zs[(i + NP - 2) % NP] + zs[(i + NP - 1) % NP] + z + zs[(i + 1) % NP] + zs[(i + 2) % NP]) / 5));
+    for (let i = 0; i <= NP; i++) {
+      const phi = i / NP * Math.PI * 2, [x, y] = oval[i % NP];
+      const edge = new T.Vector3(x, y, zs[i % NP] + .005 + .014 * (hj.maju || 0)).sub(C), r0 = edge.length(), d0 = edge.clone().normalize();
+      const turn = new T.Quaternion().setFromUnitVectors(d0, back), tip = Math.exp(-(((phi - Math.PI / 2) / .26) ** 2));
+      for (let j = 0; j <= NT; j++) {
+        const t = j / NT, d = d0.clone().applyQuaternion(new T.Quaternion().slerp(turn, t));
+        const wave = Math.sin(phi * 7 + t * 17) * .6 + Math.sin(phi * 13 - t * 29) * .4, amp = ease(t * 3.5) * ease((1 - t) * 3);
+        const r = Math.max(r0 + (radius(d) + .016 - r0) * ease(t / .2), t > .03 ? radius(d) + .009 : 0) + .0024 * wave * amp, p = d.multiplyScalar(r).add(C);
+        const m = tip * Math.exp(-((t / .14) ** 2));   // ujung lancip di atas dahi
+        p.y += .012 * m; p.z += .016 * m;
+        pos.push(p.x, p.y, p.z); uv.push(i / NP * 10, t * 5); dark.push(1 - .16 * Math.max(0, -wave) * amp - .1 * (1 - ease(t / .05)));
+        if (!j && i < NP) rim.push(p);
       }
-      if (q >= 1) {   // lipatan kain: halus di kepala, makin dalam ke bawah; belakang dilonggarkan untuk sanggul
-        const d = Math.max(0, Math.min(1, (-.05 - y) / .2)), f = 1 + d * (.035 * Math.sin(th * 9 + y * 22) + .018 * Math.sin(th * 17 - y * 40)) + .008 * Math.sin(y * 90 + th * 3);
-        x *= f; z *= f * (c < 0 ? 1 - .1 * c : 1);
-      }
-      if (c > 0) z += back(y) * c ** 4 + peak(x, y);
-      x *= 1 - .09 * ease((y - .065) / .08);   // puncak tidak bulat: meramping lalu mucuk di tengah depan
-      const tip = Math.exp(-((x / .034) ** 2)) * ease((y - .085) / .055) * Math.max(0, c + .25);
-      pos.push(x, y + .02 * tip, z + .014 * tip); inside.push(q < 1); uv.push(i / NA * 8, y * 14);
     }
-    for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) {
-      const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1;
-      for (const t of [[a, c, b], [b, c, d]]) if (!t.every(v => inside[v])) idx.push(...t);
-    }
+    for (let i = 0; i < NP; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos.map((v, i) => v - [C.x, C.y, C.z][i % 3]), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    shade(g, i => dark[i]);
     const mesh = new T.Mesh(g, material);
-    // lis tepi wajah supaya pinggiran kain rapi
-    const rim = [];
-    for (let i = 0; i < 64; i++) {
-      const a = i / 64 * Math.PI * 2, y = oy * Math.sin(a) - .008, x = wide(y) * Math.cos(a), [rx, zf] = at(y);
-      rim.push(new T.Vector3(x, y, zf * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)) + back(y) + peak(x, y)));
-      const last = rim[rim.length - 1]; last.y += .02 * Math.exp(-((last.x / .034) ** 2)) * ease((last.y - .06) / .03);
-    }
-    mesh.userData.rim = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(rim, true), 128, d2 ? .0024 : .0042, 8, true), material);
+    const tube = new T.TubeGeometry(new T.CatmullRomCurve3(rim.map(p => p.clone().sub(C)), true), 160, .0024, 8, true);
+    shade(tube, () => .9);
+    mesh.userData.rim = new T.Mesh(tube, material);
     return mesh;
   }
 
@@ -237,6 +236,12 @@ window.Wardrobe = (() => {
     return weave;
   }
 
+  function eyeLine(actor, C, style) {
+    const T = window.THREE, F = actor.rest.face, L = F?.LEyeBlinkTop, R = F?.REyeBlinkTop;
+    const p = L && R ? new T.Vector3((L.x + R.x) / 2, (L.y + R.y) / 2 - .0038, Math.max(C.z + .1, L.z + .022)) : C.clone().add(new T.Vector3(0, .004, .109));
+    p.y += .012 * (style.kmY || 0);
+    return p;
+  }
   /* Hijab, peci, kacamata, kalung, topi: dibuat di posisi diam lalu ditempel ke tulang */
   function extras(actor, style) {
     const T = window.THREE, g = actor.group;
@@ -262,11 +267,10 @@ window.Wardrobe = (() => {
       const geo = full.clone(); geo.setIndex(keep); geo.groups = []; mesh.geometry = geo;
     }
     if (hijab) {
-      const hm = mat(style.hijabColor || '#c98b8b', { roughness: .92, bumpMap: fabric(), bumpScale: .6 });
-      const cloth = hood(hijab, hm), rim = cloth.userData.rim; cloth.userData = {};
+      const hm = mat(style.hijabColor || '#c98b8b', { roughness: .78, bumpMap: fabric(), bumpScale: .5, vertexColors: true });
+      const cloth = hood(actor, C, style.hj || {}, hm), rim = cloth.userData.rim; cloth.userData = {};
       put(cloth, head, C); put(rim, head, C);
-      if (hijab === 'drape') wrap(actor, hm, put);
-      if (hijab === 'pashmina') { const tail = new T.Mesh(new T.BoxGeometry(.075, .26, .012), hm); put(tail, head, C.clone().add(new T.Vector3(.06, -.3, .11))); }
+      wrap(actor, hm, put, hijab, style.hj || {});
     }
     const acc = style.acc || [];
     if (acc.includes('peci') && !hijab) put(new T.Mesh(new T.CylinderGeometry(.093, .103, .085, 28), mat('#0b0b0d', { roughness: .95 })), head, C.clone().add(new T.Vector3(0, .1, -.012)));
@@ -278,7 +282,7 @@ window.Wardrobe = (() => {
     const rim2 = ['kacamata_bening', 'kacamata_tebal', 'kacamata_merah'].find(k => acc.includes(k));
     if (rim2) {   // bingkai penuh agak kotak membulat
       const clear = rim2 === 'kacamata_bening', fm = mat(clear ? '#e3b9b0' : rim2 === 'kacamata_merah' ? '#b3202e' : '#0c0c10', { roughness: .15, metalness: .3, transparent: clear, opacity: clear ? .8 : 1 });
-      const eye = C.clone().add(new T.Vector3(-.003, -.006, .109)), n = clear ? 2.4 : 3.2;
+      const eye = eyeLine(actor, C, style), n = clear ? 2.4 : 3.2;
       for (const s of [-1, 1]) {
         const pts = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * 6.283, c = Math.cos(a), q = Math.sin(a); return new T.Vector3(Math.sign(c) * Math.abs(c) ** (2 / n) * .0255, Math.sign(q) * Math.abs(q) ** (2 / n) * .0195, -s * c * .002); });
         put(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 96, clear ? .0017 : .0027, 8, true), fm), head, eye.clone().add(new T.Vector3(s * .0325, 0, 0)));
@@ -290,7 +294,7 @@ window.Wardrobe = (() => {
     if (acc.includes('tas')) bag(actor, style, mat, put);
     const frame = ['kacamata', 'kacamata_kotak', 'kacamata_hitam'].find(k => acc.includes(k));
     if (frame) {
-      const fm = mat(frame === 'kacamata_kotak' ? '#3b2418' : '#1b1f2a', { roughness: .25, metalness: .7 }), eye = C.clone().add(new T.Vector3(-.003, -.005, .108));
+      const fm = mat(frame === 'kacamata_kotak' ? '#3b2418' : '#1b1f2a', { roughness: .25, metalness: .7 }), eye = eyeLine(actor, C, style);
       const dark = frame === 'kacamata_hitam', seg = frame === 'kacamata_kotak' ? 4 : 32;
       for (const s of [-1, 1]) {
         const at = eye.clone().add(new T.Vector3(s * .031, 0, 0));
@@ -315,7 +319,8 @@ window.Wardrobe = (() => {
     return best ?? rest.neck.z + .07 * dir;
   }
   // lilitan di leher dan ujung pashmina yang jatuh di depan
-  function wrap(actor, material, put) {
+  function wrap(actor, material, put, type, hj) {
+    const len = (type === 'bergo' ? .3 : type === 'pashmina' ? .16 : .185) * (1 + .45 * (hj.panjang || 0));
     const T = window.THREE, rest = actor.rest, spine = bone(actor.group, 'Spine2') || bone(actor.group, 'Neck'), n = rest.neck;
     if (!rest.inv.get(spine)) return;
     const grid = (NU, NV, at) => {
@@ -328,42 +333,43 @@ window.Wardrobe = (() => {
     const zero = new T.Vector3(), zc = n.z + .004;
     const smoothen = a => a.map((_, i) => { let t = 0, k = 0; for (let d = -3; d <= 3; d++) if (a[i + d] !== undefined) { t += a[i + d]; k++; } return Math.max(a[i], t / k); });
     // selubung halus di luar badan: tiap titik didorong keluar sejauh permukaan badan di sekitarnya
-    const NU = 96, NV = 32;
-    const field = Array.from({ length: NV + 1 }, (_, j) => Array.from({ length: NU }, (_, i) => {
-      const v = j / NV, th = i / NU * 6.283, c = Math.cos(th), f = Math.max(0, c);
-      const y = n.y + .045 - .125 * v - .055 * v * f - .045 * v * v * Math.sin(th) ** 2;
-      const rx = .072 + .072 * v, rz = c > 0 ? .08 + .03 * v : .072 + .04 * v;
-      const dx = rx * Math.sin(th), dz = rz * c, len = Math.hypot(dx, dz);
-      let need = len;
-      for (const [x, py, z] of rest.skin) {
-        if (Math.abs(py - y) > .028 || Math.abs(x) > .17) continue;
-        const ox = x - n.x, oz = z - zc, along = (ox * dx + oz * dz) / len;
-        if (along > need - .01 && Math.abs(ox * dz - oz * dx) / len < .03) need = along + .018;
+    // tiap lingkaran kain berbentuk elips halus yang cukup besar untuk melewati badan, lalu menggantung lurus
+    const NU = 96, NV = 32, fr = [], bk = [], rxs = [];
+    for (let j = 0; j <= NV; j++) {
+      const v = j / NV, rx = .066 + .128 * Math.min(1, v * 1.5) - .012 * v, hi = n.y + .068 - (len + .018) * v, lo = hi - .06 * v;
+      let f = .074 + .034 * v, r = .07 + .04 * v;
+      for (const [x, y, z] of rest.skin) {
+        const q = (x - n.x) / rx;
+        if (y < lo - .02 || y > hi + .012 || Math.abs(q) > .8) continue;
+        const need = Math.abs(z - zc) / Math.sqrt(1 - q * q) + .014;
+        if (z > zc) f = Math.max(f, need); else r = Math.max(r, need);
       }
-      return { y, s: Math.min(1.38, need / len), rx, rz };
-    }));
-    let k = field.map(r => r.map(p => p.s));
-    for (const max of [true, false, false, false]) k = k.map((r, j) => r.map((_, i) => {
-      const near = [];
-      for (let a = -1; a <= 1; a++) for (let b = -2; b <= 2; b++) if (k[j + a]) near.push(k[j + a][(i + b + NU) % NU]);
-      return max ? Math.max(...near) : Math.max(field[j][i].s, near.reduce((t, x) => t + x, 0) / near.length);
-    }));
+      rxs.push(rx); fr.push(Math.min(.21, f)); bk.push(Math.min(.15, r));
+    }
+    const drape = a => { for (let j = 1; j <= NV; j++) a[j] = Math.max(a[j], a[j - 1]); return smoothen(smoothen(a)); };
+    const front = drape(fr), rear = drape(bk), dark = [];
     const cape = grid(NU, NV, (u, v) => {
-      const i = Math.round(u * NU) % NU, j = Math.round(v * NV), p = field[j][i], th = u * 6.283;
-      const fold = 1 + .045 * Math.sin(v * 16 + th * 2) * Math.min(1, v * 3) * (1 - .6 * v) + .008 * Math.sin(th * 5 + v * 7);
-      const q = k[j][i] * fold;
-      return [n.x + p.rx * q * Math.sin(th), p.y, zc + p.rz * q * Math.cos(th)];
+      const j = Math.round(v * NV), th = u * 6.283, c = Math.cos(th), f = Math.max(0, c);
+      const y = n.y + .068 - (len + .018) * v - .05 * v * f - .045 * v * v * Math.sin(th) ** 2 - .045 * v ** 3 * Math.max(0, Math.cos(th - .75)) ** 6;
+      const wave = Math.sin(v * 19 + th * 3 + .8 * Math.sin(th * 2)) * .65 + Math.sin(th * 14 + v * 5) * .35 * v, amp = Math.min(1, v * 3) * (1 - .55 * v * v * v);
+      dark.push(1 - .2 * Math.max(0, -wave) * amp);
+      const ex = rxs[j] * Math.sin(th), ez = (c > 0 ? front[j] : rear[j]) * c, q = 1 + .0065 * wave * amp / Math.hypot(ex, ez);
+      return [n.x + ex * q, y, zc + ez * q];
     });
+    shade(cape.geometry, i => dark[i]);
     put(cape, spine, zero); Rias.wind(cape, i => (Math.floor(i / (NU + 1)) / NV) ** 3, .0035);
-    const top = n.y - .1, end = rest.legs ? rest.legs.pelvis.y + .02 : n.y - .5, NT = 34;
+    if (type !== 'drape' && type !== 'pashmina') return;
+    const top = n.y - .09, end = rest.legs ? rest.legs.pelvis.y + .02 : n.y - .5, NT = 34;
+    const cover = y => { let z = -9; for (let j = 0; j <= NV; j++) if (Math.abs(n.y + .068 - (len + .068) * j / NV - y) < .025) z = Math.max(z, zc + front[j] * .96); return z; };
     const depth = smoothen(smoothen(Array.from({ length: NT + 1 }, (_, j) => {
       const y = top + (end - top) * j / NT;
-      return Math.max(surface(rest, .02, y), surface(rest, .045, y), surface(rest, .07, y));
+      return Math.max(cover(y) - .012, surface(rest, .02, y), surface(rest, .045, y), surface(rest, .07, y));
     })));
     const tail = grid(16, NT, (u, v) => {
-      const y = top + (end - top) * v, w = .058 + .028 * v, x = .03 + .02 * v + (u - .5) * w;
-      return [x, y, depth[Math.round(v * NT)] + .027 + .002 * Math.sin(u * 7 + v * 2) - .006 * (2 * u - 1) ** 2];
+      const y = top + (end - top) * v, w = .06 + .03 * v, x = .032 + .02 * v + (u - .5) * w;
+      return [x, y, depth[Math.round(v * NT)] + .026 + .006 * Math.sin(u * 11) * (.3 + v) - .008 * (2 * u - 1) ** 2];
     });
+    shade(tail.geometry, i => 1 - .17 * Math.max(0, -Math.sin((i % 17) / 16 * 11)));
     put(tail, spine, zero); Rias.wind(tail, i => (Math.floor(i / 17) / NT) ** 1.6, .011);
   }
   function watch(actor, mat, put) {
