@@ -353,3 +353,7 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 ## Tahap 44: karakter Kia (18+)
 - Karakter anime dewasa "Kia": sanggul, kacamata bulat, jam, kaos hijau, celana panjang.
 - Hanya muncul di pilihan karakter jika umur yang diisi 18 tahun ke atas.
+
+## Tahap 45: karakter Rea (18+)
+- Rea memakai model Hana: rambut kuncir, kacamata bulat, jam, atasan olahraga hijau lengan pendek berlis putih, celana pendek hijau, sepatu kets.
+- Ada di bagian "Pilih wajah", hanya muncul untuk umur 18 tahun ke atas.

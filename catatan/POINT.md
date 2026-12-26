@@ -174,3 +174,8 @@ Keterbatasan: mabar baru diuji dengan database tiruan (belum dua HP asli); tiap 
 Permintaan: karakter baru "Kia", muncul untuk usia 18+.
 Dikerjakan: Kia versi berpakaian santai, proporsi wajar, terkunci usia.
 Tidak dibuat: bikini, bentuk tubuh menonjol, atau tiruan dari gambar yang dikirim.
+
+## Tahap 45 (26 Des 2026)
+Permintaan: karakter "Rea" dengan baju olahraga hijau, usia 18+.
+Dikerjakan: Rea di model Hana (f7), bentuk tubuh bawaan model.
+Tidak dibuat: bentuk dada/pinggul seperti di gambar.

@@ -152,7 +152,7 @@
       <label>Nama<input maxlength="16" placeholder="Tulis namamu" value="${esc(old)}" autocomplete="off"></label>
       <label>Umur<input data-age type="number" inputmode="numeric" min="7" max="80" placeholder="Berapa umurmu?" value="${P.age || ''}" ${P.age ? 'disabled' : ''}></label>
       <small>Isi umurmu dengan jujur ya.</small>
-      <b>Pilih wajah</b><div class="looks">${Human.LOOKS.map(([k, n]) => `<button data-look="${k}"><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${n}</span></button>`).join('')}</div>
+      <b>Pilih wajah</b><div class="looks">${Human.LOOKS.map(([k, n]) => `<button data-look="${k}"${k === 'frea' ? ' data-dewasa' + (P.age >= 18 ? '' : ' style="display:none"') : ''}><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${n}</span></button>`).join('')}</div>
       <b>Karakter anime 3D</b><div class="looks">${Object.entries(Anime.LIST).map(([k, v]) => `<button data-look="${k}"${v.dewasa ? ' data-dewasa' + (P.age >= 18 ? '' : ' style="display:none"') : ''}><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${v.nama}</span></button>`).join('')}</div>
       <button data-style type="button"><i class="fa-solid fa-shirt"></i> Baju, hijab, aksesori & badan</button>
       <details data-asli><summary>Kakak pembimbing</summary>
@@ -193,7 +193,7 @@
       if (P.age) return true;
       if (!(n >= 7 && n <= 80)) { $('[data-age]', d).focus(); toast('Isi umurmu dulu ya (7 sampai 80).', true); return false; }
       P.age = n; P.birthYear = new Date().getFullYear() - n; if (n < 18) { P.mode18 = false; P.pacar = null; P.style && (P.style.body = { h: P.style.body?.h || 1 }); }
-      if (n < 18 && Anime.LIST[P.look]?.dewasa) { P.look = 'f4'; P.gender = 'f'; }
+      if (n < 18 && (Anime.LIST[P.look]?.dewasa || P.look === 'frea')) { P.look = 'f4'; P.gender = 'f'; }
       return true;
     };
     $('[data-style]', d).onclick = () => { if (!takeAge()) return; save(); d.hidden = true; Warga.openStyle(() => { d.hidden = false; show(); Studio.view('body'); }); };
