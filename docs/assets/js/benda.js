@@ -56,7 +56,7 @@ window.Benda = (() => {
   }
 
   // jongkok ada gunanya: cari barang jatuh di kolong, atau elus kucing
-  const KOLONG = [['kasur', -2.2, 1.65, 1.0], ['sofa', 4.25, .3, 1.0], ['meja', .25, -.9, .9], ['lemari', -3.2, -.55, .9], ['kulkas', 5.3, -1.9, .9]];
+  const KOLONG = [['kasur', -2.2, 2.0, 1.0], ['sofa', 4.25, .3, 1.0], ['meja', .25, -.9, .9], ['lemari', -3.2, -.22, .9], ['kulkas', 5.3, -1.9, .9]];
   let tombol, sasaran = null;
   function cekJongkok() {
     const a = typeof Room3D !== 'undefined' && Room3D.isActive() && Room3D.actor(), p = a?.crouch && Room3D.position();

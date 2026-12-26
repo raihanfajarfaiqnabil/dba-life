@@ -33,7 +33,7 @@
   map.setAttribute('aria-label', 'Peta, ketuk untuk menandai tujuan'); map.tabIndex = 0;
   document.body.append(map);
   const ROOM = [-4.5, 6.5, -3.5, 4.5];
-  const PLACES = [[0.25, -2.4, 'Laptop'], [-3.4, 1.65, 'Kasur'], [-4.0, -0.55, 'Lemari'], [-4.2, -1.9, 'Pintu'], [5.6, 0.3, 'Dapur']];
+  const PLACES = [[0.25, -2.4, 'Laptop'], [-3.4, 2.0, 'Kasur'], [-4.0, -0.22, 'Lemari'], [-4.2, -1.9, 'Pintu'], [5.6, 0.3, 'Dapur']];
   const NAMES = { home: 'Rumah', cafe: 'Kafe', office: 'Kantor', mall: 'Mall', wisata: 'Wisata', pond: 'Kolam' };
   /* Peta besar: ketuk untuk menandai tujuan */
   const big = Object.assign(document.createElement('div'), { id: 'bigMap', hidden: true });

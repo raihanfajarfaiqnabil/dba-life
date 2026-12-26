@@ -274,3 +274,9 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Perbaikan: kamera teras tidak lagi masuk atap, gerakan baru mengganti gerakan lama, tombol remot TV tidak terpotong di HP.
 - Belum diuji: HP asli, YouTube sungguhan, suara, AI Gemini, login Google.
 - Tahap 57b (27 Des 2026): mandi untuk 18+ kini terlihat. Karakter memakai kimono handuk tertutup, baju, hijab, sepatu, dan kaos kaki tampak di gantungan. Easter egg "Spa Time": ketuk bebek karet 3 kali. Di bawah 18 tetap di balik pintu. Tidak ada adegan lepas pakaian atau tampilan pakaian dalam.
+
+## Tahap 58 (27 Des 2026) — tata letak dari screenshot
+- Pintu kamar mandi diperlebar dan diberi kusen, tidak ada celah.
+- Tong sampah pindah ke dekat dapur. Kasur dan lemari digeser, sakelar tidak menempel kusen pintu.
+- Tembok depan diberi lukisan dan rak tanaman.
+- Gantungan baju kamar mandi pindah ke dinding kanan, bebek ke pojok.

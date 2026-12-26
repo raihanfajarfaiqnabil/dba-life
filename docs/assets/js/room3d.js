@@ -41,7 +41,7 @@ const Room3D = (() => {
   // [xMin, xMax, zMin, zMax, optionalPropNeed]
   const BLOCKS = [
     [-4.45, -2.35, 0.05, 3.20, 'bed'],    // kasur
-    [-4.45, -3.55, -1.10, 0.02],          // lemari pakaian
+    [-4.45, -3.55, -0.78, 0.34],          // lemari pakaian
     [-1.45, 1.90, -3.35, -1.60],          // meja kerja
     [-0.25, 0.75, -1.95, -1.14],          // kursi kerja
     [-2.90, -1.80, -3.35, -2.35],         // meja buku
@@ -70,7 +70,7 @@ const Room3D = (() => {
     feedCat:  { stand: [1.15, 2.20], look: [1.15, 1.55], label: 'Beri makan kucing', act: 'feedCat', dur: 3.0, need: 'cat' },
     plant:    { stand: [-1.62, -2.20], look: [-1.62, -2.95], label: 'Siram tanaman', act: 'plant', dur: 3, need: 'plant' },
     sleep:    { stand: [-1.96, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep', need: 'bed' },
-    wardrobe: { stand: [-3.10, -0.54], look: [-4.08, -0.54], label: 'Buka lemari & ganti outfit', act: 'wardrobe' },
+    wardrobe: { stand: [-3.10, -0.22], look: [-4.08, -0.22], label: 'Buka lemari & ganti outfit', act: 'wardrobe' },
     outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Pintu terkunci', act: 'outside' },
     sofa:     { stand: [4.25, 0.3], look: [4.25, -3.1], label: 'Sofa: duduk atau rebahan', act: 'sofa', need: 'sofa' },
     tvspot:   { stand: [3.1, -2.1], look: [4.25, -3.1], label: 'Nonton TV', act: 'watchTv', need: 'tv' },
@@ -80,7 +80,7 @@ const Room3D = (() => {
   };
   const MOVABLE = ['fridge', 'plant', 'server', 'guitar', 'cat', 'bed', 'sofa', 'tv', 'kitchen', 'snack', 'makan', 'sampah'];
   // letak awal yang lebih lega dibanding susunan lama
-  const LEGA = { sofa: { x: -.4, z: .35 }, kitchen: { z: .9 }, snack: { z: -.25 }, guitar: { z: 1.3 } };
+  const LEGA = { bed: { z: .35 }, sampah: { x: 10, z: 4.05 }, sofa: { x: -.4, z: .35 }, kitchen: { z: .9 }, snack: { z: -.25 }, guitar: { z: 1.3 } };
   const BLOCK_HOME = BLOCKS.map(b => b.slice()), SPOT_HOME = JSON.parse(JSON.stringify(SPOTS));
   let yaw = 0.48, pitch = 0.38, dist = 8.8, dragging = false, dragMoved = false, px = 0, py = 0;
 
@@ -850,7 +850,7 @@ const Room3D = (() => {
     wardrobeG.add(box(0.03, 0.24, 0.025, knobM, 0.368, 1.20, 0.055));
     wardrobeG.add(box(0.03, 0.03, 0.22, knobM, 0.368, 0.30, 0));
     addCS(wardrobeG, 0.98, 1.32, 0, 0, 0.6);
-    wardrobeG.position.set(-4.08, 0, -0.54);
+    wardrobeG.position.set(-4.08, 0, -0.22);
     wardrobeG.traverse(o => { if (o.isMesh) o.userData.act = 'wardrobe'; });
     scene.add(wardrobeG); clickables.push(wardrobeG);
 
@@ -2560,7 +2560,7 @@ const Room3D = (() => {
     updateBlink(playerRig, t, state === 'sleep', eyeOpen);
 
     // Bangun dari kasur: berdiri di samping tempat tidur
-    if (state !== 'sleep' && state !== 'lie' && !seated && charG.position.y > 0.5) charG.position.set(-1.96, 0, 1.65);
+    if (state !== 'sleep' && state !== 'lie' && !seated && charG.position.y > 0.5) charG.position.set(-1.96, 0, 2.0);
     if (!seated && !resting() && state !== 'sleep' && !job && charG.position.y < -0.05) charG.position.y = 0;
 
     // Update Kak Dini Tutor 3D, Quest Beacon, Pengunjung & Partikel

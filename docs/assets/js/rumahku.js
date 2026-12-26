@@ -15,7 +15,7 @@ window.Rumahku = (() => {
   }
 
   function panelSaklar(scene, clickables) {
-    const g = new T.Group(); g.position.set(-4.46, 1.35, -1.33); g.rotation.y = Math.PI / 2;   // menghadap ke dalam kamar
+    const g = new T.Group(); g.position.set(-4.46, 1.35, -1.12); g.rotation.y = Math.PI / 2;   // menghadap ke dalam kamar
     box(.4, .34, .025, std(0xf8fafc), 0, 0, 0, g);
     saklar = [['LAMPU', 'light'], ['AC', 'ac'], ['RGB', 'rgbStrip']].map(([label, act], i) => {
       const x = (i - 1) * .128, s = new T.Group(); s.position.set(x, .02, .022);
@@ -33,6 +33,18 @@ window.Rumahku = (() => {
     const sisi = [[11, .07, .05, 1, 3.74, -3.44], [11, .07, .05, 1, 3.74, 4.44], [.05, .07, 7.9, -4.44, 3.74, .5], [.05, .07, 7.9, 6.44, 3.74, .5]];
     for (const [w, h, d, x, y, z] of sisi) box(w, h, d, strip, x, y, z, induk).userData.shell = true;
     lampuRGB = [[-3.8, 3.4, -2.9], [5.8, 3.4, 3.8]].map(p => { const l = new T.PointLight(0x38bdf8, 0, 7, 1.4); l.position.set(...p); induk.parent ? induk.parent.add(l) : induk.add(l); return l; });
+  }
+  /* hiasan tembok di sekitar kamar mandi supaya tidak polos */
+  function kanvas(w, h, gambar) { const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); gambar(c.getContext('2d'), c.width, c.height); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: .7 })); }
+  function hiasan(induk) {
+    const kayu = std(0x8b5e3c, { roughness: .6 }), pot = std(0xc2410c), daun = std(0x2f855a, { roughness: .9 });
+    const bingkai = (w, h, x, y, z, gambar) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = Math.PI; const b = new T.Mesh(new T.PlaneGeometry(w + .1, h + .1), kayu); const a = kanvas(w, h, gambar); a.position.z = .006; g.add(b, a); induk.add(g); };
+    const sawah = (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#fbbf77'); l.addColorStop(.55, '#fde68a'); g.fillStyle = l; g.fillRect(0, 0, w, h); g.fillStyle = '#3f6c8f'; g.beginPath(); g.moveTo(0, h * .65); g.lineTo(w * .35, h * .25); g.lineTo(w * .65, h * .65); g.lineTo(w * .82, h * .4); g.lineTo(w, h * .65); g.fill(); for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#4d7c0f' : '#65a30d'; g.fillRect(0, h * (.62 + i * .08), w, h * .08); } };
+    const ombak = (g, w, h) => { g.fillStyle = '#bae6fd'; g.fillRect(0, 0, w, h); g.fillStyle = '#fef08a'; g.beginPath(); g.arc(w * .72, h * .25, h * .12, 0, 7); g.fill(); for (let i = 0; i < 4; i++) { g.fillStyle = ['#38bdf8', '#0ea5e9', '#0284c7', '#fcd9a0'][i]; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * (.5 + i * .14) + Math.sin(x / 22 + i) * 6); g.lineTo(w, h); g.fill(); } };
+    bingkai(.9, .62, 2.05, 2.05, 4.43, sawah); bingkai(.62, .8, 3.0, 2.0, 4.43, ombak); bingkai(.5, .5, 5.0, 1.45, 2.505, sawah);
+    // rak gantung dengan tanaman rambat
+    box(1.1, .05, .22, kayu, 3.0, 1.2, 4.33, induk);
+    for (const x of [2.62, 3.0, 3.38]) { const p = new T.Mesh(new T.CylinderGeometry(.08, .06, .13, 14), pot); p.position.set(x, 1.29, 4.33); induk.add(p); for (let j = 0; j < 9; j++) { const d = new T.Mesh(new T.SphereGeometry(.045, 8, 6), daun); d.scale.set(1, .5, 1); d.position.set(x + Math.cos(j * 2.1) * .07, 1.4 - (j % 4) * .07, 4.27 + Math.sin(j) * .05); induk.add(d); } }
   }
   function kabel(scene) {
     const m = std(0x0b0f19, { roughness: .7 });
@@ -97,7 +109,7 @@ window.Rumahku = (() => {
   });
 
   return {
-    build(t, { scene, clickables, shell, teras }) { T = t; panelSaklar(scene, clickables); lampuPlafon(shell); kabel(scene); if (teras) halaman(teras, clickables); },
+    build(t, { scene, clickables, shell, teras }) { T = t; panelSaklar(scene, clickables); lampuPlafon(shell); hiasan(shell); kabel(scene); if (teras) halaman(teras, clickables); },
     tick(t, dt) {
       if (!strip) return;
       const dev = P.roomDev || {}, m = mode(), w = WARNA[m]?.[1];

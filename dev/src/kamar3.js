@@ -19,8 +19,9 @@ window.Kamar3 = (() => {
     const tembok = (w, h, d, x, y, z) => { const o = box(w, h, d, dm(), x, y, z); o.castShadow = false; dinding.push(o); return o; };
     tembok(2.16, 2, .08, 5.43, 1, 2.55); tembok(.08, 2, .66, 4.35, 1, 2.88); tembok(.08, 2, .46, 4.35, 1, 4.27); tembok(.08, .24, .84, 4.35, 1.88, 3.62);
     const lantai = box(2.1, .02, 1.9, mat(0xffffff, { map: keramik('#94a3b8', '#64748b', 3), roughness: .35 }), 5.45, .012, 3.52); lantai.userData.floor = true;
-    pintu = new T.Group(); pintu.position.set(4.35, 0, 3.2);
-    box(.06, 1.74, .8, mat(0x8b5e3c), 0, .88, .4, pintu); sil(.035, .035, .08, mat(0xfbbf24, { metalness: .9, roughness: .2 }), -.06, .9, .68, pintu).rotation.z = Math.PI / 2;
+    pintu = new T.Group(); pintu.position.set(4.35, 0, 3.19);
+    const kusen = mat(0x5b3a22, { roughness: .8 }); for (const z of [3.18, 4.07]) box(.12, 1.82, .06, kusen, 4.35, .91, z).castShadow = false; box(.12, .07, .95, kusen, 4.35, 1.815, 3.625);
+    box(.06, 1.78, .87, mat(0x8b5e3c), 0, .89, .43, pintu); sil(.035, .035, .08, mat(0xfbbf24, { metalness: .9, roughness: .2 }), -.06, .9, .72, pintu).rotation.z = Math.PI / 2;
     tandai(pintu, 'wcPintu'); scene.add(pintu);
     const putih = mat(0xf8fafc, { roughness: .2 }), krom = mat(0xcbd5e1, { metalness: .9, roughness: .2 });
     const kloset = new T.Group(); sil(.2, .14, .36, putih, 0, .18, 0, kloset); const dudukan = new T.Mesh(new T.TorusGeometry(.17, .045, 10, 24), putih); dudukan.rotation.x = Math.PI / 2; dudukan.position.y = .39; kloset.add(dudukan); box(.14, .46, .4, putih, .24, .55, 0, kloset); sil(.03, .03, .03, krom, .24, .8, 0, kloset); kloset.position.set(6.12, 0, 4.0); scene.add(kloset); tandai(kloset, 'wcKloset');
@@ -34,7 +35,7 @@ window.Kamar3 = (() => {
     const pm = new T.Group(); box(.22, .3, .08, putih, 0, 0, 0, pm); ledPanas = box(.05, .05, .02, mat(0x38bdf8, { emissive: 0x38bdf8 }), 0, .07, .05, pm); pm.position.set(6.0, 1.45, 2.63); scene.add(pm); tandai(pm, 'wcPanas');
     const bk = new T.Group(), kuning = mat(0xfacc15, { roughness: .35 }); const badan = new T.Mesh(new T.SphereGeometry(.09, 16, 12), kuning); badan.scale.set(1.2, .8, 1); badan.position.y = .07; bk.add(badan);
     const kpl = new T.Mesh(new T.SphereGeometry(.055, 16, 12), kuning); kpl.position.set(.07, .17, 0); bk.add(kpl); box(.05, .02, .04, mat(0xf97316), .135, .16, 0, bk); for (const z of [-.028, .028]) box(.012, .012, .012, mat(0x111111), .115, .188, z, bk);
-    bk.position.set(6.2, 0, 3.4); bk.rotation.y = 2.6; scene.add(bk); tandai(bk, 'wcBebek'); ACT.wcBebek = () => window.Kamar3.bebek();
+    bk.position.set(4.62, 0, 4.28); bk.rotation.y = .7; scene.add(bk); tandai(bk, 'wcBebek'); ACT.wcBebek = () => window.Kamar3.bebek();
     lampuWC = new T.PointLight(0xfff1cf, 0, 3.2, 1.4); lampuWC.position.set(5.4, 1.9, 3.5); scene.add(lampuWC);
   }
 
@@ -68,10 +69,10 @@ window.Kamar3 = (() => {
   /* ----- Layar proyektor di dinding kiri ----- */
   function proyektor() {
     const c = window.Film.kanvas(), tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-    layar = new T.Mesh(new T.PlaneGeometry(2.3, 1.29), new T.MeshBasicMaterial({ map: tex, toneMapped: false })); layar.position.set(-4.47, 2.28, 1.7); layar.rotation.y = Math.PI / 2; scene.add(layar); layar.userData.tex = tex;
-    gulung = new T.Group(); sil(.055, .055, 2.4, mat(0xe2e8f0), 0, 0, 0, gulung).rotation.x = Math.PI / 2; gulung.position.set(-4.44, 2.98, 1.7); scene.add(gulung); tandai(gulung, 'proyektor'); tandai(layar, 'proyektor');
-    const badan = new T.Group(); box(.3, .14, .34, mat(0xf1f5f9), 0, 0, 0, badan); sil(.055, .055, .06, mat(0x0f172a, { metalness: .7 }), -.18, 0, 0, badan).rotation.z = Math.PI / 2; sil(.015, .015, .6, mat(0x64748b), 0, .36, 0, badan); badan.position.set(-2.2, 3.28, 1.7); scene.add(badan); tandai(badan, 'proyektor');
-    const geo = new T.BufferGeometry(), a = [-2.4, 3.28, 1.7], p = [[-4.46, 2.92, .55], [-4.46, 2.92, 2.85], [-4.46, 1.64, 2.85], [-4.46, 1.64, .55]], v = [];
+    layar = new T.Mesh(new T.PlaneGeometry(2.3, 1.29), new T.MeshBasicMaterial({ map: tex, toneMapped: false })); layar.position.set(-4.47, 2.28, 2.05); layar.rotation.y = Math.PI / 2; scene.add(layar); layar.userData.tex = tex;
+    gulung = new T.Group(); sil(.055, .055, 2.4, mat(0xe2e8f0), 0, 0, 0, gulung).rotation.x = Math.PI / 2; gulung.position.set(-4.44, 2.98, 2.05); scene.add(gulung); tandai(gulung, 'proyektor'); tandai(layar, 'proyektor');
+    const badan = new T.Group(); box(.3, .14, .34, mat(0xf1f5f9), 0, 0, 0, badan); sil(.055, .055, .06, mat(0x0f172a, { metalness: .7 }), -.18, 0, 0, badan).rotation.z = Math.PI / 2; sil(.015, .015, .6, mat(0x64748b), 0, .36, 0, badan); badan.position.set(-2.2, 3.28, 2.05); scene.add(badan); tandai(badan, 'proyektor');
+    const geo = new T.BufferGeometry(), a = [-2.4, 3.28, 2.05], p = [[-4.46, 2.92, .9], [-4.46, 2.92, 3.2], [-4.46, 1.64, 3.2], [-4.46, 1.64, .9]], v = [];
     for (let i = 0; i < 4; i++) v.push(...a, ...p[i], ...p[(i + 1) % 4]);
     geo.setAttribute('position', new T.Float32BufferAttribute(v, 3));
     sorot = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0xbfdbfe, transparent: true, opacity: .06, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending })); scene.add(sorot);
@@ -143,14 +144,22 @@ window.Kamar3 = (() => {
     window.Wardrobe.apply(a, { body: s.body, face: s.face, skin: s.skin, lip: s.lip, alis: s.alis, rambut: s.rambut, outfit: 'asli', top: '#f4f1ea', bottom: '#f4f1ea', motifTop: 'rajut', motifBottom: 'rajut', skirt: perempuan ? 'panjang' : '', hijab: 'none', acc: [], tas: '', shoes: kulit, sock: kulit, soft: 1, jubah: '#e9e5dc' });
     return true;
   }
+  let tSerat = null;
+  function seratKain() {
+    if (tSerat) return tSerat;
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 64; i += 3) { g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(i, 0, 1, 64); g.fillRect(0, i, 64, 1); }
+    tSerat = new T.CanvasTexture(c); tSerat.colorSpace = T.SRGBColorSpace; tSerat.wrapS = tSerat.wrapT = T.RepeatWrapping; tSerat.repeat.set(2, 3); return tSerat;
+  }
   function gantung() {
     const s = P.style || {}, a = aktorku(), o = window.Wardrobe?.OUTFITS?.[s.outfit];
     const atas = s.top || o?.[2]?.c || '#9f1239', bawah = s.bottom || o?.[3]?.c || '#27272a', hijab = s.hijab && s.hijab !== 'none' ? s.hijabColor || '#c98b8b' : null;
-    gantungan = new T.Group(); box(.86, .03, .03, mat(0xcbd5e1, { metalness: .9, roughness: .2 }), 5.68, 1.22, 2.63, gantungan);
-    box(.24, .5, .045, mat(atas, { roughness: .9 }), 5.42, .95, 2.645, gantungan); box(.2, .6, .04, mat(bawah, { roughness: .9 }), 5.69, .9, 2.645, gantungan);
-    if (hijab) box(.18, .42, .035, mat(hijab, { roughness: .85 }), 5.93, .99, 2.645, gantungan);
-    for (const x of [5.5, 5.66]) box(.11, .07, .24, mat(s.shoes || '#1f2937', { roughness: .5 }), x, .055, 2.78, gantungan);
-    for (const x of [5.84, 5.93]) box(.06, .03, .17, mat(s.sock || '#f8fafc', { roughness: 1 }), x, .035, 2.78, gantungan);
+    // rel di dinding kanan, di antara shower dan kloset, jadi tidak menimpa sakelar
+    gantungan = new T.Group(); box(.03, .03, .66, mat(0xcbd5e1, { metalness: .9, roughness: .2 }), 6.42, 1.32, 3.47, gantungan);
+    const kain = (warna, h, y, z, l = .18) => { box(.045, h, l, mat(warna, { roughness: .95, map: seratKain() }), 6.405, y, z, gantungan); box(.06, .05, l * .7, mat(warna, { roughness: .95 }), 6.405, 1.31, z, gantungan); };
+    kain(atas, .5, 1.06, 3.25); kain(bawah, .62, 1.0, 3.48); if (hijab) kain(hijab, .42, 1.1, 3.7, .15);
+    for (const z of [3.3, 3.45]) box(.24, .07, .11, mat(s.shoes || '#1f2937', { roughness: .5 }), 6.25, .055, z, gantungan);
+    for (const z of [3.62, 3.71]) box(.17, .03, .06, mat(s.sock || '#f8fafc', { roughness: 1 }), 6.25, .035, z, gantungan);
     scene.add(gantungan); a?.emote?.('senyum', 2);
   }
   function handuk(on) {
