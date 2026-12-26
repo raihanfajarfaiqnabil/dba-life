@@ -20,6 +20,7 @@ const Room3D = (() => {
   let mood = { hungry: false, tired: false };
   let headGlanceYaw = 0;
   let vis = null, tutorRig = null, beaconG = null, walkStuckT = 0;
+  let groutG = null, shellG = null;
   let curWeather = 'cerah', lastEnvMood = '', lastFloorKey = '', lastWallKey = '';
   let shakeAmt = 0, steamEmitT = 0, cookEmitT = 0, acEmitT = 0, plantEmitT = 0;
   let pSprinting = false;
@@ -28,7 +29,7 @@ const Room3D = (() => {
 
   const WEATHERS = ['cerah', 'mendung', 'hujan'];
   const OUTFITS = ['casual', 'hoodie', 'blazer', 'cyber', 'pajama'];
-  const HAIRSTYLES = ['short', 'spiky', 'long', 'bob'];
+  const HAIRSTYLES = ['short', 'spiky', 'long', 'bob', 'ponytail'];
   const input = { x: 0, y: 0 }, keys = new Set();
 
   // Dimensi studio WFH: x [-4.5 .. 6.5] (11m), z [-3.5 .. 4.5] (8m)
@@ -65,11 +66,18 @@ const Room3D = (() => {
     plant:    { stand: [-1.62, -2.20], look: [-1.62, -2.95], label: 'Siram tanaman', act: 'plant', dur: 3, need: 'plant' },
     sleep:    { stand: [-1.96, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep' },
     wardrobe: { stand: [-3.10, -0.54], look: [-4.08, -0.54], label: 'Buka lemari & ganti outfit', act: 'wardrobe' },
-    outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Keluar rumah', act: 'outside' }
+    outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Keluar rumah', act: 'outside' },
+    sofa:     { stand: [4.25, 0.3], look: [4.25, -3.1], label: 'Sofa: duduk atau rebahan', act: 'sofa', need: 'sofa' },
+    tvspot:   { stand: [3.1, -2.1], look: [4.25, -3.1], label: 'Nonton TV', act: 'watchTv', need: 'tv' },
+    chairrest:{ stand: [1.25, -1.45], look: [0.25, -1.55], label: 'Duduk santai di kursi', act: 'chairRest' },
+    mie:      { stand: [0.9, 0.9], look: [0.9, 3.0], label: 'Makan mie ayam', act: 'food', dur: 6, need: '_never' }
   };
   let yaw = 0.48, pitch = 0.38, dist = 8.8, dragging = false, dragMoved = false, px = 0, py = 0;
 
   const WALLS = {
+    pink:  { c: [0xb9788c, 0xa56a7e], preset: 'plaster' },
+    putih: { c: [0xb4ad9d, 0xa49d8e], preset: 'plaster' },
+    langit:{ c: [0x4f86b0, 0x44769c], preset: 'plaster' },
     navy:  { c: [0x24344d, 0x1c293f], preset: 'plaster' },
     cream: { c: [0x595246, 0x4b4439], preset: 'plaster' },
     sage:  { c: [0x23443d, 0x1a352f], preset: 'plaster' },
@@ -77,6 +85,7 @@ const Room3D = (() => {
     loft:  { c: [0x5c362a, 0x4a2a20], preset: 'brick' }
   };
   const FLOORS = {
+    keramik:{ c: 0xd9d4ca, preset: 'marble', rx: 3, ry: 2, rough: 0.34, metal: 0.04, env: 1.05, bump: 0.006 },
     oak:    { c: 0x7c583c, preset: 'wood',   rx: 4, ry: 3, rough: 0.92, metal: 0.06, env: 0.72, bump: 0.032 },
     walnut: { c: 0x4c301f, preset: 'wood',   rx: 4, ry: 3, rough: 0.86, metal: 0.08, env: 0.80, bump: 0.032 },
     slate:  { c: 0x3b495e, preset: 'slate',  rx: 5, ry: 4, rough: 0.88, metal: 0.14, env: 0.78, bump: 0.028 },
@@ -341,9 +350,30 @@ const Room3D = (() => {
     hBob.add(box(0.36, 0.072, 0.08, hairM, 0, 0.15, -0.19));
     hairPivot.add(hBob); hairGroups.bob = hBob;
 
-    const eyeM = new THREE.MeshBasicMaterial({ color: 0x111827 });
-    const eyeL = box(0.045, 0.048, 0.03, eyeM, -0.08, 0.01, -0.23);
-    const eyeR = box(0.045, 0.048, 0.03, eyeM, 0.08, 0.01, -0.23);
+    const hPony = new THREE.Group();
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), hairM);
+    tail.scale.set(1, 1.7, 0.85); tail.position.set(0, -0.1, 0.31); tail.rotation.x = -0.3; tail.castShadow = true;
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), hairM); knot.position.set(0, 0.08, 0.27);
+    hPony.add(tail, knot, box(0.12, 0.035, 0.12, mat(0xec4899), 0, 0.055, 0.29));
+    for (const x of [-0.22, 0.22]) hPony.add(box(0.05, 0.22, 0.07, hairM, x, -0.02, -0.1));
+    hairPivot.add(hPony); hairGroups.ponytail = hPony;
+
+    // Rambut dasar penuh (belakang kepala tidak botak), poni, telinga, hidung, alis, mata
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.265, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.36), hairM);
+    crown.position.set(0, 0.015, 0); hG.add(crown);
+    const back = new THREE.Mesh(new THREE.SphereGeometry(0.262, 20, 14, 0, Math.PI, Math.PI * 0.12, Math.PI * 0.66), hairM);
+    back.castShadow = true; hG.add(back);   // phi 0..PI = sisi +z (belakang kepala)
+    [[-0.11, 0.17, -0.19, 0.5], [0.0, 0.2, -0.19, 0.12], [0.11, 0.17, -0.19, -0.45]].forEach(([x, y, z, rz]) => {
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), hairM);
+      tuft.scale.set(1.15, 0.55, 0.7); tuft.position.set(x, y, z); tuft.rotation.z = rz; hG.add(tuft);
+    });
+    for (const x of [-0.242, 0.242]) { const ear = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), skinM); ear.position.set(x, -0.015, 0); ear.scale.z = 0.7; hG.add(ear); }
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), skinM); nose.position.set(0, -0.035, -0.238); hG.add(nose);
+    const browM = new THREE.MeshBasicMaterial({ color: 0x3b2316 }), whiteM = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    for (const x of [-0.08, 0.08]) hG.add(box(0.07, 0.014, 0.012, browM, x, 0.062, -0.232), box(0.066, 0.052, 0.012, whiteM, x, 0.008, -0.226));
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0x2b1a10 });
+    const eyeL = box(0.032, 0.044, 0.02, eyeM, -0.08, 0.008, -0.236);
+    const eyeR = box(0.032, 0.044, 0.02, eyeM, 0.08, 0.008, -0.236);
     const mouth = box(0.1, 0.022, 0.02, new THREE.MeshBasicMaterial({ color: 0x9f1239 }), 0, -0.09, -0.225);
     eyeL.castShadow = eyeR.castShadow = mouth.castShadow = false;
     hG.add(eyeL, eyeR, mouth);
@@ -608,6 +638,25 @@ const Room3D = (() => {
     const trimM = pbrMat('wood', 0x1a2234, { repeatX: 4, repeatY: 1, roughness: 0.78, metalness: 0.06 });
     scene.add(box(11.0, 0.12, 0.04, trimM, ROOM.cx, 0.06, -3.48));
     scene.add(box(0.04, 0.12, 8.0, trimM, -4.48, 0.06, ROOM.cz));
+
+    // Dinding depan & kanan + plafon (tanpa bayangan agar cahaya matahari tetap masuk)
+    shellG = new THREE.Group();
+    const frontW = box(11.18, 4.0, 0.18, wallBackM, ROOM.cx, 1.9, 4.59), rightW = box(0.18, 4.0, 8.0, wallLeftM, 6.59, 1.9, ROOM.cz);
+    const ceil = box(11.18, 0.12, 8.36, pbrMat('plaster', 0xcfd6e4, { repeatX: 4, repeatY: 3, roughness: 0.95 }), ROOM.cx, 3.96, ROOM.cz);
+    shellG.add(frontW, rightW, ceil);
+    const gypM = mat(0xf1f5f9, { rough: 0.8 });
+    for (const z of [-3.44, 4.44]) shellG.add(box(11.0, 0.1, 0.12, gypM, ROOM.cx, 3.85, z));
+    for (const x of [-4.44, 6.44]) shellG.add(box(0.12, 0.1, 8.0, gypM, x, 3.85, ROOM.cz));
+    shellG.add(box(2.4, 1.5, 0.05, hdrGlow(0x93c5fd, 0.55), -1.2, 2.2, 4.48), box(0.07, 1.5, 0.08, gypM, -1.2, 2.2, 4.46), box(2.5, 0.09, 0.1, gypM, -1.2, 1.42, 4.46));
+    shellG.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.shell = true; } });
+    scene.add(shellG);
+    // Nat ubin keramik
+    groutG = new THREE.Group();
+    const groutM = mat(0x8b8578, { rough: 0.9 });
+    for (let x = ROOM.minX + 1; x < ROOM.maxX; x += 1) groutG.add(box(0.018, 0.004, 8.0, groutM, x, 0.002, ROOM.cz));
+    for (let z = ROOM.minZ + 1; z < ROOM.maxZ; z += 1) groutG.add(box(11.0, 0.004, 0.018, groutM, ROOM.cx, 0.002, z));
+    groutG.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.floor = true; } });
+    scene.add(groutG);
 
     // Lampu langit-langit (selalu ada) + saklar dinding
     ceilFixture = new THREE.Group();
@@ -881,7 +930,13 @@ const Room3D = (() => {
       g.add(box(0.14, 0.19, 0.07, pbrMat('fabric', 0xf59e0b, { roughness: 0.65 })), box(0.146, 0.055, 0.074, mat(0xfef08a, { rough: 0.5 }), 0, 0.025, 0));
       return g;
     };
-    handItem = { eat: bread(), water: glass(), read: book(), plant: can(), cook: spatula(), feedCat: catFoodPouch() };
+    const noodleBowl = () => {
+      const g = new THREE.Group();
+      g.add(cyl(0.14, 0.08, 0.1, mat(0xdc2626, { rough: 0.35 }), 0, 0, 0, 18), cyl(0.125, 0.125, 0.02, mat(0xfacc15, { rough: 0.6 }), 0, 0.05, 0, 18));
+      g.add(box(0.012, 0.22, 0.012, mat(0xa16207), 0.05, 0.14, 0), box(0.012, 0.22, 0.012, mat(0xa16207), 0.085, 0.13, 0), box(0.06, 0.02, 0.05, mat(0x22c55e), -0.04, 0.065, 0.02));
+      return g;
+    };
+    handItem = { eat: bread(), water: glass(), read: book(), plant: can(), cook: spatula(), feedCat: catFoodPouch(), mie: noodleBowl() };
     for (const m of Object.values(handItem)) { m.position.set(0, -0.28, -0.09); m.visible = false; elbR.add(m); }
 
     charG.position.set(CHAIR.x, -0.02, CHAIR.z);
@@ -1099,7 +1154,7 @@ const Room3D = (() => {
     tvLight.position.set(0, 0.75, 0.65);
     tvG.add(tvLight);
     tvG.position.set(4.25, 0.58, -3.14);
-    tvG.traverse(o => { if (o.isMesh) o.userData.act = 'tv'; });
+    tvG.traverse(o => { if (o.isMesh) o.userData.act = 'watchTv'; });
     scene.add(tvG); props.tv = tvG; clickables.push(tvG);
 
     // 3. Gaming PC (Tempered Glass Physical Tower + Dual Monitor + HDR RGB Fans/Keyboard)
@@ -1199,7 +1254,8 @@ const Room3D = (() => {
     const pil2 = box(0.32, 0.30, 0.12, pbrMat('fabric', 0x38bdf8, { roughness: 0.9 }), 0.78, 0.68, 0.14); pil2.rotation.z = -0.22; pil2.rotation.y = -0.25; sofaG.add(pil2);
     addCS(sofaG, 2.65, 1.32, 0, 0, 0.6);
     sofaG.position.set(4.25, 0, 1.35);
-    scene.add(sofaG); props.sofa = sofaG;
+    sofaG.traverse(o => { if (o.isMesh) o.userData.act = 'sofa'; });
+    scene.add(sofaG); props.sofa = sofaG; clickables.push(sofaG);
 
     // 6. Kulkas Mini Enamel Physical + Chrome di ujung kanan belakang (SPOT 'fridge' -> act 'eat')
     const frG = new THREE.Group();
@@ -1325,7 +1381,8 @@ const Room3D = (() => {
       applyPackToMat(wallLeftM, wCfg.preset, { c: wCfg.c[1], rx: 3, ry: 2, bump: wCfg.preset === 'brick' ? 0.036 : 0.02 });
       lastWallKey = wKey;
     }
-    const fKey = FLOORS[cfg.floor] ? cfg.floor : 'oak';
+    const fKey = FLOORS[cfg.floor] ? cfg.floor : 'keramik';
+    if (groutG) groutG.visible = fKey === 'keramik';
     if (fKey !== lastFloorKey && floorM) {
       const fCfg = FLOORS[fKey];
       applyPackToMat(floorM, fCfg.preset, fCfg);
@@ -1481,7 +1538,21 @@ const Room3D = (() => {
     beaconG.visible = true;
   }
   const heading = (dx, dz) => Math.atan2(-dx, -dz);
-  function getUp() { if (!seated) return; seated = false; charG.position.set(CHAIR.x - 0.85, 0, -0.85); }
+  const resting = () => state === 'lie' || state === 'watch';
+  function getUp() {
+    if (resting()) {
+      if (charG.position.x > 2) charG.position.set(4.25, 0, 0.3); else if (charG.position.x < -2) charG.position.set(-1.96, 0, 1.65); else charG.position.set(CHAIR.x - 0.85, 0, -0.85);
+      charG.rotation.set(0, 0, 0); state = 'stand'; seated = false; return;
+    }
+    if (!seated) return; seated = false; charG.position.set(CHAIR.x - 0.85, 0, -0.85);
+  }
+  // rebahan (kasur/sofa) dan duduk nonton TV
+  let restSpot = 'bed';
+  function rest(kind, where) {
+    if (!charG) return;
+    getUp(); job = null; doorJob = null; walkTarget = null; stateT = 0; seated = false;
+    state = kind; restSpot = where;
+  }
 
   // Berjalan ke benda lalu memainkan animasinya
   function perform(kind) {
@@ -1499,6 +1570,7 @@ const Room3D = (() => {
   function setState(next, target) {
     if (!charG) return;
     if (next === 'coffee') return perform('coffee');
+    if (resting()) getUp();
     doorJob = null;
     job = null; state = next; stateT = 0;
     if (target) { getUp(); walkTarget = target; }
@@ -1541,7 +1613,7 @@ const Room3D = (() => {
     const dy = (Number(dYaw) || 0) * camK(), dp = (Number(dPitch) || 0) * camK() * (P.camInv ? -1 : 1);
     if (camMode === 'bebas') {
       yaw += dy;
-      pitch = Math.max(0.16, Math.min(1.25, pitch + dp));
+      pitch = Math.max(-0.12, Math.min(1.35, pitch + dp));
     } else if (camMode === 'atas') {
       sway.yaw += dy;
       sway.pitch = Math.max(-0.25, Math.min(0.85, sway.pitch + dp));
@@ -1840,8 +1912,10 @@ const Room3D = (() => {
   }
 
   function move(dt, t) {
-    let x = input.x + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
-    let y = input.y + (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+    const rx = (keys.has('arrowright') ? 1 : 0) - (keys.has('arrowleft') ? 1 : 0), ry = (keys.has('arrowdown') ? 1 : 0) - (keys.has('arrowup') ? 1 : 0);
+    if (rx || ry) orbit(rx * 2.2 * dt, ry * 1.3 * dt);
+    let x = input.x + (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
+    let y = input.y + (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0);
     const len = Math.hypot(x, y);
     if (len < 0.15 || state === 'sleep') { pSprinting = false; return false; }
     pSprinting = (keys.has('shift') || len > 0.88) && !mood.tired;
@@ -1969,7 +2043,7 @@ const Room3D = (() => {
     if (holding && u > 1.1 && u < end - 0.9) {
       const sip = (Math.sin((u - 1.1) * 3.4 - Math.PI / 2) + 1) / 2;
       if (itemKey === 'coffee' || itemKey === 'water') { rx = 0.55 + sip * 0.55; ex = 1.0 + sip * 0.85; head = sip * 0.28; }
-      if (itemKey === 'eat') { rx = 0.5 + sip * 0.5; ex = 1.1 + sip * 0.9; head = Math.sin(u * 14) * 0.05; }
+      if (itemKey === 'eat' || itemKey === 'mie') { rx = 0.5 + sip * 0.5; ex = 1.1 + sip * 0.9; head = Math.sin(u * 14) * 0.05; }
       if (itemKey === 'read') { rx = 0.55; ex = 1.15; head = -0.38; armL.rotation.set(0.55, 0, 0.3); elbL.rotation.x = 1.15; }
       if (itemKey === 'plant') {
         rx = 0.95 + Math.sin(u * 5) * 0.1; ex = 0.3; bend = 0.3; head = -0.3;
@@ -2052,16 +2126,20 @@ const Room3D = (() => {
       _camPos.set(ROOM.cx + Math.sin(a) * Math.sin(tilt) * d, Math.cos(tilt) * d + 1.0, 0.35 + Math.cos(a) * Math.sin(tilt) * d);
       _camLook.set(ROOM.cx, 0.2, 0.35);
     } else {
-      const d = dist * Math.max(1, 1.05 / aspect), a = yaw + sway.yaw, p = Math.max(0.16, Math.min(1.25, pitch + sway.pitch));
-      _camPos.set(ROOM.cx + Math.sin(a) * Math.cos(p) * d, Math.sin(p) * d + 1.1, 0.15 + Math.cos(a) * Math.cos(p) * d);
-      _camLook.set(ROOM.cx, 0.95, 0.15);
-      // kamera ikut karakter, seperti game orang ketiga
-      const ox = (c.x - ROOM.cx) * 0.55, oz = (c.z - 0.15) * 0.55;
-      _camPos.x += ox; _camPos.z += oz; _camLook.x += ox; _camLook.z += oz;
+      // Orbit 360 derajat: karakter selalu di tengah layar, kamera tetap di dalam ruangan
+      const d = dist * 0.56, a = yaw + sway.yaw, p = Math.max(-0.12, Math.min(1.35, pitch + sway.pitch));
+      const ty = seated ? 1.15 : 1.0 + Math.min(0.2, c.y * 0.3);
+      const hx = Math.sin(a) * Math.cos(p) * d, hz = Math.cos(a) * Math.cos(p) * d;
+      const px2 = Math.max(ROOM.minX + 0.25, Math.min(ROOM.maxX - 0.25, c.x + hx));
+      const pz2 = Math.max(ROOM.minZ + 0.25, Math.min(ROOM.maxZ - 0.25, c.z + hz));
+      const lost = Math.max(0, Math.hypot(hx, hz) - Math.hypot(px2 - c.x, pz2 - c.z));
+      _camPos.set(px2, Math.max(0.35, Math.min(3.7, ty + Math.sin(p) * d + 0.35 + lost * 0.5)), pz2);
+      _camLook.set(c.x, ty, c.z);
     }
+    if (shellG) shellG.visible = camMode !== 'atas';
 
     headG.visible = true;
-    updateFov(fast ? 47 : 42, dt);
+    updateFov((fast ? 5 : 0) + (camMode !== 'atas' && aspect < 0.85 ? 58 : 44), dt);
     if (!_camInit) { _curCam.copy(_camPos); _curLook.copy(_camLook); _camInit = true; }
     else {
       _curCam.x = dVal(_curCam.x, _camPos.x, 9.5, dt);
@@ -2312,6 +2390,21 @@ const Room3D = (() => {
       elbL.rotation.x = dVal(elbL.rotation.x, 0, 12, dt); elbR.rotation.x = dVal(elbR.rotation.x, 0, 12, dt);
       upperG.rotation.z = dVal(upperG.rotation.z, s * 0.6, 12, dt);
       if (stateT > 2.8) { state = 'stand'; stateT = 0; }
+    } else if (state === 'lie' || state === 'watch') {
+      relax(dt); upperG.rotation.set(0, 0, 0); headG.rotation.set(0, 0, 0); upperG.rotation.x = 0;
+      if (state === 'lie') {
+        if (restSpot === 'sofa') { charG.position.set(3.45, 0.68, 1.35); charG.rotation.set(Math.PI / 2, -Math.PI / 2, 0); }
+        else { charG.position.set(-3.45, 0.82, 2.25); charG.rotation.set(Math.PI / 2, Math.PI, 0); }
+        armL.rotation.set(-0.5, 0, -0.25); armR.rotation.set(-0.5, 0, 0.25); elbL.rotation.x = elbR.rotation.x = 1.5;
+        for (const l of [legL, legR, kneeL, kneeR]) l.rotation.x = 0;
+        kneeL.rotation.x = -0.6; legL.rotation.x = 0.35;
+      } else {
+        const onSofa = !!props.sofa?.visible;
+        charG.position.set(4.25, onSofa ? -0.12 : -0.56, onSofa ? 1.2 : 0.2); charG.rotation.set(0, 0, 0);
+        legL.rotation.x = legR.rotation.x = 1.5; kneeL.rotation.x = kneeR.rotation.x = onSofa ? -1.5 : -0.05;
+        armL.rotation.set(0.5, 0, -0.12); armR.rotation.set(0.5, 0, 0.12); elbL.rotation.x = elbR.rotation.x = 0.7;
+        headG.rotation.y = Math.sin(t * 0.5) * 0.12;
+      }
     } else if (state === 'sleep') {
       charG.position.set(-3.45, 0.82, 2.25); charG.rotation.set(Math.PI / 2, Math.PI, 0);
       hipsG.position.y = 0; hipsG.rotation.set(0, 0, 0); upperG.rotation.set(0, 0, 0); headG.rotation.set(0, 0, 0);
@@ -2354,7 +2447,8 @@ const Room3D = (() => {
     updateBlink(playerRig, t, state === 'sleep', eyeOpen);
 
     // Bangun dari kasur: berdiri di samping tempat tidur
-    if (state !== 'sleep' && !seated && charG.position.y > 0.5) charG.position.set(-1.96, 0, 1.65);
+    if (state !== 'sleep' && state !== 'lie' && !seated && charG.position.y > 0.5) charG.position.set(-1.96, 0, 1.65);
+    if (!seated && !resting() && state !== 'sleep' && !job && charG.position.y < -0.05) charG.position.y = 0;
 
     // Update Kak Dini Tutor 3D, Quest Beacon, Pengunjung & Partikel
     updateTutor(dt, t);
@@ -2378,6 +2472,7 @@ const Room3D = (() => {
   // Benda terdekat yang bisa dipakai
   function nearby() {
     if (!active || !charG || state === 'sleep' || state === 'use' || state === 'walk') return null;
+    if (resting()) return { key: 'up', label: 'Bangun / berdiri', act: 'standUp' };
     if (seated) return null;
     let best = null, bd = 1.15;
     for (const [k, sp] of Object.entries(SPOTS)) {
@@ -2435,7 +2530,7 @@ const Room3D = (() => {
       const dx = e.clientX - px, dy = e.clientY - py;
       if (Math.hypot(dx, dy) > 4) dragMoved = true;
       const sx = dx * camK(), sy = dy * camK() * (P.camInv ? -1 : 1);
-      if (camMode === 'bebas') { yaw -= sx * 0.007; pitch = Math.max(0.16, Math.min(1.25, pitch + sy * 0.006)); }
+      if (camMode === 'bebas') { yaw -= sx * 0.007; pitch = Math.max(-0.12, Math.min(1.35, pitch + sy * 0.006)); }
       else if (camMode === 'atas') { sway.yaw -= sx * 0.007; sway.pitch = Math.max(-0.25, Math.min(0.85, sway.pitch + sy * 0.005)); }
       px = e.clientX; py = e.clientY;
     };
@@ -2530,7 +2625,7 @@ const Room3D = (() => {
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
   return {
-    mount, unmount, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
+    mount, unmount, rest, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
     stick(x, y) { input.x = x; input.y = y; },
     key(k, down) { down ? keys.add(k) : keys.delete(k); },

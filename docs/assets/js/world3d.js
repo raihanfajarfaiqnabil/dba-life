@@ -44,6 +44,8 @@ const World3D = (() => {
     tutor:  { x: -2.0, z: 2.3, label: 'Tanya Kak Dini (Tutor)', act: () => window.openMapTutor?.() },
     cafe:   { x: -8.5, z: 8.2, label: 'Masuk Kafe DBA', act: () => openCafe() },
     office: { x: 8.5, z: -0.3, label: 'Masuk Kantor Server', act: () => openOffice() },
+    mall:   { x: 20, z: 0.6, label: 'Masuk DBA Town Square (mall)', act: () => window.openMall?.() },
+    wisata: { x: -20, z: 0.6, label: 'Wisata Bukit Data', act: () => window.openWisata?.() },
     pond:   { x: 0, z: 9.6, label: 'Santai di Kolam Taman', act: () => { if (typeof tick === 'function') tick(5, 8, 12, 0); if (typeof save === 'function') save(); toast('Menikmati angin segar di Kolam Taman! +8 Energi, +12 Fokus'); } }
   };
 
@@ -153,7 +155,7 @@ const World3D = (() => {
     g.closePath();
   }
   function resolveWorldCollision(pos, r = 0.42) {
-    pos.x = Math.max(-18.2, Math.min(18.2, pos.x));
+    pos.x = Math.max(-27, Math.min(27, pos.x));
     pos.z = Math.max(-0.72, Math.min(14.75, pos.z));
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < WORLD_AABBS.length; i++) {
@@ -310,6 +312,8 @@ const World3D = (() => {
 
     const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.242, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.57), hm);
     hairCap.position.y = 0.02; hairCap.castShadow = true; hairSpringG.add(hairCap);
+    const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.245, 16, 12, Math.PI, Math.PI, Math.PI * 0.2, Math.PI * 0.56), hm);
+    backHair.castShadow = true; hairSpringG.add(backHair);   // sisi -z = belakang kepala
     const isFemale = gender === 'f' || gender === 'female' || gender === 'perempuan';
     if (isFemale) {
       hairSpringG.add(box(0.42, 0.38, 0.15, hm, 0, -0.09, -0.14));
@@ -620,7 +624,8 @@ const World3D = (() => {
     const col = new THREE.Color();
 
     // 1. Instanced Trees: Trunks + Dual-Tier Swaying Crowns (SSS + WindSway) + Batched Contact Shadows
-    const tCount = TREE_SPOTS.length;
+    const trees = TREE_SPOTS.filter(([x, z]) => !(Math.abs(x) > 13.5 && z < 13));   // lahan mall & wisata
+    const tCount = trees.length;
     const barkMat = Gfx3D.makePBRMaterial('bark', { color: 0x5c3d28, repeatX: 1, repeatY: 2, roughness: 0.94 });
     const foliageMat = Gfx3D.makePBRMaterial('foliage', {
       color: 0x2f8145, repeatX: 2, repeatY: 2, roughness: 0.84,
@@ -643,7 +648,7 @@ const World3D = (() => {
 
     const leafPalette = [0xffffff, 0xe8f9e4, 0xd8f3dc, 0xf2fce8, 0xcbecc8];
     for (let i = 0; i < tCount; i++) {
-      const [tx, tz, sc] = TREE_SPOTS[i];
+      const [tx, tz, sc] = trees[i];
       const ry = (i * 1.618) % (Math.PI * 2);
 
       dummy.position.set(tx, 0.76 * sc, tz);
@@ -744,7 +749,7 @@ const World3D = (() => {
     const stonePalette = [0xffffff, 0xe2e8f0, 0xd4dde8, 0xf1f5f9];
     // Register collider pohon & batu & pagar & tiang lampu agar karakter tidak pernah tembus
     WORLD_CIRCLES.length = 0;
-    TREE_SPOTS.forEach(([tx, tz, sc]) => WORLD_CIRCLES.push([tx, tz, 0.34 * sc]));
+    TREE_SPOTS.filter(([x, z]) => !(Math.abs(x) > 13.5 && z < 13)).forEach(([tx, tz, sc]) => WORLD_CIRCLES.push([tx, tz, 0.34 * sc]));
     for (let i = 0; i < boulderSpots.length; i++) {
       const [bx, bz, sx, sy, sz] = boulderSpots[i];
       WORLD_CIRCLES.push([bx, bz, Math.max(sx, sz) * 0.44]);
@@ -1177,6 +1182,9 @@ const World3D = (() => {
     scene.add(makeHouse(-8.5, 11.5, { wallPreset: 'wood', wallColor: 0x5c341d, roofColor: 0xd97706, title: 'Kafe DBA', tag: 'cafe', rotY: Math.PI, style: 'cafe' }));
     scene.add(makeHouse(8.5, 11.5, { wallPreset: 'plaster', wallColor: 0xf1f5f9, roofColor: 0x7e22ce, title: 'Rumah Nadia', tag: 'nadia', rotY: Math.PI, style: 'house' }));
 
+    buildTown();
+    syncHome();
+
     // Scenic stone-rimmed Shallow Park Pond with animated caustics & planar reflection
     buildParkPond();
 
@@ -1370,6 +1378,67 @@ const World3D = (() => {
     $('#offChallenge', m).onclick = () => { close(); exit(); startSpeedChallenge(); };
   }
 
+  /* ---------- Mall, wisata, dan upgrade rumah ---------- */
+  let homeG = null, wheelG = null;
+  function sign(text, x, y, z, w = 6, bg = '#0f172a') {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 512, 96);
+    g.fillStyle = '#fff'; g.font = 'bold 44px Inter,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 50);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 96 / 512), new THREE.MeshBasicMaterial({ map: tex }));
+    m.position.set(x, y, z); return m;
+  }
+  function buildTown() {
+    const mall = new THREE.Group();
+    const wall = mat(0xe7ddd0, 0.8), glass = new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.12, metalness: 0.6, emissive: 0x1d4ed8, emissiveIntensity: 0.25 });
+    mall.add(box(9, 5.2, 3.6, wall, 0, 2.6, 0), box(9.3, 0.35, 3.9, mat(0x334155, 0.5), 0, 5.35, 0));
+    for (let i = -3; i <= 3; i++) { if (i) mall.add(box(0.95, 1.5, 0.06, glass, i * 1.2, 1.1, 1.82, false)); mall.add(box(0.95, 1.3, 0.06, glass, i * 1.2, 3.2, 1.82, false)); }
+    mall.add(box(1.4, 2.0, 0.08, mat(0x0f172a, 0.3, 0.6), 0, 1.0, 1.82), box(2.6, 0.16, 1.0, mat(0xdc2626, 0.6), 0, 2.2, 2.2), sign('DBA TOWN SQUARE', 0, 4.55, 1.86, 6, '#b91c1c'));
+    mall.position.set(20, 0, -2.9); scene.add(mall);
+    WORLD_AABBS.push([15.5, 24.5, -4.7, -1.05]);
+    const park = new THREE.Group();
+    wheelG = new THREE.Group(); wheelG.position.set(0, 4.2, 0);
+    const steel = mat(0xf8fafc, 0.4, 0.5);
+    wheelG.add(new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.09, 8, 48), steel));
+    const cabins = [0xef4444, 0xfacc15, 0x22c55e, 0x3b82f6, 0xa855f7, 0xec4899, 0x14b8a6, 0xf97316];
+    cabins.forEach((col, i) => {
+      const a = i / cabins.length * Math.PI * 2, spoke = box(0.07, 3.1, 0.07, steel, Math.cos(a) * 1.55, Math.sin(a) * 1.55, 0);
+      spoke.rotation.z = a - Math.PI / 2; wheelG.add(spoke);
+      const cab = box(0.75, 0.65, 0.6, mat(col, 0.5), Math.cos(a) * 3.1, Math.sin(a) * 3.1, 0); cab.userData.cab = true; wheelG.add(cab);
+    });
+    wheelG.children[0].onBeforeRender = () => { const r = performance.now() * 0.00012; wheelG.rotation.z = r; wheelG.children.forEach(o => { if (o.userData.cab) o.rotation.z = -r; }); };
+    for (const s of [-1, 1]) { const leg = box(0.18, 4.6, 0.18, mat(0x64748b, 0.4, 0.7), s * 1.0, 2.1, -0.3); leg.rotation.z = s * 0.44; park.add(leg); }
+    park.add(wheelG, sign('WISATA BUKIT DATA', 0, 0.75, 1.5, 4.6, '#047857'));
+    park.position.set(-20, 0, -3); scene.add(park);
+    WORLD_AABBS.push([-23.4, -16.6, -4.5, -1.3]);
+  }
+  function syncHome() {
+    if (!scene) return;
+    if (homeG) scene.remove(homeG);
+    homeG = new THREE.Group();
+    const own = P.home || {};
+    if (own.yard) {
+      const wood = mat(0xf1f5f9, 0.8);
+      for (const x of [-3.5, 3.5]) { for (let z = -1.4; z <= 0.9; z += 0.45) homeG.add(box(0.09, 0.7, 0.09, wood, x, 0.35, z)); homeG.add(box(0.05, 0.08, 2.4, wood, x, 0.55, -0.27)); }
+      for (let i = 0; i < 14; i++) {
+        const x = (i < 7 ? -3.1 : 1.3) + (i % 7) * 0.3, f = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), mat([0xf43f5e, 0xfacc15, 0xc084fc][i % 3], 0.7));
+        f.position.set(x, 0.25, -1.2); homeG.add(f, box(0.04, 0.22, 0.04, mat(0x15803d), x, 0.11, -1.2));
+      }
+    }
+    if (own.car) {
+      const car = new THREE.Group(), paint = mat(0xdc2626, 0.25, 0.6), tyre = mat(0x111827, 0.9);
+      car.add(box(1.5, 0.5, 2.6, paint, 0, 0.55, 0), box(1.36, 0.45, 1.35, paint, 0, 1.0, -0.12), box(1.4, 0.3, 1.2, mat(0x93c5fd, 0.1, 0.7), 0, 1.02, -0.12));
+      for (const x of [-0.76, 0.76]) for (const z of [-0.85, 0.85]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.18, 16), tyre); w.rotation.z = Math.PI / 2; w.position.set(x, 0.3, z); car.add(w); }
+      for (const x of [-0.45, 0.45]) car.add(box(0.28, 0.14, 0.04, new THREE.MeshBasicMaterial({ color: 0xfef9c3 }), x, 0.6, 1.31, false));
+      car.position.set(4.6, 0, 0.1); homeG.add(car);
+    }
+    if (own.floor2) {
+      homeG.add(box(4.2, 1.9, 2.6, mat(0xe2e8f0, 0.85), 0, 4.55, -3.4), box(4.5, 0.3, 2.9, mat(0x0284c7, 0.5, 0.5), 0, 5.65, -3.4));
+      for (const x of [-1.1, 1.1]) homeG.add(box(0.9, 0.8, 0.06, new THREE.MeshBasicMaterial({ color: 0xfde68a }), x, 4.6, -2.07, false));
+    }
+    scene.add(homeG);
+  }
+
   function syncRemoteAvatars() {
     if (!scene) return;
     const now = Date.now();
@@ -1462,8 +1531,10 @@ const World3D = (() => {
     Gfx3D.tickShaders(t);
 
     // Movement input: Virtual Analog Joystick (#wStick) + WASD / Arrow Keys
-    const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
-    const kz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+    yaw += ((keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0)) * 2.2 * dt;
+    pitch = Math.max(0.06, Math.min(1.3, pitch + ((keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0)) * 1.2 * dt));
+    const kx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    const kz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
     const ix = Math.max(-1, Math.min(1, kx + wInput.x));
     const iz = Math.max(-1, Math.min(1, kz - wInput.y));
     const stickMag = Math.hypot(ix, iz);
@@ -1622,7 +1693,7 @@ const World3D = (() => {
       actBtn.hidden = !bestNear;
       if (bestNear && actBtn.dataset.k !== bestNear.key) {
         actBtn.dataset.k = bestNear.key;
-        actBtn.innerHTML = `<i class="fa-solid fa-hand-pointer"></i> ${safeEsc(bestNear.label)} (E)`;
+        actBtn.innerHTML = `<i class="fa-solid fa-hand-pointer"></i> ${safeEsc(bestNear.label)}${matchMedia('(pointer: coarse)').matches ? '' : ' (E / T)'}`;
       }
     }
     const wBadge = $('#wPhBadge');
@@ -1931,7 +2002,8 @@ const World3D = (() => {
       addEventListener('keydown', e => {
         if (!active || e.target.closest('input,textarea')) return;
         keys[e.code] = true;
-        if (e.code === 'KeyE' && nearAct?.act) { e.preventDefault(); nearAct.act(); }
+        if (e.code.startsWith('Arrow')) e.preventDefault();
+        if ((e.code === 'KeyE' || e.code === 'KeyT') && nearAct?.act) { e.preventDefault(); nearAct.act(); }
       });
       addEventListener('keyup', e => { keys[e.code] = false; });
     } else {
@@ -1987,5 +2059,5 @@ const World3D = (() => {
     }, 220);
   }
 
-  return { enter, exit, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion, applyQuality, setBeacon };
+  return { enter, exit, syncHome, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion, applyQuality, setBeacon };
 })();

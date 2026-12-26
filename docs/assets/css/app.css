@@ -472,3 +472,17 @@ body.cine-on #hud,body.cine-on #questHud,body.cine-on #stick,body.cine-on #camTo
 #adView{position:fixed;inset:max(10px,4vh) max(8px,6vw);z-index:220;display:flex;flex-direction:column;background:#0f172a;border:1px solid #38bdf8;border-radius:14px;overflow:hidden;box-shadow:0 0 0 100vmax #020617cc}
 #adView .av-bar,#adView .av-foot{display:flex;align-items:center;gap:8px;padding:8px 10px;color:#e2e8f0;font-size:12.5px}#adView .av-bar span,#adView .av-foot span{flex:1;overflow:hidden;text-overflow:ellipsis}
 #adView iframe{flex:1;border:0;background:#fff;width:100%}
+
+/* Tahap 30: rumah hidup */
+#aiFab{position:fixed;right:12px;top:42%;z-index:45;width:46px;height:46px;border-radius:50%;padding:0;justify-content:center;font-size:19px;background:#0284c7;color:#fff;border:1px solid #7dd3fc}
+#aiHelp{position:fixed;right:12px;top:calc(42% + 56px);z-index:46;width:min(320px,calc(100vw - 24px));background:#0b1220f2;color:#e2e8f0;border:1px solid #38bdf8;border-radius:14px;padding:12px}
+#aiHelp p{margin:8px 0;font-size:13.5px;line-height:1.45;max-height:22vh;overflow:auto}
+#orderPill{position:fixed;left:50%;transform:translateX(-50%);top:104px;z-index:44;background:#0b1220ee;color:#fff;border:1px solid #475569;border-radius:999px;padding:8px 14px}
+#orderPill.ready{background:#c2410c;border-color:#fdba74}
+#tvView{position:fixed;left:50%;transform:translateX(-50%);top:58px;z-index:43;width:min(860px,calc(100vw - 16px));height:min(62vh,560px);display:flex;flex-direction:column;background:#05070d;border:6px solid #111827;border-radius:14px;overflow:hidden}
+#tvView .tv-bar{display:flex;gap:6px;align-items:center;padding:6px;background:#111827;color:#fff}
+#tvView .tv-bar span{flex:1}
+#tvView .tv-screen{flex:1;min-height:0;overflow:auto;position:relative}
+#tvView .tv-app{height:100%}
+#tvView.min{height:auto}
+#tvView.min .tv-screen{height:0;flex:none;overflow:hidden}

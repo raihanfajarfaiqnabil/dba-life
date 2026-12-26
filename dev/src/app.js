@@ -872,7 +872,7 @@ function openWardrobe() {
     ['cyber', 'Jaket Cyber', 'Aksen neon gaya gamer'],
     ['pajama', 'Piyama WFH', 'Super nyaman kerja dari kamar']
   ];
-  const hairs = [['short', 'Pendek'], ['spiky', 'Spiky'], ['long', 'Panjang'], ['bob', 'Bob']];
+  const hairs = [['short', 'Pendek'], ['spiky', 'Spiky'], ['long', 'Panjang'], ['bob', 'Bob'], ['ponytail', 'Kuncir']];
   const hColors = [['#231712', 'Hitam'], ['#4a2c1d', 'Cokelat'], ['#c27824', 'Pirang'], ['#1e3a8a', 'Biru'], ['#e11d48', 'Merah'], ['#e2e8f0', 'Silver']];
   m.innerHTML = `<div class="mbox" style="max-width:480px">
     <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-shirt"></i> Lemari Pakaian &amp; Gaya Karakter 3D</h3><button data-close><i class="fa-solid fa-xmark"></i></button></div>
@@ -882,6 +882,7 @@ function openWardrobe() {
     <div class="card"><b><i class="fa-solid fa-palette"></i> Warna Baju Utama</b>
       <div class="swatches">${Object.entries(AVATARS).map(([k, hex]) => `<button data-avc="${k}" style="background:${hex}" class="${(P.avatar || 'sky') === k ? 'on' : ''}" aria-label="${k}"></button>`).join('')}</div>
     </div>
+    <div class="card"><b><i class="fa-solid fa-user"></i> Pilih Tampilan</b><div class="row" style="margin-top:6px"><button data-look="m" style="flex:1"><i class="fa-solid fa-mars"></i> Cowok ganteng</button><button data-look="f" style="flex:1"><i class="fa-solid fa-venus"></i> Cewek cantik</button></div></div>
     <div class="card"><b><i class="fa-solid fa-scissors"></i> Gaya &amp; Warna Rambut</b>
       <div class="row" style="margin:6px 0">${hairs.map(([id, n]) => `<button data-hs="${id}" class="${(P.hairStyle || 'short') === id ? 'pri' : ''}">${n}</button>`).join('')}</div>
       <div class="swatches">${hColors.map(([hex, n]) => `<button data-hc="${hex}" style="background:${hex}" class="${(P.hairColor || '#231712') === hex ? 'on' : ''}" title="${n}"></button>`).join('')}</div>
@@ -893,6 +894,7 @@ function openWardrobe() {
   m.onclick = e => { if (e.target === m) close(); };
   $$('[data-out]', m).forEach(b => b.onclick = () => { P.outfit = b.dataset.out; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openWardrobe(); toast('Outfit karakter diperbarui!'); });
   $$('[data-avc]', m).forEach(b => b.onclick = () => { P.avatar = b.dataset.avc; Room3D.syncProps(); room(); save(); QuestSys.complete('q8_style'); openWardrobe(); });
+  $$('[data-look]', m).forEach(b => b.onclick = () => { const f = b.dataset.look === 'f'; P.hairStyle = f ? 'ponytail' : 'short'; P.hairColor = f ? '#4a2c1d' : '#231712'; P.avatar = P.avatar || 'sky'; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openWardrobe(); });
   $$('[data-hs]', m).forEach(b => b.onclick = () => { P.hairStyle = b.dataset.hs; Room3D.syncProps(); save(); openWardrobe(); });
   $$('[data-hc]', m).forEach(b => b.onclick = () => { P.hairColor = b.dataset.hc; Room3D.syncProps(); save(); openWardrobe(); });
 }
@@ -935,6 +937,7 @@ function openMenu() {
         <button id="mHerd" style="flex:1"><i class="fa-brands fa-laravel"></i> Herd</button>
       </div>
       <div class="row">
+        <button id="mFood" style="flex:1"><i class="fa-solid fa-bowl-food"></i> Pesan Mie Ayam</button>
         <button id="mYt" style="flex:1"><i class="fa-brands fa-youtube" style="color:#ef4444"></i> YouTube</button>
         <button id="mVis" style="flex:1"><i class="fa-solid fa-user-group"></i> Undang Teman</button>
         <button id="mOut" style="flex:1"><i class="fa-solid fa-door-open"></i> Keluar Rumah</button>
@@ -995,6 +998,7 @@ function openMenu() {
   $('#mXampp', m).onclick = () => { close(); launch('xampp'); };
   $('#mPma', m).onclick = () => { close(); launch('pma'); };
   $('#mHerd', m).onclick = () => { close(); launch('herd'); };
+  $('#mFood', m).onclick = () => { close(); ACT.food?.(); };
   $('#mYt', m).onclick = () => { close(); launch('youtube'); };
   $('#mVis', m).onclick = () => { close(); openVisitorPicker(); };
   $('#mDecor', m).onclick = () => { close(); openDecor(); };
@@ -1016,10 +1020,10 @@ function openMenu() {
 
 function openDecor() {
   const m = $('#modal');
-  P.roomCfg ||= { wall: 'navy', floor: 'oak' };
+  P.roomCfg ||= { wall: 'navy', floor: 'keramik' };
   P.equipped ||= {};
-  const walls = [['navy', 'Navy'], ['cream', 'Krem Hangat'], ['sage', 'Sage'], ['cyber', 'Gaming Cyber'], ['loft', 'Loft Bata']];
-  const floors = [['oak', 'Kayu Oak'], ['walnut', 'Walnut Gelap'], ['slate', 'Batu Slate'], ['marble', 'Marmer']];
+  const walls = [['navy', 'Navy'], ['cream', 'Krem Hangat'], ['sage', 'Sage'], ['cyber', 'Gaming Cyber'], ['loft', 'Loft Bata'], ['pink', 'Pink Lembut', 150000], ['putih', 'Putih Gading', 150000], ['langit', 'Biru Langit', 150000]];
+  const floors = [['keramik', 'Keramik'], ['oak', 'Kayu Oak'], ['walnut', 'Walnut Gelap'], ['slate', 'Batu Slate'], ['marble', 'Marmer']];
   m.innerHTML = `<div class="mbox" style="max-width:520px">
     <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-couch"></i> Kamar Gaming &amp; Perlengkapan 3D</h3><span class="tag ok">RAIE Rp${P.money.toLocaleString('id')}</span><button data-close><i class="fa-solid fa-xmark"></i></button></div>
     <div class="card"><b><i class="fa-solid fa-toggle-on"></i> Kontrol Perangkat Kamar</b>
@@ -1029,8 +1033,8 @@ function openDecor() {
         ${P.items.tv ? `<button id="dvTv" class="${P.roomDev?.tv ? 'pri' : ''}"><i class="fa-solid fa-tv"></i> TV: ${P.roomDev?.tv ? 'ON' : 'OFF'}</button>` : ''}
       </div>
     </div>
-    <div class="card"><b><i class="fa-solid fa-fill-drip"></i> Cat Dinding 3D</b><div class="row" style="margin-top:6px">${walls.map(([k, n]) => `<button data-wall="${k}" class="${(P.roomCfg.wall || 'navy') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
-    <div class="card"><b><i class="fa-solid fa-border-all"></i> Gaya Lantai 3D</b><div class="row" style="margin-top:6px">${floors.map(([k, n]) => `<button data-fl="${k}" class="${(P.roomCfg.floor || 'oak') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="card"><b><i class="fa-solid fa-fill-drip"></i> Cat Dinding 3D</b><div class="row" style="margin-top:6px">${walls.map(([k, n, h]) => `<button data-wall="${k}" data-price="${h || 0}" class="${(P.roomCfg.wall || 'navy') === k ? 'pri' : ''}">${n}${h && !P.wallOwned?.[k] ? ` · Rp${h.toLocaleString('id')}` : ''}</button>`).join('')}</div></div>
+    <div class="card"><b><i class="fa-solid fa-border-all"></i> Gaya Lantai 3D</b><div class="row" style="margin-top:6px">${floors.map(([k, n]) => `<button data-fl="${k}" class="${(P.roomCfg.floor || 'keramik') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
     <div class="card"><b><i class="fa-solid fa-box-open"></i> Perlengkapan (Beli, Pasang &amp; Gunakan)</b>
       ${SHOP.map(([id, name, price, desc]) => {
         const owned = !!P.items[id], eq = P.equipped[id] !== false;
@@ -1049,7 +1053,7 @@ function openDecor() {
   $('#dvLight', m).onclick = () => { ACT.light(); openDecor(); };
   $('#dvAc', m)?.addEventListener('click', () => { ACT.ac(); openDecor(); });
   $('#dvTv', m)?.addEventListener('click', () => { ACT.tv(); openDecor(); });
-  $$('[data-wall]', m).forEach(b => b.onclick = () => { P.roomCfg.wall = b.dataset.wall; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openDecor(); });
+  $$('[data-wall]', m).forEach(b => b.onclick = () => { const h = +b.dataset.price; if (h && !P.wallOwned?.[b.dataset.wall]) { if (P.money < h) return toast('Saldo RAIE belum cukup!', true); P.money -= h; (P.wallOwned ||= {})[b.dataset.wall] = 1; logRaie(-h, 'Cat tembok baru'); beep('ok'); } P.roomCfg.wall = b.dataset.wall; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openDecor(); });
   $$('[data-fl]', m).forEach(b => b.onclick = () => { P.roomCfg.floor = b.dataset.fl; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openDecor(); });
   $$('[data-eq]', m).forEach(b => b.onclick = () => { const k = b.dataset.eq; P.equipped[k] = P.equipped[k] === false ? true : false; Room3D.syncProps(); room(); save(); openDecor(); });
   $$('[data-dbuy]', m).forEach(b => b.onclick = () => {

@@ -124,7 +124,7 @@
     const k = e.key.toLowerCase();
     if (!roomVisible() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     if (MOVE.includes(k)) { if (k !== 'shift') e.preventDefault(); Room3D.key(k, true); }
-    if (k === 'e') use();
+    if (k === 'e' || k === 't') use();
     if (k === 'c') cycle();
   });
   addEventListener('keyup', e => {
@@ -143,7 +143,7 @@
     near = on ? Room3D.nearby() : null;
     actBtn.hidden = !near;
     if (near) {
-      const txt = `<i class="fa-solid fa-hand-pointer"></i> ${esc(near.label)} (E)`;
+      const txt = `<i class="fa-solid fa-hand-pointer"></i> ${esc(near.label)}${matchMedia('(pointer: coarse)').matches ? '' : ' (E / T)'}`;
       if (actBtn.dataset.k !== near.key) { actBtn.dataset.k = near.key; actBtn.innerHTML = txt; }
     }
     const nb = $('#roomPhBadge');
@@ -330,7 +330,7 @@
   /* ---------- Tutorial: sorot satu hal, jelaskan, tunggu pemain ---------- */
   const STEPS = [
     { t: 'Selamat datang di DBA Simulator', d: 'Halo, aku Kak Dini! Kamu juga bisa menemuiku langsung di map 3D. Ikuti sorotan kuning ini sekitar 1 menit saja.' },
-    { s: '#stick', t: 'Analog gerak & lari', d: 'Geser analog ini atau tekan WASD untuk bergerak bebas. Dorong penuh atau tekan tombol Lari untuk sprint!' },
+    { s: '#stick', t: 'Analog gerak & lari', d: 'Geser analog ini atau tekan WASD untuk bergerak bebas. Panah memutar kamera 360 derajat. Dekati benda lalu tekan E atau T, atau ketuk bendanya. Dorong penuh atau tekan tombol Lari untuk sprint!' },
     { s: '#actionHud', t: 'Tombol Aksi & POV Kamera', d: 'Gunakan tombol POV untuk ganti sudut kamera 3rd/1st Person, buka HP, atau tekan tombol biru saat dekat benda & Kak Dini!' },
     { s: '[data-room=laptop]', t: 'Mulai bekerja di Laptop', d: 'Tekan Laptop untuk membuka komputer kerjamu.', click: true },
     { s: '.dico[data-app=mail]', t: 'Kotak tugas klien', d: 'Semua proyek masuk lewat Email Tugas. Buka sekarang.', click: true },

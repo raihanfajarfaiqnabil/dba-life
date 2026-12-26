@@ -88,3 +88,9 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - Selesai: dev/src/cinema.js (film canvas), loading minimal 3 detik, openWebview() di dev/src/app.js. Kartu cerita lama di guide.js dan Room3D.cine() dihapus (diganti film).
 - Diuji di browser headless (390x780 dan 1280x720): film, pilihan, lewati ke tutorial, putar ulang dari laptop, hadiah iklan. Belum: HP asli, suara asli, tampilan sponsor asli di webview (jaringan uji memblokirnya).
 - Risiko: banyak jaringan iklan melarang klik berhadiah atau tampil di iframe; cek aturan sponsor agar akun tidak ditahan.
+
+## Tahap 30 (26 Des 2026)
+- Permintaan: simulator rumah (dapur, mie ayam online, TV YouTube/browser, rebahan), lantai keramik, plafon, kamera 360 dengan panah, karakter di tengah, tombol T, rambut, cat tembok di shop, mall/wisata, upgrade rumah, asisten AI.
+- Selesai: dev/src/home.js (baru), room3d.js, world3d.js. Diuji di browser headless (1000x620 dan 390x780).
+- Belum: HP asli, asisten AI dengan Gemini asli (baru jawaban offline yang diuji), mengendarai mobil, interior mall yang bisa dijelajahi, telepon suara dua arah dari tombol robot.
+- Gaya visual masih kotak-kotak (low poly). Model manusia realistis perlu aset GLB berlisensi.

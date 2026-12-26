@@ -90,6 +90,15 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Iklan bisa dibuka di dalam game (webview) atau di tab baru. Bila sponsor menolak tampil di dalam bingkai, halaman akan kosong: pakai ikon tab baru.
 - Kamar 3D tidak dirender selama film supaya lebih ringan.
 
+## Tahap 30: rumah hidup, kamera 360, mall dan wisata
+
+- Kamera kamar mengikuti karakter di tengah layar. WASD berjalan, tombol panah memutar kamera, E atau T memakai benda terdekat, di HP cukup ketuk bendanya.
+- Kamar punya empat dinding, plafon, lantai keramik, dan cat tembok baru yang dibeli dengan RAIE.
+- Rebahan di kasur atau sofa, duduk di kursi, nonton TV (YouTube dan browser), pesan antar mie ayam.
+- Karakter berambut penuh dan berwajah, pilihan cowok atau cewek, model kuncir.
+- Di luar: mall DBA Town Square, Wisata Bukit Data, upgrade halaman, mobil, dan lantai dua.
+- Tombol robot: asisten AI yang membaca situasi permainan dan menjawab dengan suara (butuh Gemini; tanpa itu memakai petunjuk offline).
+
 ## Riwayat Progres & Perubahan (Changelog)
 - **Tahap 0–1 — Keamanan & Backend AI Gemini**: Rules Firebase ketat (`firebase/database.rules.json`), endpoint serverless Vercel (`/api/health`, `/api/generate`, `/api/chat`) dengan `GEMINI_API_KEY` aman di Environment Variables Vercel, verifikasi Firebase ID token, cek admin `dbsim/admins`, dan kuota harian anti-reset.
 - **Tahap 2 — Generate Massal AI & Review Berkala**: Panel pengajar (`/tambah`) dapat generate hingga 40 materi + kuis + praktik SQL sekaligus via Gemini dan diuji otomatis dengan SQLite sebelum terbit; pembagian tugas unik per UID siswa + aplikasi **Review & Kuis** (*spaced repetition* 1/3/7/14/30 hari).

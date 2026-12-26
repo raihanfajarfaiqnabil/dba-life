@@ -1,0 +1,141 @@
+/* ---------- Kehidupan di rumah: sofa, kasur, TV, pesan makanan, mall, upgrade rumah, asisten AI ---------- */
+(() => {
+  const modal = (title, icon, html) => {
+    const m = $('#modal');
+    m.innerHTML = `<div class="mbox" style="max-width:440px"><div class="row" style="margin-bottom:10px"><h3 style="flex:1;margin:0"><i class="fa-solid ${icon}"></i> ${title}</h3><button data-close aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>${html}</div>`;
+    m.hidden = false;
+    const close = () => { m.hidden = true; };
+    $('[data-close]', m).onclick = close;
+    m.onclick = e => { if (e.target === m) close(); };
+    return { m, close };
+  };
+  const choices = (title, icon, list) => {
+    const { m, close } = modal(title, icon, `<div style="display:grid;gap:8px">${list.map((c, i) => `<button data-i="${i}" class="${i ? '' : 'pri'}"><i class="fa-solid ${c[0]}"></i> ${c[1]}</button>`).join('')}</div>`);
+    $$('[data-i]', m).forEach(b => b.onclick = () => { close(); list[+b.dataset.i][2](); });
+  };
+  const pay = (cost, label) => {
+    if (P.money < cost) { toast(`Saldo RAIE belum cukup (Rp${cost.toLocaleString('id')})`, true); return false; }
+    P.money -= cost; logRaie(-cost, label); save(); return true;
+  };
+
+  const sleepNow = ACT.sleep;
+  const lie = where => { Room3D.rest('lie', where); tick(8, 0, 6, -1); save(); say('Rebahan dulu... gerakkan karakter untuk bangun.'); };
+  ACT.sleep = () => Room3D.isActive() ? choices('Kasur', 'fa-bed', [['fa-moon', 'Tidur sampai pagi', sleepNow], ['fa-bed', 'Rebahan sebentar', () => lie('bed')]]) : sleepNow();
+  ACT.sofa = () => choices('Sofa', 'fa-couch', [['fa-tv', 'Duduk nonton TV', () => ACT.watchTv()], ['fa-bed', 'Rebahan di sofa', () => lie('sofa')]]);
+  ACT.chairRest = () => { Room3D.setState('sit'); tick(5, 0, 3, -1); save(); say('Duduk santai di kursi.'); };
+  ACT.standUp = () => Room3D.setState('stand');
+
+  /* TV ruang santai: YouTube & browser di layar TV sambil duduk */
+  const closeTv = () => { $('#tvView')?.remove(); };
+  ACT.watchTv = () => {
+    if (!P.items.tv) return openDecor();
+    if (!P.roomDev.tv) ACT.tv();
+    Room3D.rest('watch', 'sofa'); closeTv();
+    const d = document.createElement('div'); d.id = 'tvView';
+    d.innerHTML = `<div class="tv-bar"><i class="fa-solid fa-tv"></i><button data-app="youtube" class="pri"><i class="fa-brands fa-youtube"></i> YouTube</button><button data-app="browser"><i class="fa-solid fa-globe"></i> Browser</button><span></span><button data-min title="Kecilkan untuk melihat kamar" aria-label="Kecilkan"><i class="fa-solid fa-down-left-and-up-right-to-center"></i></button><button data-x aria-label="Matikan dan berdiri"><i class="fa-solid fa-xmark"></i></button></div><div class="tv-screen"></div>`;
+    document.body.append(d);
+    const show = id => {
+      $$('[data-app]', d).forEach(b => b.classList.toggle('pri', b.dataset.app === id));
+      const body = document.createElement('div'); body.className = 'tv-app'; $('.tv-screen', d).replaceChildren(body);
+      RENDER[id](body);
+    };
+    $$('[data-app]', d).forEach(b => b.onclick = () => show(b.dataset.app));
+    $('[data-min]', d).onclick = () => d.classList.toggle('min');
+    $('[data-x]', d).onclick = () => { closeTv(); Room3D.setState('stand'); };
+    show('youtube'); tick(6, 0, 8, -2); save();
+  };
+
+  /* Pesan antar mie ayam */
+  const MENU = [['Mie ayam biasa', 15000, 40], ['Mie ayam bakso', 20000, 55], ['Mie ayam komplit + es teh', 28000, 70]];
+  let order = null;
+  const pill = () => $('#orderPill') || document.body.appendChild(Object.assign(document.createElement('button'), { id: 'orderPill' }));
+  const receive = () => {
+    const o = order; if (!o || !o.arrived) return;
+    order = null; $('#orderPill')?.remove();
+    if (typeof World3D !== 'undefined' && World3D.isActive()) World3D.exit();
+    if ($('#os').style.display === 'block') showOS(false);
+    tick(12, 10, 6, o.food); save(); beep('ok');
+    setTimeout(() => { Room3D.perform('mie'); say('Mie ayamnya masih hangat. Selamat makan!'); }, 300);
+  };
+  const startOrder = ([name, cost, food]) => {
+    if (order) return toast('Masih ada pesanan di jalan.', true);
+    if (!pay(cost, name)) return;
+    order = { food, left: 20 };
+    const b = pill(); b.onclick = receive;
+    const step = () => {
+      if (!order) return;
+      if (order.left > 0) { b.innerHTML = `<i class="fa-solid fa-motorcycle"></i> Kurir di jalan ${order.left} dtk`; order.left--; setTimeout(step, 1000); }
+      else { order.arrived = true; b.classList.add('ready'); b.innerHTML = '<i class="fa-solid fa-bell"></i> Kurir di pintu, ambil'; beep('door'); setTimeout(() => beep('door'), 500); toast('Ting tong! Mie ayam sudah sampai.'); }
+    };
+    step(); toast(`${name} dipesan.`);
+  };
+  ACT.food = () => {
+    const { m, close } = modal('PesanAja: Mie Ayam Pak Kumis', 'fa-bowl-food', `<div style="display:grid;gap:8px">${MENU.map(([n, c], i) => `<button data-m="${i}" style="justify-content:space-between"><span>${n}</span><b>Rp${c.toLocaleString('id')}</b></button>`).join('')}</div>`);
+    $$('[data-m]', m).forEach(b => b.onclick = () => { close(); startOrder(MENU[+b.dataset.m]); });
+  };
+
+  /* Mall, wisata, dan upgrade rumah */
+  const UPG = [['yard', 'Halaman, pagar & taman', 300000, 'fa-seedling'], ['car', 'Mobil keluarga', 1500000, 'fa-car'], ['floor2', 'Lantai dua', 2500000, 'fa-house-chimney']];
+  const upgrades = () => {
+    P.home ||= {};
+    const { m } = modal('Upgrade Rumah', 'fa-house-chimney', `<div style="display:grid;gap:8px">${UPG.map(([k, n, c, ic]) => `<button data-u="${k}" style="justify-content:space-between" ${P.home[k] ? 'disabled' : ''}><span><i class="fa-solid ${ic}"></i> ${n}</span><b>${P.home[k] ? 'Dimiliki' : 'Rp' + c.toLocaleString('id')}</b></button>`).join('')}</div><p class="mut" style="margin:10px 0 0;font-size:12.5px">Hasilnya terlihat di rumahmu di luar.</p>`);
+    $$('[data-u]', m).forEach(b => b.onclick = () => {
+      const u = UPG.find(x => x[0] === b.dataset.u);
+      if (!pay(u[2], u[1])) return;
+      P.home[u[0]] = 1; save(); beep('ok'); toast(`${u[1]} sudah jadi!`); World3D.syncHome?.(); upgrades();
+    });
+  };
+  window.openMall = () => choices('DBA Town Square', 'fa-bag-shopping', [
+    ['fa-house-chimney', 'Properti & dealer (upgrade rumah)', upgrades],
+    ['fa-couch', 'Toko furnitur & cat tembok', () => openDecor()],
+    ['fa-shirt', 'Butik & salon rambut', () => openWardrobe()],
+    ['fa-bowl-food', 'Food court: makan mie ayam (Rp15.000)', () => { if (pay(15000, 'Mie ayam food court')) { tick(12, 10, 6, 45); save(); toast('Kenyang! Mie ayam food court mantap.'); } }]
+  ]);
+  window.openWisata = () => choices('Wisata Bukit Data', 'fa-mountain-sun', [
+    ['fa-circle-notch', 'Naik bianglala (Rp25.000)', () => { if (pay(25000, 'Tiket bianglala')) { tick(10, 6, 30, -4); save(); toast('Pemandangan dari atas bikin segar! +Fokus'); } }],
+    ['fa-camera', 'Foto-foto di taman', () => { tick(4, 2, 10, -2); save(); toast('Cekrek! Pikiran jadi ringan.'); }]
+  ]);
+
+  /* Asisten AI: membaca situasi permainan lalu menjawab dengan suara */
+  const situation = () => {
+    const win = $$('.win').filter(w => w.getClientRects().length).pop();
+    const place = typeof World3D !== 'undefined' && World3D.isActive() ? 'di luar rumah' : $('#os').style.display === 'block' ? `di laptop${win ? ', jendela ' + (win.querySelector('b,.wt,header')?.textContent || '').trim().slice(0, 40) : ''}` : 'di kamar';
+    return { place, energi: Math.round(P.energy), lapar: Math.round(P.hunger), fokus: Math.round(P.focus), misi: mission()?.title || '' };
+  };
+  const localHint = s => s.lapar < 35 ? 'Kamu lapar. Ambil makanan di dapur atau pesan mie ayam.' : s.energi < 30 ? 'Energimu tipis. Minum kopi atau tidur di kasur.' : s.misi ? `Sekarang kamu ${s.place}. Misimu: ${s.misi}. Ikuti tanda kuning.` : `Sekarang kamu ${s.place}. Buka laptop dan cek Email Tugas.`;
+  const voice = text => {
+    if (!('speechSynthesis' in window) || P.mute) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'id-ID'; u.volume = Math.min(1, P.vol?.voice ?? 0.95);
+    const v = window.pickVoice?.(); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  };
+  const assistant = () => {
+    if ($('#aiHelp')) return $('#aiHelp').remove();
+    const d = document.createElement('div'); d.id = 'aiHelp';
+    d.innerHTML = `<div class="row"><b style="flex:1"><i class="fa-solid fa-robot"></i> Asisten DBA</b><button data-x aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div><p aria-live="polite"></p><form class="row"><input placeholder="Tanya apa saja..." aria-label="Pertanyaan" style="flex:1;min-width:0"><button type="button" data-mic aria-label="Bicara"><i class="fa-solid fa-microphone"></i></button><button class="pri" aria-label="Kirim"><i class="fa-solid fa-paper-plane"></i></button></form>`;
+    document.body.append(d);
+    const out = $('p', d), inp = $('input', d), answer = t => { out.textContent = t; voice(t); };
+    const ask = async q => {
+      const s = situation(); out.textContent = 'Sebentar, aku cek situasimu...';
+      try {
+        const r = await AI.call('chat', { npc: 'tutor', call: true, history: [], message: `Situasi pemain: ${s.place}, energi ${s.energi}, kenyang ${s.lapar}, fokus ${s.fokus}, misi "${s.misi}". Pertanyaan: ${q}`.slice(0, 480), ctx: { name: P.name, rank: rank(), mission: s.misi } }, 20000);
+        const t = r?.reply || r?.text; if (!t) throw new Error('kosong');
+        answer(t);
+      } catch { answer(localHint(s) + ' (Jawaban offline: AI belum terhubung.)'); }
+    };
+    $('[data-x]', d).onclick = () => { window.speechSynthesis?.cancel(); d.remove(); };
+    $('form', d).onsubmit = e => { e.preventDefault(); const q = inp.value.trim(); if (q) { inp.value = ''; ask(q); } };
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('[data-mic]', d);
+    if (!SR) mic.hidden = true;
+    mic.onclick = () => { const r = new SR(); r.lang = 'id-ID'; r.onresult = e => ask(e.results[0][0].transcript); r.onerror = () => toast('Mikrofon tidak tersedia.', true); out.textContent = 'Mendengarkan...'; r.start(); };
+    answer(localHint(situation()));
+  };
+  const fab = Object.assign(document.createElement('button'), { id: 'aiFab', title: 'Asisten AI', innerHTML: '<i class="fa-solid fa-robot"></i>' });
+  fab.setAttribute('aria-label', 'Asisten AI'); fab.onclick = assistant; document.body.append(fab);
+  setInterval(() => {
+    fab.hidden = !!($('#storyOverlay') || $('#tutCard') || !$('#modal').hidden);
+    if ($('#tvView') && (($('#os').style.display === 'block') || (typeof World3D !== 'undefined' && World3D.isActive()) || (Room3D.isActive() && Room3D.state() !== 'watch'))) closeTv();
+    if (order && !order.arrived) pill();
+  }, 500);
+})();
