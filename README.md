@@ -107,6 +107,11 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 39
+- Tiga karakter baru dari lembar karakter Raihan Evermore: Fafa (cokelat & krem), Fuli (biru & krem), Feye (brokat hitam). Bisa dipilih pemain dan muncul sebagai warga.
+- Pashmina lilit, celana lebar (kulot), tunik brokat, tas selempang (krem, kepang, rantai), jam tangan, kacamata bening dan bingkai hitam.
+- Foto pilihan karakter memakai potret dari lembar karakter; model 3D-nya pendekatan dari lembar tersebut.
+
 ## Tahap 38
 - Empat karakter wanita Asia dewasa baru (Citra, Yuki, Mei Lin, Hana); karakter lama disegarkan (kulit, riasan tipis, warna mata).
 - Tiga warga baru dewasa: Yuki, Mei Lin, Hana (obrolan AI sesuai sifat).

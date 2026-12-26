@@ -92,7 +92,7 @@ window.Studio = (() => {
       await build();
       if (!el || n !== want) return;
       if (!id) { Human.detach(rig); return note('Karakter kartun klasik tidak punya pratinjau 3D. Pilih salah satu wajah untuk karakter realistis.'); }
-      if (rig.actor?.id !== id) note('Memuat karakter...');
+      if (rig.actor?.key !== id) note('Memuat karakter...');
       const actor = await Human.attach(turn, rig, id, { style, onReady: a => a.play('idle') });
       if (n !== want || !el) return;
       if (!actor) return note('Karakter gagal diunduh. Cek koneksi internet lalu pilih lagi.');

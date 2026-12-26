@@ -19,6 +19,9 @@ window.Warga = (() => {
     { id: 'w_yuki', name: 'Yuki', age: 22, who: 'Mahasiswi pertukaran dari Jepang', g: 'f', look: 'f5', style: { outfit: 'sage', skirt: 'panjang' }, sifat: 'pemalu', x: -5.8, z: 5.2 },
     { id: 'w_meilin', name: 'Mei Lin', age: 24, who: 'Data analyst dari Singapura', g: 'f', look: 'f6', style: { outfit: 'kantor', acc: ['kacamata_kotak'] }, sifat: 'ceria', x: 5.2, z: 4.2 },
     { id: 'w_hana', name: 'Hana', age: 23, who: 'Fotografer dari Korea', g: 'f', look: 'f7', style: { outfit: 'denim' }, sifat: 'jahil', x: 0.6, z: 6.2 },
+    { id: 'w_fafa', name: 'Fafa', age: 22, who: 'Mahasiswi Sistem Informasi', g: 'f', look: 'fafa', style: Wardrobe.PRESETS.fafa, sifat: 'baik', x: -1.6, z: 4.4 },
+    { id: 'w_fuli', name: 'Fuli', age: 23, who: 'UI designer', g: 'f', look: 'fuli', style: Wardrobe.PRESETS.fuli, sifat: 'ceria', x: 1.8, z: 4.5 },
+    { id: 'w_feye', name: 'Feye', age: 22, who: 'Mahasiswi Sastra, suka membaca', g: 'f', look: 'feye', style: Wardrobe.PRESETS.feye, sifat: 'pemalu', x: 3.0, z: 2.6 },
     { id: 'w_pakrt', name: 'Pak RT', age: 52, who: 'Ketua RT', g: 'm', look: 'm3', style: { outfit: 'kawung', acc: ['peci'] }, sifat: 'pemarah', x: 6.8, z: 2.0 }
   ];
   const SIFAT = {
@@ -131,7 +134,7 @@ window.Warga = (() => {
       <details><summary>Warna atasan & celana</summary><small>Atasan</small>${swatch('top', W.HIJAB_COLORS.concat('#c8102e', '#12a150'))}<small>Celana / rok</small>${swatch('bottom', W.HIJAB_COLORS.concat('#33507d', '#14151a'))}</details>
       <details><summary>Sepatu & kaos kaki</summary><small>Sepatu</small>${swatch('shoes', W.SHOES)}<small>Kaos kaki</small>${swatch('sock', W.SOCKS)}</details>
       ${isF ? `<details><summary>Hijab / jilbab</summary><div class="chips">${W.HIJAB.map(([k, n]) => `<button data-k="hijab" data-v="${k}">${n}</button>`).join('')}</div>${swatch('hijabColor', W.HIJAB_COLORS)}</details>` : ''}
-      ${isF ? '<details><summary>Rok</summary><div class="chips"><button data-k="skirt" data-v="">Celana</button><button data-k="skirt" data-v="panjang">Rok panjang</button></div></details>' : ''}
+      ${isF ? '<details><summary>Rok</summary><div class="chips"><button data-k="skirt" data-v="">Celana</button><button data-k="skirt" data-v="panjang">Rok panjang</button></div><div class="chips"><button data-k="pants" data-v="">Celana biasa</button><button data-k="pants" data-v="lebar">Celana lebar (kulot)</button></div></details>' : ''}
       <details><summary>Aksesori</summary><div class="chips">${W.ACC.map(([k, n]) => `<button data-acc="${k}">${n}</button>`).join('')}</div></details>
       <details><summary>Warna kulit</summary><div class="chips">${W.SKINS.map(([k, n]) => `<button data-k="skin" data-v="${k}">${n}</button>`).join('')}</div></details>
       <details><summary>Bentuk badan</summary>${W.BODY.filter(b => b[0] === 'h' || adult()).map(([k, n, lo, hi]) => `<label>${n}<input type="range" data-body="${k}" min="${lo}" max="${hi}" step="0.02" value="${st.body?.[k] || 1}"></label>`).join('')}</details>`;
@@ -144,7 +147,7 @@ window.Warga = (() => {
     const apply = changed => { Room3D.skinPlayer(); save(); mark(); show(changed); };
     d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       st[b.dataset.k] = b.dataset.v;
-      if (b.dataset.k === 'outfit') st.top = st.bottom = st.shoes = st.sock = '';
+      if (b.dataset.k === 'outfit') { st.top = st.bottom = st.shoes = st.sock = ''; st.soft = st.tunik = 0; }
       apply(b.dataset.k); typeof QuestSys !== 'undefined' && QuestSys.complete('q8_style');
     });
     d.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { const a = st.acc ||= [], i = a.indexOf(b.dataset.acc); i < 0 ? a.push(b.dataset.acc) : a.splice(i, 1); apply('acc'); });

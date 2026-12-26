@@ -144,3 +144,8 @@ Permintaan: karakter wanita Asia muda yang cantik, outfit, peta bisa ditandai, t
 Dikerjakan: 4 karakter baru (library Rocketbox, MIT), 3 warga baru, rok panjang, 2 kacamata, peta besar + tanda, tekstur daun/genteng/trotoar/aspal/rumput/dinding/kasur.
 Catatan: foto orang pada referensi tidak dipakai sebagai acuan karakter. Simpanan lama tetap memakai tampilan lama (ganti lewat menu atas > Nama & karakter).
 Belum: laut/pantai, masuk rumah lain, animasi kunci, interior mobil, jongkok di luar, hijab masih sederhana, belum diuji di HP asli.
+
+## Tahap 39 (26 Des 2026)
+Permintaan: tambahkan Fafa (baju cokelat), Fuli (biru), Feye (hitam) dari lembar karakter.
+Dikerjakan: preset busana + model dasar library, hijab lilit, kulot, tunik, tas, jam, kacamata; warga baru w_fafa, w_fuli, w_feye (dewasa).
+Belum mirip penuh: wajah berasal dari library (bukan wajah di lembar), lipatan hijab masih sederhana. Agar persis perlu model 3D khusus (.glb/.fbx) dari pembuat model atau layanan image-to-3D.

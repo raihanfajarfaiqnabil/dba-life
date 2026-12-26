@@ -1,13 +1,15 @@
 /* ---------- Manusia 3D realistis (Microsoft Rocketbox, lisensi MIT: assets/chars/LICENSE.txt) ---------- */
 window.Human = (() => {
   const BASE = 'assets/chars/';
-  const LOOKS = [['f4', 'Citra · Indonesia'], ['f5', 'Yuki · Jepang'], ['f6', 'Mei Lin · Singapura'], ['f7', 'Hana · Korea'], ['f1', 'Sinta'], ['f2', 'Ayu'], ['f3', 'Nisa'], ['m1', 'Raka'], ['m2', 'Bima'], ['m3', 'Dimas']];
+  // karakter Raihan memakai tubuh dasar dari library ditambah busana siap pakai
+  const MODEL = { fafa: 'f6', fuli: 'f5', feye: 'f7' };
+  const LOOKS = [['fafa', 'Fafa'], ['fuli', 'Fuli'], ['feye', 'Feye'], ['f4', 'Citra · Indonesia'], ['f5', 'Yuki · Jepang'], ['f6', 'Mei Lin · Singapura'], ['f7', 'Hana · Korea'], ['f1', 'Sinta'], ['f2', 'Ayu'], ['f3', 'Nisa'], ['m1', 'Raka'], ['m2', 'Bima'], ['m3', 'Dimas']];
   const MALE = ['m1', 'm2', 'm3'], FEMALE = ['f4', 'f5', 'f6', 'f7', 'f1', 'f2', 'f3'];
   let libs = null;
   const models = {}, clipSets = {};
   const lib = () => libs ||= Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')])
     .then(([g, s]) => ({ loader: new g.GLTFLoader(), clone: s.clone }));
-  const model = id => models[id] ||= lib().then(l => l.loader.loadAsync(BASE + id + '.glb')).catch(e => { delete models[id]; throw e; });
+  const model = key => { const id = MODEL[key] || key; return models[id] ||= lib().then(l => l.loader.loadAsync(BASE + id + '.glb')).catch(e => { delete models[id]; throw e; }); };
   const clips = g => clipSets[g] ||= fetch(BASE + 'clips_' + g + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
     const T = window.THREE, out = {};
     for (const [name, c] of Object.entries(data)) {
@@ -31,7 +33,7 @@ window.Human = (() => {
   async function attach(host, rig, id, opts = {}) {
     const want = rig.wantLook = id;
     const style = opts.style;
-    if (rig.actor?.id === id) { if (style) Wardrobe.apply(rig.actor, style()); return rig.actor; }
+    if (rig.actor?.key === id) { if (style) Wardrobe.apply(rig.actor, style()); return rig.actor; }
     if (!id) { detach(rig); return null; }
     let lib_, gltf, set;
     try { [lib_, gltf, set] = await Promise.all([lib(), model(id), clips(id[0] === 'm' ? 'm' : 'f')]); }
@@ -42,7 +44,7 @@ window.Human = (() => {
     group.rotation.y = opts.turn || 0;
     group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (opts.userData) Object.assign(o.userData, opts.userData); } });
     for (const [k, c] of Object.entries(set)) actions[k] = mixer.clipAction(c);
-    const base = { id, group, userData: opts.userData || {} };
+    const base = { id: MODEL[id] || id, key: id, group, userData: opts.userData || {} };
     Wardrobe.prepare(base);
     let cur = null, last = performance.now(), lift = 0;
     // tulang wajah: posisi asal + arah gerak (atas, keluar, depan) dalam ruang karakter
