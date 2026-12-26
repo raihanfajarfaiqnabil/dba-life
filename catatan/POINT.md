@@ -293,3 +293,9 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Pantai: ombak, buih, payung, kursi santai, kelapa muda, istana pasir, gali lubang, pengunjung datang dan pergi.
 - Kafe: barista, tamu datang dan pulang, pesan minum, duduk bersandar.
 - Kegiatan kamar tidak tampil selama di luar.
+
+## Tahap 61 (27 Des 2026) — HP seperti asli dan toko Raipee
+- HP menyala dengan logo, layar kunci, beranda berwallpaper, aplikasi terpisah, kamera depan dan belakang, galeri, setelan.
+- Raipee (HP, juga dibuka dari panel dekorasi laptop): perabot, bingkai foto dari Galeri, rak buku, lampu, hiasan. Diantar ke depan pintu.
+- Barang bisa digeser, diputar, pindah dinding, disimpan, dijual. Cat, lantai, dan renovasi warna furnitur.
+- Foto hanya disimpan di perangkat ini, tidak ikut Firebase.

@@ -816,3 +816,51 @@ body:has(.lembar) :is(#doorBtn,#actionHud,#keyHint,#stick,#guideSkip){display:no
 .pergiBar button{border:1px solid rgba(148,163,184,.35);background:rgba(2,132,199,.25);color:inherit;border-radius:10px;padding:8px 11px;font:600 .8rem system-ui;cursor:pointer}
 .pergiBar button:hover{background:rgba(2,132,199,.55)}
 body.pergi :is(#doorBtn,#guideSkip,#questHud,#aturBtn,#offDutyBtn){display:none!important}
+
+/* HP */
+.phone-shell{position:relative}
+.phone-shell.hp-di-rumah{background:var(--wall) !important}
+.hp-di-rumah .phone-body,.hp-di-rumah .phone-head,.hp-di-rumah .phone-notch{background:transparent}
+.hp-boot,.hp-kunci{position:absolute;inset:0;z-index:20;border-radius:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000;color:#fff;transition:transform .32s,opacity .32s;touch-action:none}
+.hp-kunci{justify-content:flex-start;padding-top:18%;text-shadow:0 1px 6px #0008}
+.hp-kunci button{margin-top:auto;margin-bottom:26px;background:rgba(0,0,0,.35);border:0;color:#fff;border-radius:999px;padding:10px 16px}
+.hp-kunci.naik{transform:translateY(-100%);opacity:0}
+.hp-logo{display:flex;flex-direction:column;align-items:center;gap:12px;animation:hpMuncul 1s ease both}
+.hp-logo i{font-size:46px;color:#38bdf8}
+.hp-logo span{width:110px;height:4px;border-radius:4px;background:linear-gradient(90deg,#38bdf8 40%,#334155 40%);background-size:200% 100%;animation:hpMuat 1s linear infinite}
+@keyframes hpMuncul{from{opacity:0;transform:scale(.7)}}
+@keyframes hpMuat{to{background-position:-200% 0}}
+.hp-jam{font:700 56px system-ui}.hp-jam.kecil{font-size:34px;line-height:1.1}
+.hp-widget{color:#fff;text-align:center;text-shadow:0 1px 6px #0009;margin:4px 0 12px;font-size:12px}
+.hp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px}
+.hp-app{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;color:#fff;min-width:0}
+.hp-app span{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:20px;box-shadow:0 3px 8px #0006}
+.hp-app b{font:600 10.5px system-ui;text-shadow:0 1px 4px #000;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hp-kamera{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%}
+.hp-bidik{width:100%;aspect-ratio:3/4;background:#000;border-radius:14px;overflow:hidden}
+.hp-bidik img{width:100%;height:100%;object-fit:cover;display:block}
+.hp-bidik.kilat img{opacity:.15}
+.hp-alat{display:flex;gap:28px;align-items:center}
+.hp-alat button{width:42px;height:42px;border-radius:50%}
+.hp-alat .rana{width:62px;height:62px;background:#fff;border:5px solid #94a3b8}
+.hp-galeri{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.hp-galeri button{padding:0;border:0;aspect-ratio:3/4;overflow:hidden;border-radius:6px}
+.hp-galeri img,.hp-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.hp-foto img{height:auto;border-radius:12px;margin-bottom:8px}
+.hp-wall{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+.hp-wall button{aspect-ratio:9/16;border-radius:8px;color:#fff}
+/* Raipee */
+.rp{display:flex;flex-direction:column;gap:8px}
+.rp-atas{display:flex;gap:8px;align-items:center;background:#ee4d2d;color:#fff;border-radius:12px;padding:8px}
+.rp-atas input{flex:1;min-width:0;background:#fff;color:#111;border:0;border-radius:8px;padding:6px 8px}
+.rp-chip{display:flex;gap:5px;overflow-x:auto;padding-bottom:3px}
+.rp-chip button{white-space:nowrap;border-radius:999px;font-size:11px;padding:4px 10px}
+.rp-chip button.on{background:#ee4d2d;color:#fff;border-color:#ee4d2d}
+.rp-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.rp-kartu{display:flex;flex-direction:column;gap:3px;background:#fff;color:#111827;border-radius:10px;padding:6px;font-size:11px}
+.rp-kartu span{color:#ee4d2d;font-weight:800}
+.rp-kartu button{background:#ee4d2d;color:#fff;border:0;border-radius:7px;font-size:11px;padding:5px}
+.rp-gbr{aspect-ratio:4/3;border-radius:8px;display:grid;place-items:center;font-size:30px;color:#fff}
+.rp-bawah{position:sticky;bottom:-10px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#0f172a;color:#f8fafc;border-radius:10px;padding:8px;font-size:12px}
+.rp-bawah button{background:#ee4d2d;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700}
+.rp-bawah button:disabled{opacity:.45}

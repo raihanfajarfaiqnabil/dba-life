@@ -51,7 +51,7 @@ const PhoneUI = (() => {
   }
 
   const TITLES = {
-    home: 'Smartphone DBA',
+    home: '', camera: 'Kamera', gallery: 'Galeri', settings: 'Setelan', raipee: 'Raipee',
     whatsapp: 'WhatsApp',
     instagram: 'Instagram',
     threads: 'Threads',
@@ -77,6 +77,7 @@ const PhoneUI = (() => {
       rog: '<i class="fa-solid fa-gamepad"></i> ROG Cyber'
     }[phOs] || '<i class="fa-solid fa-mobile-screen"></i> DBA Phone';
 
+    const lapis = el.querySelector('.hp-boot,.hp-kunci');
     el.innerHTML = `<div class="phone-shell ph-${phOs}">
       <div class="phone-notch">
         <span>${String(h).padStart(2, '0')}:${mm}</span>
@@ -98,39 +99,21 @@ const PhoneUI = (() => {
       </div>
     </div>`;
 
+    const cangkang = $('.phone-shell', el);
+    if (screen === 'home') { cangkang.classList.add('hp-di-rumah'); cangkang.style.setProperty('--wall', window.HP.latar()); }
+    if (lapis) cangkang.append(lapis); else window.HP.nyalakan(cangkang);
     $('[data-pclose]', el).onclick = hide;
     $$('[data-ph]', el).forEach(b => b.onclick = () => openApp(b.dataset.ph));
     const body = $('#phoneBody', el);
 
     if (screen === 'home') {
-      const m = mission();
       const installed = typeof getPhoneApps === 'function' ? getPhoneApps() : [];
       const apps = typeof PHONE_CATALOG !== 'undefined' ? PHONE_CATALOG.filter(a => installed.includes(a.id)) : [];
-      const latestNotif = typeof PhoneNotif !== 'undefined' ? PhoneNotif.list()[0] : null;
-      body.innerHTML = `<div class="card" style="padding:9px 10px;margin-bottom:8px">
-        <div class="row" style="justify-content:space-between;font-size:11px;color:var(--acc)">
-          <span><i class="fa-solid fa-wallet"></i> RAIE: <b>Rp${P.money.toLocaleString('id')}</b></span>
-          <span>${syncOn ? '<i class="fa-solid fa-link"></i> Laptop' : 'Offline'}</span>
-        </div>
-        <b style="font-size:12.5px;display:block;margin-top:3px">${m ? esc(m.title) : 'Siap Eksplorasi DBA Simulator'}</b>
-        <div class="row" style="margin-top:6px;gap:5px">
-          ${m ? `<button class="pri" id="pQuickCall" style="flex:1;font-size:11px;min-height:28px;padding:3px 6px"><i class="fa-solid fa-phone-volume"></i> Tanya Senior</button>` : ''}
-          <button id="pInvite" style="flex:1;font-size:11px;min-height:28px;padding:3px 6px"><i class="fa-solid fa-user-plus"></i> Undang Teman</button>
-          <button id="pLap" style="font-size:11px;min-height:28px;padding:3px 8px" title="Buka Laptop OS"><i class="fa-solid fa-laptop-code"></i></button>
-        </div>
-      </div>
-      ${latestNotif && !latestNotif.read ? `<div class="card" id="pLatestN" style="padding:7px 9px;margin-bottom:8px;cursor:pointer;border-color:var(--acc);background:rgba(56,189,248,.08)">
-        <div style="font-size:11px;color:var(--acc);font-weight:700"><i class="${latestNotif.icon}"></i> ${esc(latestNotif.title)}</div>
-        <div style="font-size:11px;color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(latestNotif.body)}</div>
-      </div>` : ''}
-      <div class="pgrid">
-        ${apps.map(a => `<button class="papp" data-go="${a.id}"><span style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#fff;font-size:16px;background:${a.bg}"><i class="${a.icon}"></i></span><b>${esc(a.name)}</b></button>`).join('')}
-      </div>`;
-      $$('[data-go]', body).forEach(b => b.onclick = () => openApp(b.dataset.go));
-      $('#pQuickCall', body)?.addEventListener('click', () => { startCall('rina'); openApp('call'); });
-      $('#pInvite', body)?.addEventListener('click', () => { hide(); if (typeof openVisitorPicker === 'function') openVisitorPicker(); });
-      $('#pLap', body)?.addEventListener('click', () => showOS(true));
-      $('#pLatestN', body)?.addEventListener('click', () => { latestNotif.read = true; PhoneNotif.syncBadges(); openApp(latestNotif.app); });
+      window.HP.beranda(body, apps, openApp);
+    } else if (screen === 'camera') { window.HP.kamera(body);
+    } else if (screen === 'gallery') { window.HP.galeri(body);
+    } else if (screen === 'settings') { window.HP.setelan(body);
+    } else if (screen === 'raipee') { window.Raipee.render(body);
     } else if (screen === 'whatsapp') {
       SocialPhone.renderWhatsApp(body);
     } else if (screen === 'store') {
@@ -159,5 +142,6 @@ const PhoneUI = (() => {
     }
   }
 
+  window.PhoneApp = openApp; window.PhoneHide = hide;
   return { show, hide, toggle, render, openApp, isOpen: () => open };
 })();

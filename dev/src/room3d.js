@@ -93,10 +93,16 @@ const Room3D = (() => {
     cream: { c: [0x595246, 0x4b4439], preset: 'plaster' },
     sage:  { c: [0x23443d, 0x1a352f], preset: 'plaster' },
     cyber: { c: [0x241645, 0x1a1034], preset: 'plaster' },
-    loft:  { c: [0x5c362a, 0x4a2a20], preset: 'brick' }
+    loft:  { c: [0x5c362a, 0x4a2a20], preset: 'brick' },
+    mint:  { c: [0x5fa58c, 0x50907a], preset: 'plaster' },
+    abu:   { c: [0x6b7280, 0x5b626e], preset: 'plaster' },
+    terakota: { c: [0xa5573c, 0x8e4a33], preset: 'plaster' },
+    lilac: { c: [0x7f6aa8, 0x6d5a92], preset: 'plaster' }
   };
   const FLOORS = {
     keramik:{ c: 0xd9d4ca, preset: 'marble', rx: 3, ry: 2, rough: 0.34, metal: 0.04, env: 1.05, bump: 0.006 },
+    marmerhitam: { c: 0x30333b, preset: 'marble', rx: 3, ry: 2, rough: 0.18, metal: 0.12, env: 1.2, bump: 0.004 },
+    maple:  { c: 0xc69a68, preset: 'wood',   rx: 5, ry: 3, rough: 0.55, metal: 0.04, env: 0.9, bump: 0.02 },
     oak:    { c: 0x7c583c, preset: 'wood',   rx: 4, ry: 3, rough: 0.92, metal: 0.06, env: 0.72, bump: 0.032 },
     walnut: { c: 0x4c301f, preset: 'wood',   rx: 4, ry: 3, rough: 0.86, metal: 0.08, env: 0.80, bump: 0.032 },
     slate:  { c: 0x3b495e, preset: 'slate',  rx: 5, ry: 4, rough: 0.88, metal: 0.14, env: 0.78, bump: 0.028 },
@@ -991,6 +997,22 @@ const Room3D = (() => {
     kitchenG.traverse(o => { if (o.isMesh) o.userData.act = 'cook'; });
     scene.add(kitchenG); clickables.push(kitchenG); props.kitchen = kitchenG;
     Rumah.build(THREE, scene, clickables, props);
+    window.Raipee?.build(THREE, scene, clickables);
+    // bidikan kamera HP: depan = swafoto, belakang = sudut pandang karakter
+    window.Room3D_foto = depan => {
+      if (!active || !renderer || !charG) return null;
+      const c = new THREE.PerspectiveCamera(depan ? 50 : 62, 3 / 4, .05, 120), p = charG.getWorldPosition(new THREE.Vector3()), r = charG.rotation.y;
+      const f = new THREE.Vector3(-Math.sin(r), 0, -Math.cos(r)), duduk = seated || resting();
+      const mata = p.clone().add(new THREE.Vector3(0, duduk ? 1.2 : 1.52, 0));
+      if (depan) { c.position.copy(mata).addScaledVector(f, .95).add(new THREE.Vector3(0, .08, 0)); c.lookAt(mata.clone().add(new THREE.Vector3(0, -.12, 0))); }
+      else { c.position.copy(mata).addScaledVector(f, .3); c.lookAt(mata.clone().addScaledVector(f, 3).add(new THREE.Vector3(0, -.45, 0))); }
+      const hpAda = hp?.visible; if (hp) hp.visible = false;
+      renderer.render(scene, c);
+      const k = document.createElement('canvas'); k.width = 270; k.height = 360; const g = k.getContext('2d'), s = renderer.domElement;
+      // proyeksi 3:4 mengisi seluruh kanvas, lalu dikembalikan ke bidang foto 3:4
+      g.drawImage(s, 0, 0, s.width, s.height, 0, 0, 270, 360); if (hp) hp.visible = hpAda;
+      return k.toDataURL('image/jpeg', .72);
+    };
 
     const stand = new THREE.Group();
     stand.add(box(0.75, 0.08, 0.5, pbrMat('wood', 0x8b5e3c), 0, 0.75, 0), box(0.1, 0.72, 0.1, metalDark, 0, 0.37, 0));
@@ -1416,6 +1438,7 @@ const Room3D = (() => {
     applyHouse(P.house || 'kost');
     syncDevices();
     updateDayNight();
+    window.Kirim && setTimeout(() => window.Raipee?.tick(), 0);
   }
 
   function updateDayNight() {
@@ -2273,7 +2296,7 @@ const Room3D = (() => {
     shakeAmt = dVal(shakeAmt, 0, 12, dt);
 
     // Animasi properti & perangkat kamar (HDR selective bloom)
-    window.Kamar2?.tick(t);
+    window.Kamar2?.tick(t); window.Raipee?.tick();
     serverLeds.forEach((l, i) => { l.visible = Math.sin(t * (4 + i * 2.3)) > -0.2; });
     if (props.rgb?.visible) {
       const md = P.rgbMode || 0;
@@ -3433,6 +3456,7 @@ const Room3D = (() => {
         if (d.act) {
           if (d.act === 'foto') { if (typeof say === 'function') say('Foto Raihan Evermore, pembuat DBA Life.'); return; }
           if (d.act === 'gorden') { if (window.ACT?.gorden || (typeof ACT !== 'undefined' && ACT.gorden)) ACT.gorden(); else Alam.tarik(); return; }
+          if (d.act === 'perabot') { window.Raipee.klik(d.i); return; }
           if (d.act === 'sampah') { Rumah.buang(); return; }
           if (d.act === 'makan') { say('Pesan mie ayam lewat HP, nanti dimakan di sini.'); return; }
           if (d.act === 'waktu') { if (typeof ACT !== 'undefined' && ACT.jendela) ACT.jendela(); else window.Jendela?.next(); return; }

@@ -998,6 +998,7 @@ function openDecor() {
         ${P.items.tv ? `<button id="dvTv" class="${P.roomDev?.tv ? 'pri' : ''}"><i class="fa-solid fa-tv"></i> TV: ${P.roomDev?.tv ? 'ON' : 'OFF'}</button>` : ''}
       </div>
     </div>
+    <div class="card"><b><i class="fa-solid fa-bag-shopping"></i> Raipee</b><div class="mut">Perabot, hiasan, cat, dan renovasi. Diantar ke depan rumah.</div><button class="pri" data-raipee>Buka Raipee di HP</button></div>
     <div class="card"><b><i class="fa-solid fa-fill-drip"></i> Cat Dinding 3D</b><div class="row" style="margin-top:6px">${walls.map(([k, n, h]) => `<button data-wall="${k}" data-price="${h || 0}" class="${(P.roomCfg.wall || 'navy') === k ? 'pri' : ''}">${n}${h && !P.wallOwned?.[k] ? ` · Rp${h.toLocaleString('id')}` : ''}</button>`).join('')}</div></div>
     <div class="card"><b><i class="fa-solid fa-border-all"></i> Gaya Lantai 3D</b><div class="row" style="margin-top:6px">${floors.map(([k, n]) => `<button data-fl="${k}" class="${(P.roomCfg.floor || 'keramik') === k ? 'pri' : ''}">${n}</button>`).join('')}</div></div>
     <div class="card"><b><i class="fa-solid fa-box-open"></i> Perlengkapan (Beli, Pasang &amp; Gunakan)</b>
@@ -1020,6 +1021,7 @@ function openDecor() {
   $('#dvLight', m).onclick = () => { ACT.light(); seeIt('light'); };
   $('#dvAc', m)?.addEventListener('click', () => { ACT.ac(); seeIt('ac'); });
   $('#dvTv', m)?.addEventListener('click', () => { ACT.tv(); seeIt('tv'); });
+  $('[data-raipee]', m)?.addEventListener('click', () => { m.hidden = true; if (document.querySelector('#os')?.style.display === 'block') showOS(false); PhoneUI.show('raipee'); });
   $$('[data-wall]', m).forEach(b => b.onclick = () => { const h = +b.dataset.price; if (h && !P.wallOwned?.[b.dataset.wall]) { if (P.money < h) return toast('Saldo RAIE belum cukup!', true); P.money -= h; (P.wallOwned ||= {})[b.dataset.wall] = 1; logRaie(-h, 'Cat tembok baru'); beep('ok'); } P.roomCfg.wall = b.dataset.wall; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openDecor(); });
   $$('[data-fl]', m).forEach(b => b.onclick = () => { P.roomCfg.floor = b.dataset.fl; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openDecor(); });
   $$('[data-mv]', m).forEach(b => b.onclick = () => openMove(b.dataset.mv));

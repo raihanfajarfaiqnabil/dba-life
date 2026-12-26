@@ -107,6 +107,10 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## HP dan toko Raipee
+
+HP punya layar kunci, beranda, Kamera (depan dan belakang), Galeri, dan Setelan. Belanja di Raipee, tunggu kurir, ambil paket di depan pintu, lalu atur posisinya. Di Raipee juga ada cat dinding, lantai, dan renovasi warna furnitur.
+
 ## Jalan-jalan: pantai dan kafe
 
 Keluar lewat pintu depan, lalu ketuk gerbang. Pilih tujuan (pantai atau kafe), kendaraan (motor, mobil, Rajek, atau dijemput teman), dan teman pergi. Tekan "Pulang" untuk kembali.
