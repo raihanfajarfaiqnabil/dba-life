@@ -285,3 +285,11 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Sumpit digenggam, mie terulur dari mangkuk, suapan ke mulut (diri sendiri dan Kakak).
 - Setelah mie ada es teh dan buah penutup. Mangkuk buah di meja bisa dimakan kapan saja.
 - Kamera adegan (makan, kopi, mandi) tidak terkunci: geser untuk memutar, cubit atau scroll untuk zoom.
+
+## Tahap 60 (27 Des 2026) — teras, gerbang, pantai dan kafe
+- Area teras diperluas sampai pagar, pagar kayu dibuka di tengah, tekstur rumput/kayu/dinding/atap/batu, jalan raya.
+- Pintu dibuka dengan animasi saat keluar dan masuk. Gerbang bisa dibuka tutup.
+- Pergi ke pantai atau kafe naik motor, mobil, Rajek (Rp12.000), atau dijemput teman, sendiri atau bareng Kakak. Ada adegan perjalanan berangkat dan pulang.
+- Pantai: ombak, buih, payung, kursi santai, kelapa muda, istana pasir, gali lubang, pengunjung datang dan pergi.
+- Kafe: barista, tamu datang dan pulang, pesan minum, duduk bersandar.
+- Kegiatan kamar tidak tampil selama di luar.

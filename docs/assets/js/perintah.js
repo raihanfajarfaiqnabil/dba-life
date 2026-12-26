@@ -28,7 +28,7 @@ window.Perintah = (() => {
     if (n === 'rebahan_bareng') { Room3D.rest('lie', 'bed'); await tunggu(800); return adegan(arg === 'peluk' ? 'peluk' : arg === 'cium' ? 'kecup' : 'ngobrol', 14); }
     if (n === 'tidur_bareng') return new Promise(ok => { setTimeout(ok, 26000); Room3D.tidurBareng(() => { P.jamAsli = false; P.minutes = 360; P.day++; P.energy = 100; save(); hud(); ok(); }); });
     if (n === 'pergi') {
-      if (arg === 'teras') { Kamar3.keTeras(); return tunggu(2000); }
+      if (arg === 'teras') { Kamar3.keTeras(); return tunggu(3000); }
       if (arg === 'dalam_rumah') { Kamar3.masuk(); return tunggu(2000); }
       if (arg === 'pemain') { const p = Room3D.position(); return ke(p.x + .8, p.z + .4); }
       if (TITIK[arg]) return ke(...TITIK[arg]);

@@ -808,3 +808,11 @@ body:has(.lembar) :is(#doorBtn,#actionHud,#keyHint,#stick,#guideSkip){display:no
 @media (max-width:520px){#gerakBar button{width:40px!important;height:40px!important;min-height:40px!important;font-size:15px!important}#gerakBar{gap:6px!important}}
 
 #remot .deret{flex-wrap:wrap}#remot .deret > button{flex:1 1 28%;min-width:0}
+
+/* jalan-jalan */
+.pergiBar{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;width:min(720px,96vw);padding:8px 10px;border-radius:16px;background:rgba(15,23,42,.72);backdrop-filter:blur(8px);color:#f8fafc;text-align:center}
+.pergiBar b{display:block;font-size:.8rem;margin-bottom:6px;opacity:.85}
+.pergiBar div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:32vh;overflow:auto}
+.pergiBar button{border:1px solid rgba(148,163,184,.35);background:rgba(2,132,199,.25);color:inherit;border-radius:10px;padding:8px 11px;font:600 .8rem system-ui;cursor:pointer}
+.pergiBar button:hover{background:rgba(2,132,199,.55)}
+body.pergi :is(#doorBtn,#guideSkip,#questHud,#aturBtn,#offDutyBtn){display:none!important}

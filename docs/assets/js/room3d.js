@@ -54,7 +54,8 @@ const Room3D = (() => {
     [-0.15, 2.15, 2.58, 3.32, 'makan'],
     [-4.15, -3.65, -2.15, -1.65, 'sampah'],
     [2.88, 5.62, 0.62, 2.08, 'sofa'],
-    [4.31, 4.39, 2.51, 3.21], [4.31, 4.39, 4.04, 4.5], [4.31, 6.5, 2.51, 2.59]   // dinding kamar mandi
+    [4.31, 4.39, 2.51, 3.21], [4.31, 4.39, 4.04, 4.5], [4.31, 6.5, 2.51, 2.59],
+    [-34.05, -30.8, 3.38, 3.52], [-29.2, -25.95, 3.38, 3.52]   // pagar kayu teras, tengahnya terbuka   // dinding kamar mandi
   ];
   // stand = tempat karakter berdiri, look = arah hadap, dur = lama animasi
   const SPOTS = {
@@ -71,7 +72,7 @@ const Room3D = (() => {
     plant:    { stand: [-1.62, -2.20], look: [-1.62, -2.95], label: 'Siram tanaman', act: 'plant', dur: 3, need: 'plant' },
     sleep:    { stand: [-1.96, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep', need: 'bed' },
     wardrobe: { stand: [-3.10, -0.22], look: [-4.08, -0.22], label: 'Buka lemari & ganti outfit', act: 'wardrobe' },
-    outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Pintu terkunci', act: 'outside' },
+    outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Pintu depan', act: 'outside' },
     sofa:     { stand: [4.25, 0.3], look: [4.25, -3.1], label: 'Sofa: duduk atau rebahan', act: 'sofa', need: 'sofa' },
     tvspot:   { stand: [3.1, -2.1], look: [4.25, -3.1], label: 'Nonton TV', act: 'watchTv', need: 'tv' },
     chairrest:{ stand: [1.25, -1.45], look: [0.25, -1.55], label: 'Duduk santai di kursi', act: 'chairRest' },
@@ -2234,7 +2235,7 @@ const Room3D = (() => {
       const hx = Math.sin(a) * Math.cos(p) * d, hz = Math.cos(a) * Math.cos(p) * d;
       const px2 = Math.max(ROOM.minX + 0.25, Math.min(ROOM.maxX - 0.25, c.x + hx));
       const luar = ROOM.minX < -20;   // di teras kamera tidak boleh masuk ke bawah atap rumah
-      const pz2 = Math.max(luar ? -1.3 : ROOM.minZ + 0.25, Math.min(luar ? 7.5 : ROOM.maxZ - 0.25, c.z + hz));
+      const pz2 = Math.max(luar ? ROOM.minZ + 1.6 : ROOM.minZ + 0.25, Math.min(luar ? ROOM.maxZ + 4 : ROOM.maxZ - 0.25, c.z + hz));
       const lost = Math.max(0, Math.hypot(hx, hz) - Math.hypot(px2 - c.x, pz2 - c.z));
       _camPos.set(px2, Math.max(0.35, Math.min(3.7, ty + Math.sin(p) * d + 0.35 + lost * 0.5)), pz2);
       _camLook.set(c.x, ty, c.z);
@@ -2804,6 +2805,13 @@ const Room3D = (() => {
   function gayaKakak(nama, detik = 4) { if (!tutorRig?.actor) return; const a = tutorRig.actor; job = null; selesaiBareng(); bareng = { act: 'gaya', t: 0, detik, nama }; }
   function hadap(x, z) { if (charG) charG.rotation.y = heading(x - charG.position.x, z - charG.position.z); }
   function bangku(x, y, z, yaw) { if (!charG) return; getUp(); job = null; walkTarget = null; seated = false; bangkuAt = { x, y, z, yaw }; state = 'bangku'; }
+  function geserBangku(x, y, z, yaw) { if (state === 'bangku') bangkuAt = { x, y, z, yaw }; }
+  // Kakak di luar rumah: ikut di samping, duduk di titik tertentu, disembunyikan, atau dilepas (null)
+  function kakakDi(o) {
+    if (!tutorRig) return;
+    if (!o) { if (bareng?.act === 'di') { bareng = null; tutorRig.duduk = false; tutorRig.root.position.y = 0; } tutorRig.root.visible = true; return; }
+    selesaiBareng(); dini = null; antar = null; bareng = { act: 'di', t: 0, o };
+  }
   // pindah ke area lain (teras) beserta batas jalannya; mengembalikan batas lama
   function pindah(batas, pos, arahBadan) {
     const lama = { minX: ROOM.minX, maxX: ROOM.maxX, minZ: ROOM.minZ, maxZ: ROOM.maxZ };
@@ -2992,6 +3000,12 @@ const Room3D = (() => {
     if (bareng.t > bareng.detik) { if (kasur) root.position.set(charG.position.x + 1.55, 0, charG.position.z - .7); else if (!sofaRebah) root.position.set(tx, 0, tz - .3); else root.position.x -= .3; root.rotation.set(0, 0, 0); root.position.y = 0; tutorRig.duduk = false; selesaiBareng(); }
   }
   function mainkanBareng(dt, actor) {
+    if (bareng.act === 'di') {
+      const root = tutorRig.root, o = bareng.o; root.visible = !o.sembunyi; if (tutorRig.remote) tutorRig.remote.visible = false;
+      if (o.sembunyi) return;
+      if (o.ikut) { tutorRig.duduk = false; root.position.y = 0; const x = Math.min(ROOM.maxX, charG.position.x + .9), z = charG.position.z + .25; if (Math.hypot(x - root.position.x, z - root.position.z) > .55) dekati(root, actor, x, z, dt, 2.2); else actor?.play('idle'); return; }
+      root.position.set(o.x, o.y, o.z); root.rotation.set(0, o.yaw + Math.PI, 0); tutorRig.duduk = o.anim === 'sit'; actor?.play(o.anim || 'idle'); return;
+    }
     if (bareng.act === 'meja') {
       const root = tutorRig.root, m = mejaPos(), gx = m.x + .8, d = Math.hypot(gx - root.position.x, m.z - root.position.z); if (tutorRig.remote) tutorRig.remote.visible = false;
       if (d > .75) { root.position.y = 0; dekati(root, actor, gx, m.z, dt, 2.4); return; }
@@ -3320,6 +3334,7 @@ const Room3D = (() => {
 
   function nearby() {
     if (!active || !charG || state === 'sleep' || state === 'use' || state === 'walk') return null;
+    if (window.Pergi?.aktif() || window.Pergi?.sibuk()) return null;
     if (resting()) return { key: 'up', label: 'Bangun / berdiri', act: 'standUp' };
     if (seated) return null;
     const lain = window.Kamar3?.dekat(charG.position); if (lain || window.Kamar3?.diTeras()) return lain;
@@ -3498,7 +3513,7 @@ const Room3D = (() => {
 
   function bicara(detik = 3) { tutorRig?.actor?.bicara?.(detik); }
   return {
-    kakakPaket, kakakKerja, bicara, meja, kakakMeja, mejaPos, sorot, condong,
+    kakakPaket, kakakKerja, bicara, meja, kakakMeja, mejaPos, sorot, condong, geserBangku, kakakDi,
     duo: () => ({ scene, player: charG, actor: playerRig?.actor, tutor: tutorRig?.root, tutorActor: tutorRig?.actor }),
     scene: () => scene, actor: () => playerRig?.actor, stand: () => { if (seated || state === 'sit') { getUp(); state = 'stand'; job = null; walkTarget = null; } },
     mount, unmount, berdiri, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, adeganKakak, antarKakak, kakakKe, bangun, tidurBareng, pakai, jalanKe, gaya, gayaKakak, hadap, bangku, pindah, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,

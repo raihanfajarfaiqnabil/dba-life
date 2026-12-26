@@ -107,6 +107,10 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Jalan-jalan: pantai dan kafe
+
+Keluar lewat pintu depan, lalu ketuk gerbang. Pilih tujuan (pantai atau kafe), kendaraan (motor, mobil, Rajek, atau dijemput teman), dan teman pergi. Tekan "Pulang" untuk kembali.
+
 ## Mandi dan Spa Time (18+)
 
 Mandi menampilkan karakter berkimono handuk tertutup, dengan baju tergantung dan sepatu tertata. Ada easter egg di kamar mandi. Di bawah 18 tahun, mandi tetap di balik pintu.

@@ -49,18 +49,21 @@ window.Kamar3 = (() => {
   }
   function buatTeras() {
     teras = new T.Group(); teras.position.set(-30, 0, 0); teras.visible = false; scene.add(teras);
-    const rumput = new T.Mesh(new T.CircleGeometry(17, 40), mat(0x4d8b31, { roughness: 1 })); rumput.rotation.x = -Math.PI / 2; rumput.position.y = -.04; teras.add(rumput);
+    const kain = (gambar, rx, ry) => { const c = document.createElement('canvas'); c.width = c.height = 256; gambar(c.getContext('2d')); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return t; };
+    const bintik = (dasar, warna, n, b) => g => { g.fillStyle = dasar; g.fillRect(0, 0, 256, 256); for (let i = 0; i < n; i++) { g.fillStyle = warna[i % warna.length]; g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * b); } };
+    const serat = dasar => g => { g.fillStyle = dasar; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 140; i++) { g.strokeStyle = `rgba(55,28,6,${Math.random() * .3})`; const x = Math.random() * 256; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 8, 80, x - 8, 170, x, 256); g.stroke(); } };
+    const rumput = new T.Mesh(new T.CircleGeometry(17, 40), mat(0xffffff, { roughness: 1, map: kain(bintik('#4d8b31', ['#3a7324', '#63a63f', '#7fbb52', '#2f5f1f'], 5200, 6), 12, 12) })); rumput.rotation.x = -Math.PI / 2; rumput.position.y = -.04; teras.add(rumput);
     latarTex = new T.Texture(); latar = new T.Mesh(new T.CylinderGeometry(17, 17, 11, 40, 1, true), new T.MeshBasicMaterial({ color: 0x8fb8e8, side: T.BackSide, fog: false, toneMapped: false })); latar.position.y = 3.6; teras.add(latar);
-    const kayu = mat(0x9a6b43), kayu2 = mat(0x6b4426);
+    const kayu = mat(0xffffff, { map: kain(serat('#a2734a'), 1, 3) }), kayu2 = mat(0xffffff, { map: kain(serat('#74492a'), 1, 3) });
     for (let i = 0; i < 16; i++) { const p = box(.48, .06, 6, i % 2 ? kayu : kayu2, -3.75 + i * .5, -.02, 0, teras); p.userData.floor = true; }
-    box(8, 2.9, .16, mat(0xe7d8bf), 0, 1.45, -3.1, teras); const atap = box(8.6, .12, 1.5, mat(0x9f3a2c), 0, 3.0, -2.5, teras); atap.rotation.x = .12;
+    box(8, 2.9, .16, mat(0xffffff, { roughness: .95, map: kain(bintik('#e7d8bf', ['#d6c4a6', '#f2e8d5', '#cbb791'], 3000, 2), 3, 1) }), 0, 1.45, -3.1, teras); const atap = box(8.6, .12, 1.5, mat(0xffffff, { map: kain(g => { g.fillStyle = '#9f3a2c'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 8; y++) for (let x = -1; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#b4462f' : '#8c3125'; g.beginPath(); g.arc(x * 36 + (y % 2) * 18, y * 32, 19, 0, Math.PI); g.fill(); } }, 8, 1) }), 0, 3.0, -2.5, teras); atap.rotation.x = .12;
     const pt = new T.Group(); box(1, 2.1, .08, kayu2, 0, 1.05, 0, pt); sil(.05, .05, .06, mat(0xfbbf24, { metalness: .9, roughness: .2 }), .32, 1, .07, pt); pt.position.set(0, 0, -3.0); teras.add(pt); tandai(pt, 'teras');
     for (const x of [-2.4, 2.4]) { box(1.1, .8, .06, mat(0x93c5fd, { metalness: .4, roughness: .15 }), x, 1.6, -3.0, teras); box(1.2, .07, .1, kayu2, x, 1.18, -2.98, teras); }
     for (const x of [-1.9, -.7]) { const k = new T.Group(); box(.56, .07, .52, kayu, 0, .44, 0, k); box(.56, .6, .07, kayu, 0, .76, -.25, k); for (const a of [-.23, .23]) for (const b of [-.2, .2]) box(.06, .44, .06, kayu2, a, .22, b, k); k.position.set(x, 0, -1.9); teras.add(k); tandai(k, 'terasDuduk'); }
     const meja = new T.Group(); sil(.32, .32, .05, kayu, 0, .55, 0, meja); sil(.05, .08, .52, kayu2, 0, .27, 0, meja); sil(.06, .05, .12, mat(0xffffff), .1, .64, .05, meja); sil(.09, .07, .16, mat(0xf59e0b), -.1, .66, -.05, meja); meja.position.set(-1.3, 0, -1.3); teras.add(meja); tandai(meja, 'terasKopi');
     for (let i = 0; i < 4; i++) { const pot = new T.Group(); sil(.17, .12, .26, mat(0xc2410c), 0, .13, 0, pot); for (let j = 0; j < 7; j++) { const d = new T.Mesh(new T.SphereGeometry(.1, 8, 6), mat(0x2f855a)); d.position.set(Math.cos(j) * .1, .34 + (j % 3) * .06, Math.sin(j * 2) * .1); pot.add(d); } for (let j = 0; j < 3; j++) { const b = new T.Mesh(new T.SphereGeometry(.045, 8, 6), mat([0xf472b6, 0xfacc15, 0xf87171, 0xa78bfa][i])); b.position.set(Math.cos(j * 2.1) * .12, .52, Math.sin(j * 2.1) * .12); pot.add(b); } pot.position.set(1.4 + i * .65, 0, -2.6); teras.add(pot); tandai(pot, 'terasSiram'); }
-    for (let x = -4; x <= 4.01; x += .5) box(.08, .66, .08, mat(0xf8fafc), x, .33, 3.45, teras);
-    for (const y of [.28, .56]) box(8.1, .07, .05, mat(0xf8fafc), 0, y, 3.45, teras);
+    for (let x = -4; x <= 4.01; x += .5) if (Math.abs(x) > .75) box(.08, .66, .08, mat(0xf8fafc), x, .33, 3.45, teras);
+    for (const y of [.28, .56]) for (const s of [-1, 1]) box(3.1, .07, .05, mat(0xf8fafc), s * 2.5, y, 3.45, teras);
     sapi = [buatSapi(-6.5, 7, -.6), buatSapi(2.5, 9.5, 2.4), buatSapi(7.5, 4.5, 3.6), buatSapi(-9, -1, .3)]; sapi.forEach((s, i) => { teras.add(s); if (!i) tandai(s, 'terasSapi'); });
     for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 11 + (i * 7) % 5, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z < -3 && Math.abs(x) < 6) continue; sil(.09, .13, 1, kayu2, x, .5, z, teras, 6); const d = new T.Mesh(new T.SphereGeometry(.6 + (i % 3) * .18, 10, 8), mat(i % 2 ? 0x2f7d3a : 0x3f9142)); d.position.set(x, 1.4, z); teras.add(d); }
     sinarTeras = new T.PointLight(0xfff3d6, 0, 22, .8); sinarTeras.position.set(1, 4.5, 2); teras.add(sinarTeras);
@@ -223,16 +226,24 @@ window.Kamar3 = (() => {
   }
 
   /* ----- Teras ----- */
-  const BATAS_TERAS = { minX: -33.9, maxX: -26.1, minZ: -3.1, maxZ: 3.55 };
-  function keTeras() {
+  const BATAS_TERAS = { minX: -35.9, maxX: -24.1, minZ: -2.9, maxZ: 6.35 };
+  async function keTeras(langsung) {
     if (asal || !teras) return;
-    layarGelap(() => { teras.visible = true; document.body.classList.add('teras'); asal = Room3D.pindah(BATAS_TERAS, { x: -30, z: -2.0 }, Math.PI); if (typeof QuestSys !== 'undefined') QuestSys.complete('q10_room'); window.say?.('Di teras. Udara desa, sawah, dan sapi di kejauhan.'); });
+    if (!langsung && !Room3D.position()?.seated) { await jalanKe(-3.3, -2.1); bukaPintu(); await tunggu(500); }
+    if (asal) return;
+    layarGelap(() => { teras.visible = true; document.body.classList.add('teras'); asal = Room3D.pindah(BATAS_TERAS, { x: -30, z: -2.75 }, Math.PI); if (typeof QuestSys !== 'undefined') QuestSys.complete('q10_room'); window.say?.('Di teras. Udara desa, sawah, dan sapi di kejauhan.'); setTimeout(() => Room3D.setState('walk', { x: -30, z: -1.2 }), 300); });
   }
-  function masuk() { if (!asal) return; layarGelap(() => { Room3D.pindah(asal, { x: -3.25, z: -1.85 }, -Math.PI / 2); asal = null; teras.visible = false; document.body.classList.remove('teras'); }); }
+  async function masuk() {
+    if (!asal || window.Pergi?.sibuk()) return; await jalanKe(-30, -2.7);
+    layarGelap(() => { Room3D.pindah(asal, { x: -4.05, z: -2.1 }, -Math.PI / 2); asal = null; teras.visible = false; document.body.classList.remove('teras'); bukaPintu(); setTimeout(() => Room3D.setState('walk', { x: -3.0, z: -1.9 }), 250); });
+  }
+  const sembunyikanTeras = v => { teras.visible = !v; document.body.classList.toggle('teras', !v); };
+  const batasTeras = (pos, arah) => Room3D.pindah(BATAS_TERAS, pos, arah);
+  const bukaPintu = () => { Room3D.door?.(true); setTimeout(() => Room3D.door?.(false), 1900); };
   function layarGelap(f) { const d = document.createElement('div'); d.id = 'gelapPindah'; document.body.append(d); window.beep?.('door'); setTimeout(() => { f(); setTimeout(() => d.remove(), 450); }, 350); }
 
   return {
-    build(t, s, k, bed) { T = t; scene = s; clickables = k; dinding = []; privat = null; asal = null; document.body.classList.remove('teras'); isi = { atas: -.4, gemuk: 0, gulung: 0 }; kamarMandi(); buatTeras(); proyektor(); siapkanSelimut(bed); },
+    build(t, s, k, bed) { T = t; scene = s; clickables = k; dinding = []; privat = null; asal = null; document.body.classList.remove('teras'); isi = { atas: -.4, gemuk: 0, gulung: 0 }; kamarMandi(); buatTeras(); window.Pergi?.build(T, scene); proyektor(); siapkanSelimut(bed); },
     tick(t, dt, ctx) {
       if (!pintu) return;
       const w = wc(), ch = ctx.charG?.position;
@@ -258,11 +269,12 @@ window.Kamar3 = (() => {
       bentukSelimut(dt, ctx);
     },
     dekat(pos) {
-      const titik = asal ? [['Masuk rumah', 'teras', -30, -2.6], ['Duduk di teras', 'terasDuduk', -31.9, -1.45], ['Ngopi', 'terasKopi', -31.3, -.8], ['Siram bunga', 'terasSiram', -27.6, -2.1], ['Lihat sapi', 'terasSapi', -33.2, 2.8], ['Kotak paket', 'terasPaket', -29.0, -2.15]]
+      if (window.Pergi?.aktif() || window.Pergi?.sibuk()) return null;
+      const titik = asal ? [['Masuk rumah', 'teras', -30, -2.6], ['Duduk di teras', 'terasDuduk', -31.9, -1.45], ['Ngopi', 'terasKopi', -31.3, -.8], ['Siram bunga', 'terasSiram', -27.6, -2.1], ['Lihat sapi', 'terasSapi', -33.2, 2.8], ['Kotak paket', 'terasPaket', -29.0, -2.15], ['Gerbang: pergi ke pantai atau kafe', 'terasGerbang', -30, 5.9]]
         : [['Kloset', 'wcKloset', 5.65, 3.95], ['Mandi', 'wcShower', 5.9, 3.0], ['Kran & ember', 'wcKran', 5.2, 3.8], ['Wastafel', 'wcWastafel', 4.85, 3.05]];
       let best = null, bd = .75; for (const [label, act, x, z] of titik) { const d = Math.hypot(pos.x - x, pos.z - z); if (d < bd) { bd = d; best = { key: act, label, act }; } }
       return best;
     },
-    teras: () => teras, pakai, keTeras, masuk, aturSelimut, bunyiAir, wc, diTeras: () => !!asal, sembunyi: () => !!privat && !privat.tampil, bebek, reset: () => { asal = null; }
+    teras: () => teras, pakai, keTeras, masuk, sembunyikanTeras, batasTeras, aturSelimut, bunyiAir, wc, diTeras: () => !!asal, sembunyi: () => !!privat && !privat.tampil, bebek, reset: () => { asal = null; }
   };
 })();
