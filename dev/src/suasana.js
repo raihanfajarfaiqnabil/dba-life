@@ -1,7 +1,7 @@
 /* ---------- Suara sehari-hari, petir, efek uang, pintu, garis arahan, tema rumah, layar penuh ---------- */
 (() => {
   let ctx = null;
-  const vol = () => P.mute ? 0 : (P.vol?.sfx ?? .8);
+  const vol = () => P.mute || window.tunggu?.() ? 0 : (P.vol?.sfx ?? .8);
   const audio = () => { ctx ||= new AudioContext(); ctx.resume(); return ctx; };
   function tone(f, dur, { at = 0, type = 'sine', gain = .08, to } = {}) {
     if (vol() <= .01) return;

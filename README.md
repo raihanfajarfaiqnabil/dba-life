@@ -357,3 +357,9 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 ## Tahap 45: karakter Rea (18+)
 - Rea memakai model Hana: rambut kuncir, kacamata bulat, jam, atasan olahraga hijau lengan pendek berlis putih, celana pendek hijau, sepatu kets.
 - Ada di bagian "Pilih wajah", hanya muncul untuk umur 18 tahun ke atas.
+
+## Tahap 46
+- Fafa, Fuli, Feye: celana lebar dibuat ulang jadi satu bentuk menyambung dari pinggang (tanpa celah/benjolan), kaki asli di bawahnya disembunyikan, manset lengan dirapikan.
+- Karakter cowok baru **Arka** (jaket cokelat, celana gelap, sepatu kets) di samping Fafa.
+- Zoom karakter di lobi: cubit dua jari (HP/tablet), roda mouse, atau tombol +/−.
+- Game tidak berjalan dan tidak bersuara sebelum pemain selesai memilih dan menekan mulai (`dev/src/gerbang.js`).

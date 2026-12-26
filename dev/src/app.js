@@ -373,7 +373,7 @@ function save() {
 let ac, lastToastSfx = 0, lastKeySfx = 0;
 function beep(kind = 'click') {
   const sfxVol = P.vol?.sfx ?? 0.8;
-  if (P.mute || sfxVol <= 0.01) return;
+  if (P.mute || sfxVol <= 0.01 || window.tunggu?.()) return;
   try {
     ac ||= new AudioContext(); ac.resume();
     if (kind === 'key') {
@@ -426,7 +426,7 @@ const AmbientAudio = (() => {
   function sync() {
     if (!unlocked) return;
     const vol = Math.max(0, Math.min(1, P.vol?.bgm ?? 0.65));
-    const allow = !P.mute && P.ambient !== false && vol > 0.01 && !document.hidden;
+    const allow = !window.tunggu?.() && !P.mute && P.ambient !== false && vol > 0.01 && !document.hidden;
     const needRain = allow && P.weather === 'hujan';
     const needAc = allow && !!P.items.ac && !!P.roomDev?.ac;
     const needTv = allow && !!P.items.tv && !!P.roomDev?.tv;
@@ -468,7 +468,7 @@ const BGM = (() => {
   const chords = [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 329.63], [196.00, 246.94, 293.66, 329.63]];
   const curVol = () => Math.max(0, Math.min(1, P.vol?.bgm ?? 0.65));
   function playChord() {
-    if (!on || P.mute || curVol() <= 0.01) return;
+    if (!on || P.mute || curVol() <= 0.01 || window.tunggu?.()) return;
     try {
       ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume();
       const t = ac.currentTime, flt = ac.createBiquadFilter();
@@ -2361,7 +2361,7 @@ function endCall() {
   callState = null; stopSpeak();
 }
 function incomingCall(npcId, note) {
-  if (callState || $('.incoming')) return;
+  if (callState || $('.incoming') || window.tunggu?.()) return;
   const names = { rina: 'Bu Rina', dimas: 'Pak Dimas', sari: 'Sari', nadia: 'Nadia', raka: 'Raka' };
   const d = document.createElement('div'); d.className = 'incoming';
   d.innerHTML = `<i class="fa-solid fa-phone-volume" style="font-size:20px;color:var(--ok)"></i>
@@ -2763,7 +2763,7 @@ async function boot() {
   // Waktu bermain realtime + jam WFH, cuaca, tagihan, rasa lapar & insiden server
   let secTick = 0;
   setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || window.tunggu?.()) return;
     P.playSec = (P.playSec || 0) + 1;
     const pc = $('#playClock');
     if (pc) pc.textContent = fmtPlay(P.playSec);

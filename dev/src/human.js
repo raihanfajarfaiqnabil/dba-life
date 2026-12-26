@@ -2,8 +2,8 @@
 window.Human = (() => {
   const BASE = 'assets/chars/';
   // karakter Raihan memakai tubuh dasar dari library ditambah busana siap pakai
-  const MODEL = { fafa: 'f6', fuli: 'f5', feye: 'f7', frea: 'f7' };
-  const LOOKS = [['fafa', 'Fafa'], ['fuli', 'Fuli'], ['feye', 'Feye'], ['f4', 'Citra · Indonesia'], ['f5', 'Yuki · Jepang'], ['f6', 'Mei Lin · Singapura'], ['f7', 'Hana · Korea'], ['f1', 'Sinta'], ['f2', 'Ayu'], ['f3', 'Nisa'], ['m1', 'Raka'], ['m2', 'Bima'], ['m3', 'Dimas'], ['frea', 'Rea']];
+  const MODEL = { fafa: 'f6', fuli: 'f5', feye: 'f7', frea: 'f7', marka: 'm4' };
+  const LOOKS = [['fafa', 'Fafa'], ['marka', 'Arka'], ['fuli', 'Fuli'], ['feye', 'Feye'], ['f4', 'Citra · Indonesia'], ['f5', 'Yuki · Jepang'], ['f6', 'Mei Lin · Singapura'], ['f7', 'Hana · Korea'], ['f1', 'Sinta'], ['f2', 'Ayu'], ['f3', 'Nisa'], ['m1', 'Raka'], ['m2', 'Bima'], ['m3', 'Dimas'], ['frea', 'Rea']];
   const MALE = ['m1', 'm2', 'm3'], FEMALE = ['f4', 'f5', 'f6', 'f7', 'f1', 'f2', 'f3'];
   let libs = null;
   const models = {}, clipSets = {};

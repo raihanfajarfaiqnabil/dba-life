@@ -2705,7 +2705,7 @@ const Room3D = (() => {
     const actor = tutorRig?.actor;
     if (!tutorRig) return;
     tutorRig.root.visible = !(tamu || P.roomLocked);   // memberi ruang saat berdua
-    if (!diniGreeted && actor && active) {
+    if (!diniGreeted && actor && active && !window.tunggu?.()) {
       diniGreeted = true;
       if (P.named && !$('#creator') && !$('#tutCard') && !$('#storyOverlay')) diniVisit(() => say(`${Kakak.pilih().nama}: ${Kakak.sapa(P.name)}`));
     }

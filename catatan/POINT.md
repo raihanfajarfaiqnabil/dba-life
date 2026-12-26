@@ -179,3 +179,9 @@ Tidak dibuat: bikini, bentuk tubuh menonjol, atau tiruan dari gambar yang dikiri
 Permintaan: karakter "Rea" dengan baju olahraga hijau, usia 18+.
 Dikerjakan: Rea di model Hana (f7), bentuk tubuh bawaan model.
 Tidak dibuat: bentuk dada/pinggul seperti di gambar.
+
+## Tahap 46 (26 Des 2026) — permintaan: rapikan tekstur Fafa/Fuli, zoom lobi 2 jari, cowok Gen-Z pendamping Fafa, jangan ada suara sebelum mulai
+- Fafa, Fuli, Feye: celana lebar dibuat ulang jadi satu bentuk menyambung dari pinggang (tanpa celah/benjolan), kaki asli di bawahnya disembunyikan, manset lengan dirapikan.
+- Karakter cowok baru **Arka** (jaket cokelat, celana gelap, sepatu kets) di samping Fafa.
+- Zoom karakter di lobi: cubit dua jari (HP/tablet), roda mouse, atau tombol +/−.
+- Game tidak berjalan dan tidak bersuara sebelum pemain selesai memilih dan menekan mulai (`dev/src/gerbang.js`).

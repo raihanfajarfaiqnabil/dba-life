@@ -30,13 +30,22 @@ window.Studio = (() => {
     const size = () => { const w = stage.clientWidth || 1, h = stage.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
     ro = new ResizeObserver(size); ro.observe(stage); size();
     const cv = renderer.domElement;
-    cv.onpointerdown = e => { drag = e.clientX; cv.setPointerCapture(e.pointerId); };
-    cv.onpointermove = e => { if (drag === null) return; yaw += (e.clientX - drag) * .012; drag = e.clientX; };
-    cv.onpointerup = cv.onpointercancel = () => { drag = null; };
-    cv.onwheel = e => { e.preventDefault(); zoom = Math.max(.6, Math.min(1.5, zoom + e.deltaY * .001)); };
+    cv.style.touchAction = 'none';
+    const fingers = new Map(); let pinch = 0;
+    const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    cv.onpointerdown = e => { fingers.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch {} drag = fingers.size === 1 ? e.clientX : null; pinch = fingers.size === 2 ? gap() : 0; };
+    cv.onpointermove = e => {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, [e.clientX, e.clientY]);
+      if (fingers.size === 2) { const d = gap(); if (pinch && d) zoomBy(pinch / d); pinch = d; }
+      else if (drag !== null) { yaw += (e.clientX - drag) * .012; drag = e.clientX; }
+    };
+    cv.onpointerup = cv.onpointercancel = e => { fingers.delete(e.pointerId); pinch = 0; drag = fingers.size === 1 ? [...fingers.values()][0][0] : null; };
+    cv.onwheel = e => { e.preventDefault(); zoomBy(1 + e.deltaY * .001); };
     loop();
   }
 
+  const zoomBy = f => { zoom = Math.max(.4, Math.min(1.8, zoom * f)); };
   const headPos = () => rig.actor?.group.getObjectByName('Bip01_Head');
   function loop() {
     raf = requestAnimationFrame(loop);
@@ -70,9 +79,10 @@ window.Studio = (() => {
     if (el) return;
     el = document.createElement('div'); el.id = 'studio';
     el.innerHTML = `<div class="st-stage"><div class="st-note">Menyiapkan karakter 3D...</div>
-      <div class="st-tools"><button data-v="body"><i class="fa-solid fa-person"></i> Badan</button><button data-v="face"><i class="fa-solid fa-face-smile"></i> Wajah</button><button data-turn aria-label="Putar karakter"><i class="fa-solid fa-rotate"></i> Putar</button><button data-emo><i class="fa-solid fa-masks-theater"></i> Ekspresi</button><button data-bg aria-label="Ganti latar"><i class="fa-solid fa-mountain-sun"></i> Latar</button></div></div>`;
+      <div class="st-tools"><button data-v="body"><i class="fa-solid fa-person"></i> Badan</button><button data-v="face"><i class="fa-solid fa-face-smile"></i> Wajah</button><button data-z="0.8" aria-label="Perbesar"><i class="fa-solid fa-magnifying-glass-plus"></i></button><button data-z="1.25" aria-label="Perkecil"><i class="fa-solid fa-magnifying-glass-minus"></i></button><button data-turn aria-label="Putar karakter"><i class="fa-solid fa-rotate"></i> Putar</button><button data-emo><i class="fa-solid fa-masks-theater"></i> Ekspresi</button><button data-bg aria-label="Ganti latar"><i class="fa-solid fa-mountain-sun"></i> Latar</button></div></div>`;
     document.body.append(el);
     el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+    el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => zoomBy(+b.dataset.z));
     el.querySelector('[data-turn]').onclick = () => { yaw += Math.PI / 4; };
     el.querySelector('[data-bg]').onclick = nextBackdrop;
     let emo = 0;

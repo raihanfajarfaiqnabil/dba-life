@@ -116,7 +116,7 @@ const PhoneNotif = (() => {
     }
     let idx = 0;
     setInterval(() => {
-      if (document.hidden || !$('#modal')?.hidden || $('#storyOverlay')) return;
+      if (document.hidden || window.tunggu?.() || !$('#modal')?.hidden || $('#storyOverlay')) return;
       if (typeof callState !== 'undefined' && callState) return;
       const item = AUTO_POOL[idx % AUTO_POOL.length];
       idx++;
