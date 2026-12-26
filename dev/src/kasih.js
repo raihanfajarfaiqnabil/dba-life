@@ -195,7 +195,7 @@
 
   /* ----- Kamera: zoom dan terbang bebas ----- */
   const cam = document.createElement('div'); cam.id = 'camKit';
-  cam.innerHTML = `<button data-z="0.82" aria-label="Dekatkan"><i class="fa-solid fa-magnifying-glass-plus"></i></button><button data-z="1.22" aria-label="Jauhkan"><i class="fa-solid fa-magnifying-glass-minus"></i></button><button data-fly aria-label="Kamera terbang" title="Kamera terbang (G)"><i class="fa-solid fa-dove"></i></button><button data-up="1" hidden aria-label="Naik"><i class="fa-solid fa-arrow-up"></i></button><button data-up="-1" hidden aria-label="Turun"><i class="fa-solid fa-arrow-down"></i></button>`;
+  cam.innerHTML = `<button data-fly aria-label="Kamera terbang" title="Kamera terbang (G)"><i class="fa-solid fa-dove"></i></button><button data-up="1" hidden aria-label="Naik"><i class="fa-solid fa-arrow-up"></i></button><button data-up="-1" hidden aria-label="Turun"><i class="fa-solid fa-arrow-down"></i></button>`;
   document.body.append(cam);
   const flyBtn = cam.querySelector('[data-fly]');
   const setFly = on => {

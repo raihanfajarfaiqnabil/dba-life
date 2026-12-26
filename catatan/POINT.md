@@ -221,3 +221,16 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - HP 3D dipegang di depan dada, off duty, TV layar penuh, spanduk notifikasi hanya saat HP/laptop dibuka.
 - Belum: tempel tautan YouTube sendiri ke TV, masak sampai jadi hidangan, shop gabungan, tutor menunjuk komponen, ganti baju Kakak, warna kamar, mabar PC dan obrolan suara.
 
+## Tahap 51
+
+- Tutorial awal berjalan otomatis seperti cerita: bangun, Kakak bicara, pemain berjalan ke laptop, Email Tugas dibuka, SQL diketik, dijalankan, dikirim. Hanya ada tombol Lewati. Diputar ulang: tugas tidak dikirim otomatis.
+- TV bisa dinyalakan dari mana saja lewat remote; video YouTube ditempel di layar TV dalam kamar; layar penuh tetap ada.
+- Layar laptop mencerminkan jendela, ketikan, dan hasil yang sedang terbuka; monitor menampilkan jumlah baris tabel asli, jam, XP, dan saldo.
+- Tombol zoom dihapus atas permintaan (cubit layar atau roda mouse tetap bisa).
+- Kakak memutari perabot (jalur.js) dan saling berhadapan saat menyapa dan berinteraksi.
+- Benda dipegang tegak di tangan, spatula di atas panci, remote Kakak mendatar.
+- Tas berisi roti, air, dan kopi; diisi ulang dari meja camilan.
+- Posisi rebahan di kasur di bantal; pijat kaki di kasur dan sofa (18+); suapi, tos.
+- Tidur bareng (18+, sudah jadian): peluk dan cium selamat malam, tidur berdampingan berpakaian lengkap, lampu mati, bangun pagi. Tanpa adegan seksual.
+- Belum diuji: suara, video YouTube sungguhan, dan HP asli.
+

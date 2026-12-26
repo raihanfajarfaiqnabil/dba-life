@@ -8,30 +8,37 @@ window.Kamar2 = (() => {
 
   /* ----- Layar laptop & monitor: desktop dengan aplikasi asli game ----- */
   const APPS = [['#ea580c', 'Email'], ['#0284c7', 'SQL'], ['#2563eb', 'Code'], ['#111827', 'Term'], ['#7c3aed', 'ERD'], ['#059669', 'Monitor'], ['#d97706', 'Backup'], ['#dc2626', 'Insiden']];
-  const SQL = ['SELECT nama, stok', 'FROM produk', 'WHERE stok < 10', 'ORDER BY stok;'];
-  function desktop(g, t) {
+  const jam = () => { const m = (P.minutes || 0) % 1440; return `${String(m / 60 | 0).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; };
+  const potong = (g, s, w) => { let t = String(s); while (t && g.measureText(t).width > w) t = t.slice(0, -1); return t; };
+  // cermin laptop: jendela, ketikan, dan hasil yang benar-benar ada di OS
+  function desktop(g) {
     const W = g.canvas.width, H = g.canvas.height, bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#1d4ed8'); bg.addColorStop(1, '#0b1026'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.textAlign = 'center'; g.font = '700 13px system-ui';
-    APPS.forEach(([c, n], i) => { const x = 16 + (i / 4 | 0) * 62, y = 16 + (i % 4) * 66; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, 40, 40, 9); g.fill(); g.fillStyle = '#fff'; g.font = '800 17px system-ui'; g.fillText(n[0], x + 20, y + 27); g.font = '600 11px system-ui'; g.fillText(n, x + 20, y + 54); });
-    g.textAlign = 'left'; g.fillStyle = '#0f172a'; g.beginPath(); g.roundRect(146, 22, W - 160, H - 68, 10); g.fill(); g.fillStyle = '#1e293b'; g.fillRect(146, 22, W - 160, 24);
-    ['#ef4444', '#f59e0b', '#22c55e'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(W - 30 - i * 16, 34, 5, 0, 7); g.fill(); });
-    g.fillStyle = '#e2e8f0'; g.font = '700 13px system-ui'; g.fillText('SQL Workbench', 156, 39);
-    let n = Math.floor(t * 9) % 90;
-    g.font = '600 15px monospace';
-    SQL.forEach((l, i) => { const s = l.slice(0, Math.max(0, n)); n -= l.length; g.fillStyle = i ? '#e2e8f0' : '#7dd3fc'; g.fillText(s, 158, 70 + i * 20); });
-    [['nama', 'stok'], ['Kopi', '4'], ['Gula', '7'], ['Teh', '9']].forEach((r, i) => { g.fillStyle = i ? (i % 2 ? '#111c33' : '#172441') : '#1d4ed8'; g.fillRect(156, 152 + i * 22, W - 180, 22); g.fillStyle = '#f8fafc'; g.fillText(r[0], 164, 168 + i * 22); g.fillText(r[1], W - 76, 168 + i * 22); });
+    g.textAlign = 'center';
+    APPS.forEach(([c, n], i) => { const x = 16 + (i / 4 | 0) * 62, y = 16 + (i % 4) * 66; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, 40, 40, 9); g.fill(); g.fillStyle = '#fff'; g.font = '800 17px system-ui'; g.fillText(n[0], x + 20, y + 26); g.font = '600 11px system-ui'; g.fillText(n, x + 20, y + 54); });
+    g.textAlign = 'left';
+    const win = [...document.querySelectorAll('#os .win')].filter(w => w.style.display !== 'none' && !w.hidden).sort((a, b) => (+a.style.zIndex || 0) - (+b.style.zIndex || 0)).pop();
+    if (win) {
+      g.fillStyle = '#0f172a'; g.beginPath(); g.roundRect(140, 14, W - 150, H - 54, 10); g.fill(); g.fillStyle = '#334155'; g.fillRect(140, 14, W - 150, 24);
+      g.fillStyle = '#f8fafc'; g.font = '700 13px system-ui'; g.fillText(potong(g, win.querySelector('.bar, header, .wt, b')?.textContent.trim() || 'Aplikasi', W - 170), 148, 31);
+      const ta = win.querySelector('textarea'), baris = [...win.querySelectorAll('table tr')].slice(0, 5);
+      g.font = '600 13px monospace';
+      const teks = ta ? ta.value.split('\n') : (win.querySelector('.body, .wbody, .content') || win).textContent.replace(/\s+/g, ' ').match(/.{1,28}/g) || [];
+      g.fillStyle = '#7dd3fc'; teks.slice(0, 5).forEach((l, i) => g.fillText(potong(g, l, W - 170), 148, 58 + i * 17));
+      baris.forEach((tr, i) => { g.fillStyle = i ? (i % 2 ? '#111c33' : '#172441') : '#1d4ed8'; g.fillRect(146, 140 + i * 11, W - 162, 11); g.fillStyle = '#e2e8f0'; g.font = '600 10px monospace'; g.fillText(potong(g, [...tr.children].map(c => c.textContent).join('  '), W - 170), 150, 149 + i * 11); });
+    }
     g.fillStyle = 'rgba(2,6,23,.8)'; g.fillRect(0, H - 30, W, 30); APPS.slice(0, 6).forEach(([c], i) => { g.fillStyle = c; g.beginPath(); g.roundRect(10 + i * 28, H - 25, 20, 20, 5); g.fill(); });
-    const d = new Date(); g.fillStyle = '#e2e8f0'; g.font = '600 12px system-ui'; const m = (window.P?.minutes ?? d.getHours() * 60) % 1440; g.fillText(`${String(m / 60 | 0).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`, W - 50, H - 10);
+    g.fillStyle = '#e2e8f0'; g.font = '600 12px system-ui'; g.fillText(jam(), W - 46, H - 10);
   }
-  function monitoring(g, t) {
+  // monitor kedua: isi database dan status kerja yang sebenarnya
+  let tabel = [], cek = 0;
+  function monitoring(g) {
     const W = g.canvas.width, H = g.canvas.height; g.fillStyle = '#04110d'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#86efac'; g.font = '700 18px system-ui'; g.textAlign = 'left'; g.fillText('Monitor Server · produksi', 16, 28);
-    [['CPU', '#38bdf8', 1.3], ['RAM', '#a78bfa', .7], ['Query/dtk', '#34d399', 2.1]].forEach(([n, c, f], k) => {
-      const y = 52 + k * 66; g.fillStyle = '#0b2019'; g.fillRect(14, y, W - 28, 56); g.fillStyle = '#cbd5e1'; g.font = '600 13px system-ui'; g.fillText(n, 22, y + 17);
-      g.strokeStyle = c; g.lineWidth = 3; g.beginPath();
-      for (let x = 0; x <= W - 44; x += 8) { const v = .5 + .28 * Math.sin(x * .03 * f + t * f * 2 + k) + .16 * Math.sin(x * .11 + t * 3); g[x ? 'lineTo' : 'moveTo'](22 + x, y + 52 - v * 32); }
-      g.stroke();
-    });
+    g.fillStyle = '#86efac'; g.font = '700 17px system-ui'; g.textAlign = 'left'; g.fillText('Database kamu · langsung', 14, 26); g.textAlign = 'right'; g.fillText(jam(), W - 14, 26); g.textAlign = 'left';
+    if (--cek <= 0) { cek = 8; try { tabel = engine.q("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT 6").values.map(([n]) => [n, engine.one(`SELECT COUNT(*) FROM "${n}"`)]); } catch { tabel = []; } }
+    const maks = Math.max(1, ...tabel.map(t => t[1]));
+    tabel.forEach(([n, j], i) => { const y = 42 + i * 26; g.fillStyle = '#0b2019'; g.fillRect(14, y, W - 28, 22); g.fillStyle = '#14532d'; g.fillRect(14, y, (W - 28) * j / maks, 22); g.fillStyle = '#e2e8f0'; g.font = '600 13px monospace'; g.fillText(`${n} · ${j} baris`, 20, y + 16); });
+    if (!tabel.length) { g.fillStyle = '#94a3b8'; g.font = '600 14px system-ui'; g.fillText('Belum ada tabel.', 16, 70); }
+    g.fillStyle = '#7dd3fc'; g.font = '600 13px system-ui'; g.fillText(`Tugas selesai ${Object.keys(P.done || {}).length} · XP ${P.xp || 0} · Saldo Rp${(P.money || 0).toLocaleString('id')}`, 14, H - 14);
   }
 
   /* ----- Bingkai emas ----- */
@@ -90,15 +97,15 @@ window.Kamar2 = (() => {
 
   return {
     // layar laptop: kanvas hidup sebagai pengganti cahaya polos
-    layar(THREE_) { T = THREE_; lap = canvas(384, 240); lapG2 = lap.getContext('2d'); lap.tex = texOf(lap); desktop(lapG2, 6); return new T.MeshBasicMaterial({ map: lap.tex, toneMapped: false }); },
+    layar(THREE_) { T = THREE_; lap = canvas(384, 240); lapG2 = lap.getContext('2d'); lap.tex = texOf(lap); desktop(lapG2); return new T.MeshBasicMaterial({ map: lap.tex, toneMapped: false }); },
     build(THREE_, scene, clickables) { T = THREE_; last = -1; meja(scene, clickables); bingkai(scene, clickables); },
     tick(t) {
       kilau.forEach((s, i) => { const v = Math.max(0, Math.sin(t * 2.2 + i * 1.7)) ** 6; s.scale.setScalar(.02 + v * .2); });
       if (sinar) { const u = (t % 3.4) / 1.1; sinar.visible = u < 1; sinar.position.x = -.42 + u * .84; }
       fans.forEach((f, i) => f.rotation.z = -t * (7 + i));
       if (t - last < .18 && t >= last) return; last = t;
-      if (lap) { desktop(lapG2, t); if (P.offDuty) { lapG2.fillStyle = '#04060a'; lapG2.fillRect(0, 0, 2048, 2048); } lap.tex.needsUpdate = true; }
-      if (mon) { monitoring(monG2, t); if (P.offDuty) { monG2.fillStyle = '#04060a'; monG2.fillRect(0, 0, 2048, 2048); } mon.tex.needsUpdate = true; }
+      if (lap) { desktop(lapG2); if (P.offDuty) { lapG2.fillStyle = '#04060a'; lapG2.fillRect(0, 0, 2048, 2048); } lap.tex.needsUpdate = true; }
+      if (mon) { monitoring(monG2); if (P.offDuty) { monG2.fillStyle = '#04060a'; monG2.fillRect(0, 0, 2048, 2048); } mon.tex.needsUpdate = true; }
     },
     // kursi kerja ramping: sandaran tidak menutupi kepala
     kursi(THREE_, g) {

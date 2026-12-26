@@ -395,3 +395,12 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 - Kasur dan dapur bertekstur baru.
 - Lempar bantal ke Kakak tutor: kaget, kesakitan, marah, ngambek, bisa dibujuk. Tepok jidat untuk diri sendiri.
 - Dirapikan: ikon Instagram, WhatsApp desktop, Threads, YouTube, Herd, Duel, Telepon desktop, XAMPP, Tagihan, File Explorer, Browser tidak dipajang di desktop; HP hanya WhatsApp, RAIE, Telepon, App Store, Sync; 9 warga yang jarang dipakai dihapus.
+
+## Pembaruan: tutorial otomatis dan kamar yang hidup
+
+- Tutorial awal berupa adegan otomatis sampai tugas pertama terkirim.
+- Remote TV dari jarak jauh, video tampil di layar TV kamar.
+- Layar laptop dan monitor mengikuti keadaan permainan.
+- Tas (roti, air, kopi), Kakak berjalan memutari perabot, pijat kaki di kasur/sofa, dan tidur bareng (18+, pasangan).
+- Perbesar/perkecil pandangan dengan cubit layar atau roda mouse.
+
