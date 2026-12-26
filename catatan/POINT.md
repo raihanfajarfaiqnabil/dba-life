@@ -234,3 +234,17 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Tidur bareng (18+, sudah jadian): peluk dan cium selamat malam, tidur berdampingan berpakaian lengkap, lampu mati, bangun pagi. Tanpa adegan seksual.
 - Belum diuji: suara, video YouTube sungguhan, dan HP asli.
 
+
+## Tahap 52–55 (26 Des 2026) — permintaan: perintah bebas ke Kakak, menu benda, jam realtime, jendela desa, teras, kamar mandi, proyektor, telepon suara, mode laptop, login Google, simpan online
+- Jam dipindah ke tembok kanan: jarum, angka, dan digital, mengikuti jam asli perangkat (bisa dimatikan untuk loncat waktu).
+- Jendela: gorden buka tutup, desa dengan sapi merumput dan burung. Teras depan rumah bisa didatangi.
+- Kamar mandi berpintu: kloset, shower, ember dan kran, wastafel, saklar lampu, pemanas.
+- Selimut bisa dipakai, dibuka, dirapikan; bantal guling dipindah agar tidak ditembus. Peluk, elus, dan pijat dilakukan di tempat (duduk/rebahan).
+- Menu benda: kasur, sofa, dapur, gorden, jam, pintu, teras, kamar mandi, proyektor; emote sendiri atau bareng Kakak; jongkok untuk mencari koin dan mengelus kucing.
+- Proyektor: cerita bersambung "Desa Data" 4 episode, pilihan di akhir episode tersimpan.
+- Perintah bebas ke Kakak (ketik atau bicara) lewat api/agent.js (Gemini); tanpa AI memakai perintah sederhana. Peluk/cium/pijat hanya 18+.
+- Telepon: suara bergantian otomatis, mikrofon bisa dimatikan untuk mengetik.
+- Mode laptop: hanya tombol Tutup laptop (ketuk dua kali), menu daya (kunci, tidurkan, mulai ulang, matikan).
+- Masuk/daftar dengan akun Google; status simpan online tampil di menu Akun.
+- Belum diuji: AI Gemini sungguhan, pengenalan suara, suara, login Google, HP asli.
+- Perlu diatur pemilik: Firebase Console > Authentication > aktifkan penyedia Google, dan tambahkan dbasim.vercel.app ke Authorized domains. GEMINI_API_KEY tetap hanya di Vercel.

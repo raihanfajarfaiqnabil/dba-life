@@ -1,4 +1,4 @@
-/* Pemandangan di luar jendela (langit, gunung, sawah, jalan raya) dan pengatur pagi/siang/sore/malam.
+/* Pemandangan di luar jendela (langit, gunung, sawah, desa dan sapi) dan pengatur pagi/siang/sore/malam.
    Digambar ke kanvas lalu ditempel ke kaca; disegarkan sekitar 8x per detik. */
 window.Jendela = (() => {
   const W = 640, H = 416;
@@ -57,15 +57,23 @@ window.Jendela = (() => {
       g.fillStyle = night ? '#fde047' : '#475569'; g.fillRect(x + 9, 294, 10, 10); g.fillRect(x + 27, 294, 10, 10);
     }
     for (let i = 0; i < 11; i++) { const x = (i * 71 + 20) % W, y = 318 - (i % 3) * 6; g.fillStyle = '#3f2d1f'; g.fillRect(x - 2, y - 14, 4, 16); disc(x, y - 20, 11 + i % 3 * 2, night ? '#0b2016' : '#2f7d3a'); }
-    // jalan raya
-    g.fillStyle = night ? '#161b25' : '#4b5563'; g.fillRect(0, 336, W, 64);
-    g.fillStyle = '#e5e7eb'; g.fillRect(0, 336, W, 3); g.fillRect(0, 397, W, 3);
-    g.fillStyle = '#facc15'; for (let x = -((t * 0) % 60); x < W; x += 60) g.fillRect(x, 366, 32, 4);
-    const run = (speed, off) => ((t * speed + off) % (W + 200)) - 100;
-    car(run(95, 0), 362, .95, '#2563eb', 1, night); car(run(70, 430), 362, .9, '#e2e8f0', 1, night);
-    car(W - run(120, 200), 392, 1.1, '#dc2626', -1, night); car(W - run(82, 620), 392, 1.05, '#f59e0b', -1, night);
-    g.fillStyle = night ? '#0a1210' : mix('#3f7d32', '#2c5a28', .5); g.fillRect(0, 400, W, 16);
-    for (let x = 30; x < W; x += 150) { g.fillStyle = '#1f2937'; g.fillRect(x, 300, 4, 36); disc(x + 2, 298, 6, night ? '#fef08a' : '#94a3b8'); if (night) disc(x + 2, 298, 20, 'rgba(254,240,138,.22)'); }
+    // padang rumput, jalan setapak, pagar, dan sapi
+    g.fillStyle = night ? '#0e2016' : '#6fae3f'; g.fillRect(0, 334, W, H - 334);
+    g.strokeStyle = night ? '#2b241c' : '#c4a574'; g.lineWidth = 16; g.beginPath(); g.moveTo(330, 420); g.bezierCurveTo(300, 380, 420, 360, 340, 320); g.stroke();
+    const sapi = (x, y, s, dir, fase) => {
+      g.save(); g.translate(x + Math.sin(t * .12 + fase) * 16, y); g.scale(s * dir, s);
+      const putih = night ? '#94a3b8' : '#f8fafc', hitam = '#1f2937', tunduk = Math.sin(t * .7 + fase) > 0 ? 9 : 0;
+      g.fillStyle = hitam; for (const kx of [-19, -9, 9, 17]) g.fillRect(kx, -10, 5, 14);
+      g.fillStyle = putih; g.beginPath(); g.roundRect(-24, -30, 48, 23, 9); g.fill();
+      g.fillStyle = hitam; g.beginPath(); g.ellipse(-8, -23, 10, 7, .3, 0, 7); g.ellipse(13, -14, 7, 5, 0, 0, 7); g.fill();
+      g.fillStyle = putih; g.beginPath(); g.roundRect(20, -34 + tunduk, 17, 16, 6); g.fill(); g.fillStyle = '#f9a8b4'; g.fillRect(30, -26 + tunduk, 8, 8); disc(27, -28 + tunduk, 1.8, hitam);
+      g.strokeStyle = hitam; g.lineWidth = 2; g.beginPath(); g.moveTo(-24, -26); g.quadraticCurveTo(-32, -18, -28 + Math.sin(t * 3 + fase) * 3, -8); g.stroke();
+      g.restore();
+    };
+    sapi(95, 362, .9, 1, 0); sapi(215, 350, .7, -1, 2); sapi(480, 366, 1.05, -1, 4); sapi(575, 348, .65, 1, 1);
+    g.strokeStyle = night ? '#3f3428' : '#8b5e34'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 386); g.lineTo(W, 386); g.moveTo(0, 398); g.lineTo(W, 398); g.stroke();
+    for (let x = 14; x < W; x += 44) g.fillStyle = night ? '#4a3d2e' : '#a06c3c', g.fillRect(x, 376, 7, 32);
+    if (!night) for (let i = 0; i < 3; i++) { const x = (t * 26 + i * 170) % (W + 60) - 30, y = 110 + i * 22 + Math.sin(t * 5 + i) * 3; g.strokeStyle = '#334155'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 8, y - 4); g.quadraticCurveTo(x - 4, y - 7, x, y); g.quadraticCurveTo(x + 4, y - 7, x + 8, y - 4); g.stroke(); }
     if (kelabu) { g.fillStyle = 'rgba(100,116,139,.28)'; g.fillRect(0, 0, W, H); }
     if (window.Alam?.badai()) { g.fillStyle = 'rgba(8,12,30,.45)'; g.fillRect(0, 0, W, H); }
     if (window.Alam?.kilat()) { g.fillStyle = 'rgba(220,230,255,.45)'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); let x = 120 + (t * 977) % 400, y = 0; g.moveTo(x, y); while (y < 260) { x += Math.random() * 50 - 25; y += 34; g.lineTo(x, y); } g.stroke(); }

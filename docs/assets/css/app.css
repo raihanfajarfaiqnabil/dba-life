@@ -740,3 +740,26 @@ body:has(#remot) :is(.room-dock,#stick,#actionHud,#keyHint,#guideSkip,#aiFab,#ca
 #tasBtn{position:fixed;left:8px;top:220px;z-index:7;width:42px;height:42px;border-radius:50%;padding:0}#tasBtn[hidden]{display:none}
 @media (orientation:portrait) and (max-width:640px){#tasBtn{top:268px}}
 @media (max-height:520px){#tasBtn{top:196px}}
+
+#filmPanel,#perintahPanel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:37;width:min(94vw,460px);background:rgba(9,14,28,.96);color:#f8fafc;border:1px solid #38bdf866;border-radius:16px;padding:10px}
+#filmPanel .kepala,#perintahPanel .kepala{display:flex;gap:8px;align-items:center}#filmPanel .kepala b,#perintahPanel .kepala b{flex:1;font-size:13px}
+#filmPanel p{margin:6px 0;font-size:13px}#filmPanel .deret{display:flex;gap:6px;margin-top:6px}#filmPanel .deret button{flex:1;font-size:12px}
+#perintahPanel .log{max-height:24dvh;overflow:auto;margin:8px 0;display:flex;flex-direction:column;gap:5px;font-size:13px}#perintahPanel .log div{padding:6px 10px;border-radius:12px;max-width:88%}
+#perintahPanel .aku{align-self:flex-end;background:#0369a1}#perintahPanel .dia{align-self:flex-start;background:#1e293b}#perintahPanel .info{align-self:center;color:#94a3b8;font-size:12px;text-align:center}
+#perintahPanel form{display:flex;gap:6px}#perintahPanel input{flex:1;min-width:0}#perintahPanel [data-mic].hidup{background:#b91c1c;color:#fff}
+body:has(#filmPanel,#perintahPanel) :is(.room-dock,#stick,#actionHud,#keyHint,#guideSkip,#aiFab,#camKit){visibility:hidden}
+#filmPenuh{position:fixed;inset:0;z-index:190;background:#000;display:grid;place-items:center}#filmPenuh canvas{width:100%;height:100%;object-fit:contain}#filmPenuh button{position:fixed;top:10px;right:10px}
+#cariBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;z-index:20;background:#0369a1;color:#fff}#cariBtn[hidden]{display:none}
+body.teras :is(#doorBtn,#guideSkip){display:none!important}
+#say{max-width:min(70vw,420px)}@media (max-height:520px){#say{top:54px!important}}
+#gelapPindah{position:fixed;inset:0;background:#000;z-index:180;animation:gelap .8s both}@keyframes gelap{0%{opacity:0}45%,55%{opacity:1}100%{opacity:0}}
+body.laptop :is(#hud,.room-dock,#gerakBar,#camKit,#camTools,#aiFab,#tasBtn,#offBtn,#aturBtn,#fsBtn,#guideSkip,#miniMap,#questHud,#stick,#actionHud,#keyHint,#cariBtn){display:none!important}
+body.laptop #os{inset:0!important}
+#tutupLaptop{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:165;background:#b91c1c;color:#fff;border:0;border-radius:999px;padding:8px 14px;box-shadow:0 6px 20px #000a;opacity:0;pointer-events:none;transition:opacity .25s}
+body.laptop #tutupLaptop.muncul{opacity:1;pointer-events:auto}
+#menuDaya{position:fixed;right:8px;bottom:56px;z-index:166;display:flex;flex-direction:column;gap:4px;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:6px}#menuDaya button{justify-content:flex-start;text-align:left}
+#dayaLapis{position:fixed;inset:0;z-index:175;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:#e2e8f0}
+#dayaLapis.mati{background:#000}#dayaLapis.kunci{background:linear-gradient(160deg,#1e3a8a,#020617)}#dayaLapis.kunci b{font-size:56px}#dayaLapis i{font-size:30px}#dayaLapis small{color:#94a3b8}
+/* di dalam laptop, bilah tugas tetap ada juga saat layar penuh */
+body.laptop.penuh #task{opacity:1!important;pointer-events:auto!important;translate:none!important;transform:none!important}
+body.laptop.penuh #desk{bottom:var(--task-h,48px)!important}

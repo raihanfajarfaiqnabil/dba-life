@@ -24,6 +24,8 @@ window.Bareng = (() => {
       ['fa-hand-fist', 'Pukul pelan (bercanda)', pukul], ['fa-mug-hot', 'Minta dilayani', layani], ['fa-tv', 'Nonton TV bareng', () => { kata('Ayo, aku ambil remotnya.'); Room3D.rest('watch', 'sofa'); Tivi.remote(); }],
       ['fa-hands', 'Tos semangat', () => { poin(2); adegan('suapi', 3, 'Tos! Kita pasti bisa.'); window.Suara?.baik(); }],
       ['fa-laptop-code', 'Tanya soal database', () => ACT.tutor?.()]];
+    d.unshift(['fa-wand-magic-sparkles', 'Perintah bebas (ketik / bicara)', () => window.Perintah?.buka()]);
+    d.push(['fa-hand-holding-heart', 'Elus kepala Kakak', () => { poin(3); adegan('balasElus', 5, 'Eh... hehe. Nyaman juga dielus.'); }], ['fa-person-walking', 'Gerakan / emote', () => window.Benda?.gaya()]);
     if (jadian()) d.splice(2, 0, ['fa-moon', 'Ajak tidur bareng', () => { poin(5); kata('Iya, sudah waktunya istirahat.'); Room3D.tidurBareng(() => { P.minutes = 360; P.day++; P.energy = 100; save(); hud(); kata('Pagi. Tidurmu nyenyak sekali.'); }); }], ['fa-people-pulling', 'Peluk', () => { poin(4); adegan('peluk', 6, 'Sini. Kamu sudah kerja keras hari ini.'); }], ['fa-heart', 'Cium', () => { poin(5); adegan('kecup', 5, 'Eh... iya, aku juga sayang kamu.'); }]);
     else if (dewasa()) d.push(['fa-envelope-open-text', 'Nyatakan perasaan', nyatakan]);
     menu(nama(), d);
@@ -69,5 +71,5 @@ window.Bareng = (() => {
     }); };
     coba(0);
   }
-  return { buka, pagi, tutup };
+  return { buka, pagi, tutup, menu };
 })();

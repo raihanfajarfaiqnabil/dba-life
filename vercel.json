@@ -4,7 +4,8 @@
   "cleanUrls": false,
   "functions": {
     "api/generate.js": { "maxDuration": 60 },
-    "api/chat.js": { "maxDuration": 30 }
+    "api/chat.js": { "maxDuration": 30 },
+    "api/agent.js": { "maxDuration": 30 }
   },
   "rewrites": [
     {

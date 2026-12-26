@@ -53,7 +53,8 @@ const Room3D = (() => {
     [5.40, 6.42, -0.05, 0.86, 'kitchen'],
     [-0.15, 2.15, 2.58, 3.32, 'makan'],
     [-4.15, -3.65, -2.15, -1.65, 'sampah'],
-    [2.88, 5.62, 0.62, 2.08, 'sofa']
+    [2.88, 5.62, 0.62, 2.08, 'sofa'],
+    [4.31, 4.39, 2.51, 3.21], [4.31, 4.39, 4.04, 4.5], [4.31, 6.5, 2.51, 2.59]   // dinding kamar mandi
   ];
   // stand = tempat karakter berdiri, look = arah hadap, dur = lama animasi
   const SPOTS = {
@@ -79,7 +80,7 @@ const Room3D = (() => {
   };
   const MOVABLE = ['fridge', 'plant', 'server', 'guitar', 'cat', 'bed', 'sofa', 'tv', 'kitchen', 'snack', 'makan', 'sampah'];
   // letak awal yang lebih lega dibanding susunan lama
-  const LEGA = { sofa: { z: 1.5 }, kitchen: { z: .9 }, snack: { z: -.25 }, guitar: { z: 1.3 } };
+  const LEGA = { sofa: { x: -.4, z: .35 }, kitchen: { z: .9 }, snack: { z: -.25 }, guitar: { z: 1.3 } };
   const BLOCK_HOME = BLOCKS.map(b => b.slice()), SPOT_HOME = JSON.parse(JSON.stringify(SPOTS));
   let yaw = 0.48, pitch = 0.38, dist = 8.8, dragging = false, dragMoved = false, px = 0, py = 0;
 
@@ -530,7 +531,9 @@ const Room3D = (() => {
       g.stroke();
     }
     g.fillStyle = '#64748b'; g.font = 'bold 16px Inter,system-ui,sans-serif'; g.textAlign = 'center';
-    g.fillText('DBA', 128, 174);
+    g.fillText('DBA', 128, 180);
+    g.fillStyle = '#0f172a'; g.font = 'bold 24px Inter,system-ui,sans-serif'; g.textBaseline = 'middle';
+    for (let n = 1; n <= 12; n++) { const a = n / 12 * Math.PI * 2; g.fillText(String(n), 128 + Math.sin(a) * 76, 129 - Math.cos(a) * 76); }
     return new THREE.CanvasTexture(c);
   }
 
@@ -550,14 +553,16 @@ const Room3D = (() => {
     tvTex.needsUpdate = true;
   }
 
-  function updateClockHands(t = 0) {
+  // jam dinding menunjukkan waktu asli di perangkatmu
+  let jamDigital = null, jamTerakhir = '';
+  function updateClockHands() {
     if (!clockHour || !clockMin) return;
-    const m = ((typeof P !== 'undefined' && P && typeof P.minutes === 'number') ? P.minutes : 480) % 1440;
-    const hr = (m / 60) % 12;
-    const mn = m % 60;
+    const n = new Date(), sc = n.getSeconds() + n.getMilliseconds() / 1000, mn = n.getMinutes() + sc / 60, hr = (n.getHours() % 12) + mn / 60;
     clockHour.rotation.z = -(hr / 12) * Math.PI * 2;
     clockMin.rotation.z = -(mn / 60) * Math.PI * 2;
-    if (clockSec) clockSec.rotation.z = -((t % 60) / 60) * Math.PI * 2;
+    if (clockSec) clockSec.rotation.z = -(Math.floor(sc) / 60) * Math.PI * 2;
+    const teks = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}:${String(n.getSeconds()).padStart(2, '0')}`;
+    if (jamDigital && teks !== jamTerakhir) { jamTerakhir = teks; const g = jamDigital.image.getContext('2d'); g.fillStyle = '#020617'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#4ade80'; g.font = 'bold 40px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(teks, 128, 34); jamDigital.needsUpdate = true; }
   }
 
   function buildScene() {
@@ -798,7 +803,10 @@ const Room3D = (() => {
     const pin = cyl(0.026, 0.026, 0.03, knobM, 0, 0, 0.06, 10);
     pin.rotation.x = Math.PI / 2;
     clockG.add(clockHour, clockMin, clockSec, pin);
-    clockG.position.set(2.42, 2.52, -3.47);
+    const kd = document.createElement('canvas'); kd.width = 256; kd.height = 64; jamDigital = new THREE.CanvasTexture(kd); jamDigital.colorSpace = THREE.SRGBColorSpace; jamTerakhir = '';
+    const digital = new THREE.Mesh(new THREE.PlaneGeometry(.6, .15), new THREE.MeshBasicMaterial({ map: jamDigital, toneMapped: false })); digital.position.set(0, -.5, .03); clockG.add(digital);
+    clockG.position.set(6.46, 2.55, -.75); clockG.rotation.y = -Math.PI / 2; clockG.scale.setScalar(1.15);
+    clockG.traverse(o => { if (o.isMesh) { o.userData.act = 'jamDinding'; o.userData.shell = true; } }); clickables.push(clockG);
     scene.add(clockG);
     updateClockHands(0);
 
@@ -987,6 +995,7 @@ const Room3D = (() => {
     addCS(kitchenG, 0.96, 1.12, 0, 0, 0.56);
     Perabot.kitchen(THREE, kitchenG);
     Kamar2.build(THREE, scene, clickables);
+    window.Kamar3?.build(THREE, scene, clickables, props.bed);
     kitchenG.position.set(5.96, 0, 0.40);
     kitchenG.traverse(o => { if (o.isMesh) o.userData.act = 'cook'; });
     scene.add(kitchenG); clickables.push(kitchenG); props.kitchen = kitchenG;
@@ -1555,10 +1564,12 @@ const Room3D = (() => {
   }
   const heading = (dx, dz) => Math.atan2(-dx, -dz);
   // telentang: kepala ke arah (hx, hz), wajah ke atas
-  function rebah(hx, hz, obj = charG) { const y = new THREE.Vector3(hx, 0, hz), z = new THREE.Vector3(0, -1, 0), x = new THREE.Vector3().crossVectors(y, z); obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); }
-  const resting = () => state === 'lie' || state === 'watch';
+  function rebah(hx, hz, obj = charG, naik = .12) { const y = new THREE.Vector3(hx, naik, hz).normalize(), z = new THREE.Vector3(0, -1, 0); z.addScaledVector(y, -z.dot(y)).normalize(); const x = new THREE.Vector3().crossVectors(y, z); obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); }
+  const resting = () => state === 'lie' || state === 'watch' || state === 'bangku';
+  let bangkuAt = null, gayaAktif = null, gayaPose = null;
   function getUp() {
     if (resting()) {
+      if (state === 'bangku') { charG.position.set(bangkuAt.x, 0, bangkuAt.z + .65); charG.rotation.set(0, Math.PI, 0); state = 'stand'; seated = false; return; }
       if (charG.position.x > 2 && charG.position.y < 1) charG.position.set(SPOTS.sofa.stand[0], 0, SPOTS.sofa.stand[1]); else if (charG.position.x < -2) charG.position.set(SPOTS.sleep.stand[0], 0, SPOTS.sleep.stand[1]); else charG.position.set(CHAIR.x - 0.85, 0, -0.85);
       charG.rotation.set(0, 0, 0); state = 'stand'; seated = false; return;
     }
@@ -2290,6 +2301,8 @@ const Room3D = (() => {
     updateClockHands(t);
     window.Jendela?.draw(t, P.minutes, getWeather());
     window.Alam?.tick(dt);
+    window.Kamar3?.tick(t, dt, { state, restSpot, charG, lelap: lelap?.tahap === 1, bed: props.bed, temani: !!bareng && state === 'lie' && restSpot === 'bed' && bareng.act !== 'pijat' && bareng.act !== 'gaya' });
+    if (charG) charG.visible = !window.Kamar3?.sembunyi();
 
     // Animasi pintu berengsel
     if (doorPivot) doorPivot.rotation.y = dVal(doorPivot.rotation.y, doorTarget, 9, dt);
@@ -2455,11 +2468,13 @@ const Room3D = (() => {
       sitPose(dt); const a = stateT * 4.2; charG.rotation.y = a; if (props.gamingchair) props.gamingchair.rotation.y = a;
       armL.rotation.set(0, 0, -1.6); armR.rotation.set(0, 0, 1.6);
       if (stateT > 3) { state = 'sit'; charG.rotation.y = 0; if (props.gamingchair) props.gamingchair.rotation.y = 0; }
+    } else if (state === 'bangku') {
+      charG.position.set(bangkuAt.x, bangkuAt.y, bangkuAt.z); charG.rotation.set(0, bangkuAt.yaw, 0);
     } else if (state === 'lie' || state === 'watch') {
       relax(dt); upperG.rotation.set(0, 0, 0); headG.rotation.set(0, 0, 0); upperG.rotation.x = 0;
       if (state === 'lie') {
-        if (restSpot === 'sofa') { const sx = props.sofa?.position.x ?? 4.25; charG.position.set(sx + .88, .74, (props.sofa?.position.z ?? 1.35) - .06); rebah(-1, 0); }
-        else { charG.position.set((props.bed?.position.x ?? -3.45) - .28, 0.71, (props.bed?.position.z ?? 1.65) + .6); rebah(0, -1); }
+        if (restSpot === 'sofa') { const sx = props.sofa?.position.x ?? 4.25; charG.position.set(sx + .88, .74, (props.sofa?.position.z ?? 1.35) - .06); rebah(-1, 0, charG, .1); }
+        else { charG.position.set((props.bed?.position.x ?? -3.45) - .28, 0.745, (props.bed?.position.z ?? 1.65) + .6); rebah(0, -1); }
         armL.rotation.set(-0.5, 0, -0.25); armR.rotation.set(-0.5, 0, 0.25); elbL.rotation.x = elbR.rotation.x = 1.5;
         for (const l of [legL, legR, kneeL, kneeR]) l.rotation.x = 0;
         kneeL.rotation.x = -0.6; legL.rotation.x = 0.35;
@@ -2471,7 +2486,7 @@ const Room3D = (() => {
         headG.rotation.y = Math.sin(t * 0.5) * 0.12;
       }
     } else if (state === 'sleep') {
-      charG.position.set((props.bed?.position.x ?? -3.45) - .28, 0.71, (props.bed?.position.z ?? 1.65) + .6); rebah(0, -1);
+      charG.position.set((props.bed?.position.x ?? -3.45) - .28, 0.745, (props.bed?.position.z ?? 1.65) + .6); rebah(0, -1);
       hipsG.position.y = 0; hipsG.rotation.set(0, 0, 0); upperG.rotation.set(0, 0, 0); headG.rotation.set(0, 0, 0);
       armL.rotation.set(0, 0, -0.15); armR.rotation.set(0, 0, 0.15); elbL.rotation.x = elbR.rotation.x = 0;
       for (const l of [legL, legR, kneeL, kneeR]) l.rotation.x = 0;
@@ -2706,12 +2721,48 @@ const Room3D = (() => {
       else { m.position.copy(charG.worldToLocal(tangan.clone())); m.rotation.set(0, 0, 0); }
     }
   }
+  // gerakan tubuh (emote): lengan diarahkan relatif terhadap arah hadap
+  function poseGaya(a, nama, badan) {
+    return () => {
+      const f = badan.rotation.y, maju = new THREE.Vector3(-Math.sin(f), 0, -Math.cos(f)), kanan = new THREE.Vector3(Math.cos(f), 0, -Math.sin(f)), w = Math.sin(performance.now() / 130);
+      a.group.updateMatrixWorld(true);
+      const titik = n => a.group.getObjectByName('Bip01_' + n)?.getWorldPosition(new THREE.Vector3());
+      const lengan = (s, siku, tangan) => {   // siku & tangan = [samping, maju, naik] dari bahu
+        const k = s === 'R_' ? 1 : -1, b = titik(s + 'UpperArm'); if (!b) return;
+        const ke = (o, [x, z, y]) => o.clone().addScaledVector(kanan, x * k).addScaledVector(maju, z).add(new THREE.Vector3(0, y, 0));
+        Human.aim(a, s + 'UpperArm', s + 'Forearm', ke(b, siku)); a.group.updateMatrixWorld(true);
+        Human.aim(a, s + 'Forearm', s + 'Hand', ke(b, tangan));
+      };
+      if (nama === 'hormat') lengan('R_', [.3, .1, 0], [.02, .14, .24]);
+      else if (nama === 'hore') { lengan('R_', [.18, 0, .25], [.24, .03, .55 + w * .05]); lengan('L_', [.18, 0, .25], [.24, .03, .55 + w * .05]); }
+      else if (nama === 'hati') { lengan('R_', [.3, .03, .12], [-.12, .08, .42]); lengan('L_', [.3, .03, .12], [-.12, .08, .42]); }
+      else if (nama === 'tepuk') { const g = Math.abs(w) * .09; lengan('R_', [.08, .12, -.24], [-.15 + g, .34, -.08]); lengan('L_', [.08, .12, -.24], [-.15 + g, .34, -.08]); }
+      else if (nama === 'jempol' || nama === 'tunjuk') lengan('R_', [.05, .22, -.16], [.02, .5, nama === 'jempol' ? -.02 : -.1]);
+      else if (nama === 'cuci') { lengan('R_', [.02, .14, -.26], [-.14 + w * .04, .36, -.3]); lengan('L_', [.02, .14, -.26], [-.14 - w * .04, .36, -.3]); }
+      else if (nama === 'sikat') lengan('R_', [.12, .14, -.2], [-.12 + w * .03, .16, .07]);
+      else if (nama === 'elusKucing') lengan('R_', [.02, .25, -.3], [0, .5, -.55 + w * .03]);
+    };
+  }
+  function gaya(nama, detik = 4) { if (!charG) return; if (nama !== 'cuci' && nama !== 'sikat' && resting()) getUp(); gayaAktif = { nama, sampai: performance.now() + detik * 1000 }; }
+  // Kakak meniru gerakanmu
+  function gayaKakak(nama, detik = 4) { if (!tutorRig?.actor) return; const a = tutorRig.actor; job = null; bareng = { act: 'gaya', t: 0, detik, nama }; }
+  function hadap(x, z) { if (charG) charG.rotation.y = heading(x - charG.position.x, z - charG.position.z); }
+  function bangku(x, y, z, yaw) { if (!charG) return; getUp(); job = null; walkTarget = null; seated = false; bangkuAt = { x, y, z, yaw }; state = 'bangku'; }
+  // pindah ke area lain (teras) beserta batas jalannya; mengembalikan batas lama
+  function pindah(batas, pos, yaw) {
+    const lama = { minX: ROOM.minX, maxX: ROOM.maxX, minZ: ROOM.minZ, maxZ: ROOM.maxZ };
+    getUp(); job = null; walkTarget = null; doorJob = null; bareng = null; dini = null; antar = null; state = 'stand';
+    Object.assign(ROOM, batas); charG.position.set(pos.x, 0, pos.z); charG.rotation.set(0, yaw, 0); lastAt.x = pos.x; lastAt.z = pos.z; _curCam.set(pos.x + 2, 3, pos.z + 5); _curLook.set(pos.x, 1, pos.z);
+    if (tutorRig) { tutorRig.root.position.set(pos.x + .9, 0, pos.z + .4); tutorRig.root.rotation.set(0, 0, 0); tutorRig.duduk = false; if (tutorRig.remote) tutorRig.remote.visible = false; }
+    return lama;
+  }
   function driveHumans(dt, t) {
     const a = playerRig?.actor;
     if (a) {
       if (state === 'phone') { if (handPhone) handPhone.visible = false; if (!hpPose || a.pose !== hpPose) a.pose = hpPose = poseHp(a); }
       else { if (hp) hp.visible = false; if (hpPose && a.pose === hpPose) a.pose = null; }
       if (a.hand) genggam(a);
+      if (gayaAktif) { if (performance.now() > gayaAktif.sampai || state === 'walk' || state === 'move') { if (a.pose === gayaPose) a.pose = null; gayaAktif = null; } else if (a.pose !== gayaPose) a.pose = gayaPose = poseGaya(a, gayaAktif.nama, charG); }
     }
     if (a && dt > 0) {
       const v = Math.hypot(charG.position.x - lastAt.x, charG.position.z - lastAt.z) / dt;
@@ -2720,7 +2771,7 @@ const Room3D = (() => {
       let anim = 'idle', rate = 1;
       if ((state === 'walk' || state === 'move') && speedNow > 0.15) { anim = speedNow > 2.8 ? 'run' : 'walk'; rate = speedNow; }
       else if (state === 'use' && job) anim = ['coffee', 'eat', 'water', 'fridge', 'mie'].includes(job.kind) ? 'drink' : job.kind === 'stretch' ? 'stretch' : job.kind === 'sleep' ? 'yawn' : 'talk';
-      else if (state === 'watch' || state === 'spin' || (seated && state !== 'stretch' && state !== 'wave' && state !== 'dance')) anim = 'sit';
+      else if (state === 'watch' || state === 'bangku' || state === 'spin' || (seated && state !== 'stretch' && state !== 'wave' && state !== 'dance')) anim = 'sit';
       else if (state === 'stretch') anim = 'stretch';
       else if (state === 'wave') anim = 'wave';
       else if (state === 'dance' || state === 'guitar') anim = 'talk';
@@ -2768,10 +2819,11 @@ const Room3D = (() => {
   let bareng = null, antar = null;
   function adeganKakak(act, detik = 5) {
     if (!tutorRig || !charG) return;
-    if (act !== 'pijat') { if (resting() || seated) getUp(); }
-    job = null; walkTarget = null; antar = null; if (act !== 'pijat') state = 'stand';
+    if (seated) getUp();
+    job = null; walkTarget = null; antar = null; if (!resting()) state = 'stand';
     dini = null; bareng = { act, t: 0, detik };
   }
+  function kakakKe(x, z, done) { bareng = null; dini = null; antar = { x, z, done }; }
   function antarKakak(nama, done) { const p = props[nama]?.position; if (!p) return done?.(); bareng = null; dini = null; antar = { x: p.x - .75, z: p.z, done, balik: false }; }
   let lelap = null;
   // tidur berdampingan: berpakaian lengkap, lampu mati, bangun pagi
@@ -2792,8 +2844,8 @@ const Room3D = (() => {
       gesture(actor, charG.position, a); gesture(playerRig.actor, root.position, a);
       if (lelap.t > 4.2) { lelap.tahap = 1; lelap.t = 0; if (actor) actor.pose = null; if (playerRig.actor) playerRig.actor.pose = null; P.roomDev.light = false; syncDevices(); updateDayNight(); say(`${Kakak.pilih().nama}: Selamat tidur. Mimpi yang indah, ya.`); }
     } else {
-      restSpot = 'bed'; state = 'lie'; charG.position.set(bx - .36, .71, bz + .62); rebah(0, -1);
-      root.position.set(bx + .36, .71, bz + .62); rebah(0, -1, root); actor?.play('idle', .2);
+      restSpot = 'bed'; state = 'lie'; charG.position.set(bx - .36, .745, bz + .62); rebah(0, -1);
+      root.position.set(bx + .36, .745, bz + .62); rebah(0, -1, root); actor?.play('idle', .2);
       actor?.emote?.('cium', .4); playerRig.actor?.emote?.('cium', .4);   // mata terpejam
       if (Math.floor(lelap.t / 3) !== Math.floor((lelap.t - dt) / 3)) window.Suara?.napas(.6);
       if (lelap.t > 11) { const done = lelap.pagi; lelap = null; root.quaternion.identity(); root.position.set(bx + 1.9, 0, bz); P.roomDev.light = true; syncDevices(); getUp(); updateDayNight(); done?.(); }
@@ -2808,7 +2860,7 @@ const Room3D = (() => {
     setTimeout(() => { state = 'stand'; tutorRig?.root.position.set(SPOTS.sleep.stand[0] + 2.2, 0, SPOTS.sleep.stand[1]); diniVisit(done, { stay: true }); setTimeout(diniLeave, 30000); }, 5200);
   }
   const blokAktif = () => BLOCKS.filter(b => !b[4] || props[b[4]]?.visible);
-  const lewat = (root, x, z) => window.Jalur ? Jalur.titik(root, x, z, blokAktif()) : { x, z };
+  const lewat = (root, x, z) => window.Jalur && root.position.x > -10 ? Jalur.titik(root, x, z, blokAktif()) : { x, z };
   // langkah Kakak menuju titik; true bila sudah sampai
   function dekati(root, actor, x, z, dt, v = 1.6) {
     const dx = x - root.position.x, dz = z - root.position.z, d = Math.hypot(dx, dz);
@@ -2816,8 +2868,50 @@ const Room3D = (() => {
     const w = lewat(root, x, z), ax = w.x - root.position.x, az = w.z - root.position.z, ad = Math.hypot(ax, az) || 1, s = Math.min(d > .7 ? ad : d, v * dt);
     root.position.x += ax / ad * s; root.position.z += az / ad * s; turnObj(root, heading(ax, az), 12, dt); actor?.play('walk', v); return false;
   }
-  const JARAK = { peluk: .34, kecup: .3, elus: .55, pukul: .5, suapi: .62, ngobrol: .95, pijat: .72 };
+  const JARAK = { balasElus: .55, peluk: .34, kecup: .3, elus: .55, pukul: .5, suapi: .62, ngobrol: .95, pijat: .72 };
+  // kalau kamu sedang duduk atau rebahan, Kakak ikut duduk/rebah di sampingmu
+  function diTempat(dt, actor) {
+    const root = tutorRig.root, a = bareng.act, mesra = a === 'peluk' || a === 'kecup';
+    const kepala = o => o.getWorldPosition ? o : o;
+    const kasur = state === 'lie' && restSpot === 'bed', sofaRebah = state === 'lie' && restSpot === 'sofa';
+    let tx, tz;
+    if (kasur) { tx = charG.position.x + 1.55; tz = charG.position.z - .7; }
+    else if (sofaRebah) { tx = charG.position.x - 1.25; tz = charG.position.z - .7; }
+    else { tx = charG.position.x + (state === 'bangku' ? -.7 : .62); tz = charG.position.z - .55; }
+    if (!bareng.sampai) { if (!dekati(root, actor, tx, tz, dt, 2.2)) return; bareng.sampai = true; }
+    bareng.t += dt;
+    const mood = a === 'kecup' ? 'cium' : 'senyum'; actor?.emote?.(a === 'pukul' ? 'kaget' : mood, .4); if (a === 'kecup') playerRig.actor?.emote?.('cium', .4);
+    const lengan = (who, sisi, ke) => { if (!who) return; who.pose = () => { who.group.updateMatrixWorld(true); const b = who.group.getObjectByName('Bip01_' + sisi + 'UpperArm'); if (!b) return; const o = b.getWorldPosition(new THREE.Vector3()), t = typeof ke === 'function' ? ke() : ke; Human.aim(who, sisi + 'UpperArm', sisi + 'Forearm', o.clone().lerp(t, .55).add(new THREE.Vector3(0, .1, 0))); who.group.updateMatrixWorld(true); Human.aim(who, sisi + 'Forearm', sisi + 'Hand', t); }; };
+    const tulang = (who, n) => () => who.group.getObjectByName('Bip01_' + n).getWorldPosition(new THREE.Vector3());
+    if (kasur) {
+      root.position.set(charG.position.x + .64, charG.position.y, charG.position.z); rebah(0, -1, root); actor?.play('idle', .2);
+      if (a === 'balasElus') lengan(playerRig.actor, 'L_', tulang(actor, 'Head'));
+      else if (a !== 'ngobrol' && a !== 'pukul') { lengan(actor, 'R_', a === 'elus' || a === 'suapi' ? tulang(playerRig.actor, 'Head') : tulang(playerRig.actor, 'Spine1')); if (mesra) lengan(playerRig.actor, 'L_', tulang(actor, 'Spine1')); }
+      if (a === 'kecup') root.position.x -= .22;
+    } else if (sofaRebah) {
+      root.position.set(tx + .35, 0, tz + .2); turnObj(root, heading(charG.position.x - 1.2 - root.position.x, charG.position.z - root.position.z), 14, dt); actor?.play('idle'); if (actor) actor.crouch = true;
+      if (a === 'balasElus') lengan(playerRig.actor, 'R_', tulang(actor, 'Head')); else if (a !== 'ngobrol') lengan(actor, 'R_', tulang(playerRig.actor, 'Head'));
+    } else {
+      const sisi = charG.position.x + (state === 'bangku' ? -.66 : mesra || a === 'elus' || a === 'balasElus' ? .5 : .7);
+      root.position.set(sisi, state === 'bangku' ? charG.position.y : -.02, charG.position.z + (state === 'bangku' ? 0 : -.08)); actor?.play('sit'); tutorRig.duduk = true;
+      const ke = Math.sign(charG.position.x - sisi) || -1;   // arah dari Kakak ke pemain
+      const putar = mesra ? .85 : .4;
+      root.rotation.set(0, state === 'bangku' ? charG.rotation.y - ke * putar : -ke * putar, 0);
+      charG.rotation.y = state === 'bangku' ? charG.rotation.y + ke * putar : ke * putar;
+      if (a === 'balasElus') lengan(playerRig.actor, ke < 0 ? 'R_' : 'L_', tulang(actor, 'Head'));
+      else if (a === 'elus' || a === 'suapi') lengan(actor, ke < 0 ? 'R_' : 'L_', tulang(playerRig.actor, 'Head'));
+      else if (mesra) { lengan(actor, ke < 0 ? 'R_' : 'L_', tulang(playerRig.actor, 'Spine1')); lengan(playerRig.actor, ke < 0 ? 'L_' : 'R_', tulang(actor, 'Spine1')); }
+      else if (a === 'ngobrol') actor?.play('sit');
+    }
+    if (bareng.t > bareng.detik) { if (kasur) root.position.set(charG.position.x + 1.55, 0, charG.position.z - .7); else if (!sofaRebah) root.position.set(tx, 0, tz - .3); else root.position.x -= .3; root.rotation.set(0, 0, 0); root.position.y = 0; tutorRig.duduk = false; selesaiBareng(); }
+  }
   function mainkanBareng(dt, actor) {
+    if (bareng.act === 'gaya') {
+      const root = tutorRig.root; tutorRig.duduk = false; root.position.y = 0; turnObj(root, heading(charG.position.x - root.position.x, charG.position.z - root.position.z), 10, dt); actor?.play('idle'); actor?.emote?.('senyum', .4);
+      if (actor) { if (!bareng.pose) bareng.pose = poseGaya(actor, bareng.nama, root); actor.pose = bareng.pose; }
+      if ((bareng.t += dt) > bareng.detik) selesaiBareng(); return;
+    }
+    if (resting() && bareng.act !== 'pijat') return diTempat(dt, tutorRig.actor);
     const root = tutorRig.root, f = charG.rotation.y, gap = JARAK[bareng.act] || .8;
     root.position.y = 0; tutorRig.duduk = false; if (tutorRig.remote) tutorRig.remote.visible = false;
     let tx = charG.position.x - Math.sin(f) * gap, tz = charG.position.z - Math.cos(f) * gap, kaki = null;
@@ -2835,6 +2929,7 @@ const Room3D = (() => {
     if (a === 'pijat') {
       if (actor) { actor.crouch = !kaki || kaki.y < .4; actor.pose = () => { const fw = new THREE.Vector3(dx, 0, dz).normalize(), s = new THREE.Vector3(fw.z, 0, -fw.x), o = actor.group.getWorldPosition(new THREE.Vector3()), w = Math.sin(performance.now() / 180) * .05;
         const y = kaki?.y ?? .22; for (const [sisi, k] of [['L_', 1], ['R_', -1]]) { Human.aim(actor, sisi + 'UpperArm', sisi + 'Forearm', o.clone().addScaledVector(fw, .25).addScaledVector(s, .16 * k).setY(y + .33)); Human.aim(actor, sisi + 'Forearm', sisi + 'Hand', o.clone().addScaledVector(fw, .5 + w * k).addScaledVector(s, .12 * k).setY(y + w * k)); } }; }
+    } else if (a === 'balasElus') { actor?.emote?.('senyum', .4); gesture(playerRig.actor, root.position, 'elus');
     } else if (a === 'pukul') {
       if (bareng.t < .7) gesture(playerRig.actor, root.position, 'suapi'); else { gesture(playerRig.actor, root.position, null); actor?.emote?.('kaget', .5); }
     } else if (a !== 'ngobrol') {
@@ -2856,6 +2951,7 @@ const Room3D = (() => {
     if (window.Usil?.frame(dt, { tutor: tutorRig.root, tutorActor: actor, player: charG })) return;
     if (lelap) { mainkanLelap(dt, actor); window.Balon?.tick(tutorRig); return; }
     if (bareng) { mainkanBareng(dt, actor); window.Balon?.tick(tutorRig); return; }
+    if (window.Kamar3?.diTeras()) { const root = tutorRig.root; tutorRig.duduk = false; root.position.y = 0; const x = charG.position.x + .95, z = charG.position.z + .35; if (dekati(root, actor, x, z, dt, 1.6)) { turnObj(root, heading(charG.position.x - x, charG.position.z - z), 6, dt); actor?.play('idle'); } window.Balon?.tick(tutorRig); return; }
     if (antar) {
       tutorRig.duduk = false; tutorRig.root.position.y = 0; if (tutorRig.remote) tutorRig.remote.visible = false;
       if (dekati(tutorRig.root, actor, antar.x, antar.z, dt, 1.8)) { actor?.play('talk'); if ((antar.t = (antar.t || 0) + dt) > 1.4) { const d = antar.done; antar = null; d?.(); } }
@@ -3108,6 +3204,7 @@ const Room3D = (() => {
     if (!active || !charG || state === 'sleep' || state === 'use' || state === 'walk') return null;
     if (resting()) return { key: 'up', label: 'Bangun / berdiri', act: 'standUp' };
     if (seated) return null;
+    const lain = window.Kamar3?.dekat(charG.position); if (lain || window.Kamar3?.diTeras()) return lain;
     let best = null, bd = 1.15;
     for (const [k, label] of Object.entries(ITEMS)) {
       if (!props[k]?.visible) continue;
@@ -3200,10 +3297,10 @@ const Room3D = (() => {
         }
         if (d.act) {
           if (d.act === 'foto') { if (typeof say === 'function') say('Foto Raihan Evermore, pembuat DBA Life.'); return; }
-          if (d.act === 'gorden') { Alam.tarik(); return; }
+          if (d.act === 'gorden') { if (window.ACT?.gorden || (typeof ACT !== 'undefined' && ACT.gorden)) ACT.gorden(); else Alam.tarik(); return; }
           if (d.act === 'sampah') { Rumah.buang(); return; }
           if (d.act === 'makan') { say('Pesan mie ayam lewat HP, nanti dimakan di sini.'); return; }
-          if (d.act === 'waktu') { window.Jendela?.next(); return; }
+          if (d.act === 'waktu') { if (typeof ACT !== 'undefined' && ACT.jendela) ACT.jendela(); else window.Jendela?.next(); return; }
           if (d.act === 'tutor') { Bareng.buka(); return; }
           if (d.act === 'tutorLama') {
             if (typeof ACT !== 'undefined' && typeof ACT.tutor === 'function') ACT.tutor();
@@ -3282,7 +3379,7 @@ const Room3D = (() => {
   return {
     duo: () => ({ scene, player: charG, actor: playerRig?.actor, tutor: tutorRig?.root, tutorActor: tutorRig?.actor }),
     scene: () => scene, actor: () => playerRig?.actor, stand: () => { if (seated || state === 'sit') { getUp(); state = 'stand'; job = null; walkTarget = null; } },
-    mount, unmount, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, adeganKakak, antarKakak, bangun, tidurBareng, pakai, jalanKe, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
+    mount, unmount, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, adeganKakak, antarKakak, kakakKe, bangun, tidurBareng, pakai, jalanKe, gaya, gayaKakak, hadap, bangku, pindah, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
     stick(x, y) { input.x = x; input.y = y; },
     key(k, down) { down ? keys.add(k) : keys.delete(k); },

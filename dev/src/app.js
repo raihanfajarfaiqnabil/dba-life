@@ -1091,7 +1091,7 @@ function openLaptop() {
 function showOS(on) {
   $('#os').style.display = on ? 'block' : 'none';
   $('#room').style.display = on ? 'none' : 'flex';
-  if (on) { Room3D.unmount(); desktop(); } else room();
+  if (on) { Room3D.unmount(); desktop(); taskbar(); } else room();
   syncWinFull(); hud(); beep();
 }
 function desktop() {
@@ -1110,7 +1110,8 @@ function taskbar() {
     Object.entries(open).map(([k, w]) => `<button data-t="${k}" class="${w === top && w.style.display !== 'none' ? 'on' : ''}">${logo(APPS[k][1])}${APPS[k][0]}</button>`).join('') +
     `<button id="trayAi" class="tray-btn" style="margin-left:auto" title="AI Pemantau Layar (Auto-Voice)"><i class="fa-solid fa-headset" style="color:${P.autoVoice !== false ? 'var(--ok)' : 'var(--mut)'}"></i> AI</button>` +
     `<button id="trayWifi" class="tray-btn" title="Atur Wi-Fi & IP"><i class="fa-solid fa-wifi" style="color:${wifiOn ? 'var(--ok)' : 'var(--bad)'}"></i> ${wifiOn ? esc((P.sys?.ssid || 'DBA-Home-5G').slice(0, 12)) : 'Offline'}</button>` +
-    `<button id="clock" class="tray-btn" title="Atur Waktu"><i class="fa-regular fa-clock"></i> ${fmtClock(P.minutes)}</button>`;
+    `<button id="clock" class="tray-btn" title="Atur Waktu"><i class="fa-regular fa-clock"></i> ${fmtClock(P.minutes)}</button>` +
+    `<button id="daya" class="tray-btn" title="Daya" aria-label="Menu daya"><i class="fa-solid fa-power-off"></i></button>`;
   $('#home').onclick = () => { Object.values(open).forEach(w => w.style.display = 'none'); taskbar(); };
   $('#exitWinFull')?.addEventListener('click', () => {
     Object.values(open).forEach(w => {
@@ -2092,11 +2093,11 @@ const RENDER = {
       s.dns = e.target.dns.value.trim() || '8.8.8.8';
       save(); refresh('browser'); RENDER.netcfg(el); toast(`IP disimpan: ${s.ip} (${s.ipMode.toUpperCase()})`);
     };
-    $$('[data-tm]', el).forEach(b => b.onclick = () => { P.minutes = +b.dataset.tm; Room3D.updateDayNight(); save(); taskbar(); RENDER.netcfg(el); toast(`Waktu diubah ke ${fmtClock(P.minutes)}`); });
+    $$('[data-tm]', el).forEach(b => b.onclick = () => { P.jamAsli = false; P.minutes = +b.dataset.tm; Room3D.updateDayNight(); save(); taskbar(); RENDER.netcfg(el); toast(`Waktu diubah ke ${fmtClock(P.minutes)}`); });
     $('#tmForm', el).onsubmit = e => {
       e.preventDefault();
       const hh = Math.max(0, Math.min(23, parseInt(e.target.hh.value) || 0)), mm = Math.max(0, Math.min(59, parseInt(e.target.mm.value) || 0));
-      P.minutes = hh * 60 + mm; Room3D.updateDayNight(); save(); taskbar(); RENDER.netcfg(el); toast(`Waktu diatur: ${fmtClock(P.minutes)}`);
+      P.jamAsli = false; P.minutes = hh * 60 + mm; Room3D.updateDayNight(); save(); taskbar(); RENDER.netcfg(el); toast(`Waktu diatur: ${fmtClock(P.minutes)}`);
     };
     $('#fmt12', el).onclick = () => { s.h12 = !s.h12; save(); taskbar(); RENDER.netcfg(el); };
   },
@@ -2566,7 +2567,22 @@ async function syncCloud() {
     if (P.photo) profile.photo = String(P.photo).slice(0, 490);
     if (typeof P.birthYear === 'number' && P.birthYear >= 1900 && P.birthYear <= 2030) profile.birthYear = P.birthYear;
     await Cloud.db.ref('dbsim/users/' + uid).set({ save: saveStr.slice(0, 199000), work: workStr, profile, ts: Date.now() });
-  } catch (e) { console.warn('Cloud sync gagal:', e.message); }
+    window.simpanOnline = { ok: true, ts: Date.now() };
+  } catch (e) { window.simpanOnline = { ok: false, pesan: e.message }; console.warn('Cloud sync gagal:', e.message); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && uid) { clearTimeout(cloudTimer); syncCloud(); } });
+const statusSimpan = () => { const s = window.simpanOnline; return !Cloud.online ? 'Mode lokal: progres hanya tersimpan di perangkat ini.' : !s ? 'Progres tersimpan di perangkat; simpan online berjalan otomatis.' : s.ok ? `Tersimpan online ke Firebase pukul ${new Date(s.ts).toLocaleTimeString('id-ID')}.` : `Simpan online gagal: ${s.pesan}`; };
+async function masukGoogle() {
+  const provider = new firebase.auth.GoogleAuthProvider(); provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    const kini = Cloud.auth.currentUser;
+    if (kini?.isAnonymous) { authUser = (await kini.linkWithPopup(provider)).user; uid = authUser.uid; await syncCloud(); toast('Akun Google tersambung. Progres tersimpan online.'); }
+    else { authUser = (await Cloud.auth.signInWithPopup(provider)).user; uid = authUser.uid; toast(await loadCloud(uid) ? 'Masuk dengan Google, progres dimuat.' : 'Masuk dengan Google.'); }
+  } catch (e) {
+    if (e.code === 'auth/credential-already-in-use' && e.credential) { authUser = (await Cloud.auth.signInWithCredential(e.credential)).user; uid = authUser.uid; toast(await loadCloud(uid) ? 'Masuk ke akun Google lama, progres dimuat.' : 'Masuk dengan Google.'); }
+    else throw e;
+  }
+  publishScore(); watchSocial(); hud(); refresh('settings', 'board', 'mail', 'review', 'social');
 }
 async function loadCloud(targetUid) {
   if (!Cloud.online || !targetUid) return false;
@@ -2617,6 +2633,7 @@ function openAccount(tab = 'register') {
       </div>
       <button class="pri" id="pSave">Simpan profil</button>
     </div>
+    <div class="card mut" style="font-size:12px">${esc(statusSimpan())}</div>
     ${!Cloud.online ? '<div class="card mut">Mode offline/lokal. Hubungkan ke internet/Firebase untuk login email & sinkronisasi cloud.</div>' : logged ? `
     <div class="card">
       <div class="msg" style="margin-bottom:6px">✔ Masuk sebagai <b>${esc(authUser.email)}</b></div>
@@ -2624,6 +2641,8 @@ function openAccount(tab = 'register') {
       <div class="row"><button type="button" id="copyMyUid">Salin ID</button><button type="button" id="syncNow">Sinkronkan Cloud</button><button type="button" id="doLogout">Keluar</button></div>
     </div>` : `
     <div class="card">
+      <button type="button" id="google" class="pri" style="width:100%;margin-bottom:6px"><i class="fa-brands fa-google"></i> Masuk / daftar dengan Google</button>
+      <div id="googleErr" class="err" style="font-size:12.5px;margin-bottom:6px"></div>
       <div class="row" style="margin-bottom:8px">
         <button type="button" data-tab="register" class="${tab === 'register' ? 'pri' : ''}" style="flex:1">Daftar (Simpan Progres)</button>
         <button type="button" data-tab="login" class="${tab === 'login' ? 'pri' : ''}" style="flex:1">Masuk Akun Lama</button>
@@ -2665,6 +2684,10 @@ function openAccount(tab = 'register') {
     toast('Profil disimpan'); openAccount(tab);
   };
   $$('[data-tab]', m).forEach(b => b.onclick = () => openAccount(b.dataset.tab));
+  $('#google', m)?.addEventListener('click', async () => {
+    try { await masukGoogle(); close(); }
+    catch (e) { $('#googleErr', m).textContent = e.code === 'auth/operation-not-allowed' ? 'Login Google belum diaktifkan di Firebase Console.' : e.code === 'auth/unauthorized-domain' ? 'Domain ini belum diizinkan di Firebase (Authentication > Settings > Authorized domains).' : e.code === 'auth/popup-blocked' ? 'Jendela Google diblokir browser. Izinkan pop-up lalu coba lagi.' : errText(e); }
+  });
   $('#copyMyUid', m)?.addEventListener('click', () => navigator.clipboard.writeText(uid).then(() => toast('ID Teman disalin')));
   $('#syncNow', m)?.addEventListener('click', async () => { await syncCloud(); publishScore(); toast('Progres tersinkron ke cloud'); });
   $('#doLogout', m)?.addEventListener('click', async () => {
@@ -2759,9 +2782,15 @@ async function boot() {
     const pc = $('#playClock');
     if (pc) pc.textContent = fmtPlay(P.playSec);
     secTick++;
+    if (P.jamAsli !== false) {
+      const n = new Date(), m = n.getHours() * 60 + n.getMinutes();
+      if (m !== Math.floor(P.minutes)) {
+        if (P.minutes - m > 720) { P.day++; onDayAdvance(); }
+        P.minutes = m; Room3D.updateDayNight?.(); const c = $('#clock'); if (c) c.innerHTML = `<i class="fa-regular fa-clock"></i> ${fmtClock(P.minutes)}`;
+      }
+    }
     if (secTick % 15 === 0) {
-      P.minutes = (P.minutes + 1) % 1440;
-      if (P.minutes === 0) { P.day++; onDayAdvance(); }
+      if (P.jamAsli === false) { P.minutes = (P.minutes + 1) % 1440; if (P.minutes === 0) { P.day++; onDayAdvance(); } }
       P.hunger = Math.max(0, (P.hunger ?? 85) - 0.35);
       Room3D.updateDayNight?.();
       Room3D.setMood?.({ hungry: P.hunger < 30, tired: P.energy < 25 });

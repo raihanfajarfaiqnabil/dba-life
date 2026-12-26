@@ -114,12 +114,13 @@
   const me = () => Room3D.actor?.();
   const act = k => {
     if (k === 'hp') return PhoneUI.toggle();
-    if (k === 'waktu') return Jendela.next();
+    if (k === 'waktu') { P.jamAsli = false; return Jendela.next(); }
     if (k === 'bantal') return Usil.throwPillow();
     if (k === 'tepok') return Usil.facepalm();
     const a = me(); if (!a) return;
     Room3D.stand?.();
     if (k === 'jongkok') { a.crouch = !a.crouch; toast(a.crouch ? 'Jongkok. Tekan lagi untuk berdiri.' : 'Berdiri.'); }
+    else if (window.Benda) return window.Benda.gaya();
     else { const [id, n] = EMO[e++ % EMO.length]; a.emote(id, 3.5); toast('Ekspresi: ' + n); Room3D.stage(); Room3D.focus('me'); clearTimeout(back); back = setTimeout(() => Room3D.unfocus(), 3500); }
   };
   bar.querySelectorAll('button').forEach(b => b.onclick = () => act(b.dataset.g));

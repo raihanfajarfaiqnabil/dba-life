@@ -44,11 +44,11 @@ window.Perabot = (() => {
     g.add(empuk(T, 1.66, .26, 2.58, .12, mat(T, tex(T, 256, 384, kain('#eef2f7', (q, w, h) => { q.strokeStyle = 'rgba(100,116,139,.35)'; q.lineWidth = 2; for (let x = 0; x < w; x += 32) { q.beginPath(); q.moveTo(x, 0); q.lineTo(x, h); q.stroke(); } }))), 0, .52, 0));
     // selimut batik biru dengan lipatan atas putih
     const selimut = mat(T, tex(T, 256, 384, kain('#1e4e8c', (q, w, h) => { bunga('rgba(226,232,255,.8)')(q, w, h); q.strokeStyle = '#d9a441'; q.lineWidth = 6; q.strokeRect(9, 9, w - 18, h - 18); })), { roughness: .95 });
-    g.add(empuk(T, 1.74, .18, 1.72, .12, selimut, 0, .67, .46));
-    g.add(empuk(T, 1.75, .09, .3, .05, mat(T, tex(T, 256, 64, kain('#f8fafc'))), 0, .75, -.34));
-    g.add(empuk(T, 1.77, .06, .46, .04, mat(T, tex(T, 256, 64, kain('#c2703d', (q, w, h) => { q.fillStyle = '#f4d8b8'; for (let x = 0; x < w; x += 22) q.fillRect(x, 0, 6, h); }))), 0, .775, 1.02));
+    const s1 = empuk(T, 1.74, .18, 1.72, .12, selimut, 0, .67, .46); s1.userData.selimut = true; g.add(s1);
+    const s2 = empuk(T, 1.75, .09, .3, .05, mat(T, tex(T, 256, 64, kain('#f8fafc'))), 0, .75, -.34); s2.userData.selimut = true; g.add(s2);
+    const s3 = empuk(T, 1.77, .06, .46, .04, mat(T, tex(T, 256, 64, kain('#c2703d', (q, w, h) => { q.fillStyle = '#f4d8b8'; for (let x = 0; x < w; x += 22) q.fillRect(x, 0, 6, h); }))), 0, .775, 1.02); s3.userData.selimut = true; g.add(s3);
     for (const [x, c, rz] of [[-.4, '#fdfdfd', .05], [.4, '#dbeafe', -.06]]) { const b = empuk(T, .7, .2, .46, .17, mat(T, tex(T, 128, 96, kain(c))), x, .75, -.92); b.rotation.y = rz; g.add(b); }
-    g.add(empuk(T, .34, .16, .34, .12, mat(T, tex(T, 128, 128, kain('#d97706', bunga('#fff7ed')))), .08, .84, -.62));
+    const gl = empuk(T, .34, .16, .34, .12, mat(T, tex(T, 128, 128, kain('#d97706', bunga('#fff7ed')))), .08, .84, -.62); gl.userData.guling = true; g.add(gl);
     // sandaran kepala berlapis kain dengan kancing
     add(T, g, boxG(T, 1.82, 1.1, .1), rangka, 0, .62, -1.39);
     const jok = mat(T, tex(T, 256, 160, kain('#475a7a', (q, w, h) => { q.strokeStyle = 'rgba(8,15,35,.45)'; q.lineWidth = 3; for (let x = -h; x < w; x += 44) { q.beginPath(); q.moveTo(x, 0); q.lineTo(x + h, h); q.moveTo(x + h, 0); q.lineTo(x, h); q.stroke(); } })));
