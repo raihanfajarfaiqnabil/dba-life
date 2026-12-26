@@ -29,6 +29,7 @@ window.Bareng = (() => {
     d.push(['fa-briefcase', 'Suruh kerja (cari uang)', () => window.Rumahku?.suruhKerja()], ['fa-box', 'Suruh ambil paket', () => window.Rumahku?.suruhPaket()], ['fa-utensils', 'Masak lalu makan bareng', () => window.Dapur?.masakBareng()], ['fa-mug-saucer', 'Seduh kopi bareng', () => window.Dapur?.kopi({ auto: true })], ['fa-shirt', 'Ganti baju Kakak', () => window.Rumahku?.baju()]);
     if (jadian()) d.splice(2, 0, ['fa-moon', 'Ajak tidur bareng', () => { poin(5); kata('Iya, sudah waktunya istirahat.'); Room3D.tidurBareng(() => { P.minutes = 360; P.day++; P.energy = 100; save(); hud(); kata('Pagi. Tidurmu nyenyak sekali.'); }); }], ['fa-bed', 'Rebahan bareng', () => { poin(3); Room3D.rest('lie', 'bed'); setTimeout(() => adegan('peluk', 20, 'Sini, rebahan di sampingku.'), 700); }], ['fa-people-pulling', 'Peluk', () => { poin(4); adegan('peluk', 6, 'Sini. Kamu sudah kerja keras hari ini.'); }], ['fa-heart', 'Cium', () => { poin(5); adegan('kecup', 5, 'Eh... iya, aku juga sayang kamu.'); }]);
     else if (dewasa()) d.push(['fa-envelope-open-text', 'Nyatakan perasaan', nyatakan]);
+    d.push(['fa-graduation-cap', dewasa() ? 'Akademi PDKT dan gombalan' : 'Akademi berteman', () => window.Akademi?.buka()]);
     menu(nama(), d);
   }
   function ngobrol() {

@@ -26,7 +26,7 @@ window.Warga = (() => {
   };
   const get = id => R.find(w => w.id === id || w.name === id);
   const mem = id => (P.warga ||= {})[id] ||= { aff: 0, marah: 0 };
-  const myStyle = () => adult() || !P.age ? P.style || {} : { ...P.style, body: { h: P.style?.body?.h || 1 } };
+  const myStyle = () => adult() || !P.age ? P.style || {} : { ...P.style, atas: P.style?.atas === 'crop' ? '' : P.style?.atas, body: { h: P.style?.body?.h || 1 } };
   const dateable = w => adult() && w.age >= 18 && w.age < 40 && w.g !== (P.gender || 'm');
   const lookOf = name => { const w = get(name); return w && { id: w.look, style: () => w.style }; };
   const hearts = (n = 7, icon = 'fa-heart', color = '#fb7185') => {
@@ -116,16 +116,23 @@ window.Warga = (() => {
   }
 
   /* Panel baju & badan */
-  function openStyle(onClose) {
+  // untukKakak: panel yang sama dipakai mengatur baju Kakak
+  function openStyle(onClose, untukKakak) {
     if ($('#stylePanel')) return;
-    if (window.Anime?.has(P.look)) { toast('Karakter anime punya busana sendiri. Pilih wajah realistis untuk ganti baju.'); onClose?.(); return; }
-    const W = Wardrobe, st = P.style ||= {}, d = document.createElement('div'); d.id = 'stylePanel';
-    const isF = (P.look || (P.gender === 'm' ? 'm1' : 'f4'))[0] === 'f';
+    if (!untukKakak && window.Anime?.has(P.look)) { toast('Karakter anime punya busana sendiri. Pilih wajah realistis untuk ganti baju.'); onClose?.(); return; }
+    const W = Wardrobe, d = document.createElement('div'); d.id = 'stylePanel';
+    const lookKk = untukKakak && window.Kakak.pilih().look, st = untukKakak ? (P.gayaKakakSet ||= {}) : (P.style ||= {});
+    const kini = () => untukKakak ? { ...W.PRESETS[lookKk], ...st } : st;
+    const lk = untukKakak ? lookKk : (P.look || (P.gender === 'm' ? 'm1' : 'f4')), isF = !/^m\d|^marka$/.test(lk) || lk === 'mei';
+    const bolehCrop = adult() && isF;
+    const pilihan = (key, list) => `<div class="chips">${list.map(([k, n]) => `<button data-k="${key}" data-v="${k}">${n}</button>`).join('')}</div>`;
+    const bebas = key => `<label class="bebas">Warna bebas <input type="color" data-warna="${key}" value="${st[key] || '#7786b8'}"></label>`;
     const swatch = (key, list) => `<div class="swatches"><button data-k="${key}" data-v="" title="Sesuai outfit"><i class="fa-solid fa-rotate-left"></i></button>${list.map(c => `<button data-k="${key}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`;
     const groups = {}; for (const [k, o] of Object.entries(W.OUTFITS)) (groups[o[1]] ||= []).push([k, o[0]]);
-    d.innerHTML = `<div class="row"><b style="flex:1"><i class="fa-solid fa-shirt"></i> Baju & badan</b><button class="pri" data-x>Selesai</button></div>
+    d.innerHTML = `<div class="row"><b style="flex:1"><i class="fa-solid fa-shirt"></i> ${untukKakak ? 'Baju ' + window.Kakak.pilih().nama : 'Baju & badan'}</b><button data-reset>Bawaan</button><button class="pri" data-x>Selesai</button></div>
       ${Object.entries(groups).map(([g, l], i) => `<details ${i < 2 ? 'open' : ''}><summary>${g}</summary><div class="chips">${l.map(([k, n]) => `<button data-k="outfit" data-v="${k}">${n}</button>`).join('')}</div></details>`).join('')}
-      <details><summary>Warna atasan & celana</summary><small>Atasan</small>${swatch('top', W.HIJAB_COLORS.concat('#c8102e', '#12a150'))}<small>Celana / rok</small>${swatch('bottom', W.HIJAB_COLORS.concat('#33507d', '#14151a'))}</details>
+      <details open><summary>Atasan</summary><small>Model</small>${pilihan('atas', [['', 'Lengan panjang'], ['pendek', 'Lengan pendek'], ...(bolehCrop ? [['crop', 'Crop top']] : [])])}<small>Warna</small>${swatch('top', W.PALET)}${bebas('top')}<small>Motif</small>${pilihan('motifTop', W.MOTIF)}</details>
+      <details open><summary>Bawahan</summary><small>Panjang celana</small>${pilihan('bawah', W.BAWAH)}${isF ? `<small>Rok</small>${pilihan('skirt', W.ROK)}<small>Potongan celana</small>${pilihan('pants', [['', 'Pas badan'], ['lebar', 'Kulot lebar']])}` : ''}<small>Warna</small>${swatch('bottom', W.PALET)}${bebas('bottom')}<small>Motif</small>${pilihan('motifBottom', W.MOTIF)}</details>
       <details><summary>Sepatu & kaos kaki</summary><small>Sepatu</small>${swatch('shoes', W.SHOES)}<small>Kaos kaki</small>${swatch('sock', W.SOCKS)}</details>
       ${isF ? `<details><summary>Hijab / jilbab</summary><div class="chips">${W.HIJAB.map(([k, n]) => `<button data-k="hijab" data-v="${k}">${n}</button>`).join('')}</div>${swatch('hijabColor', W.HIJAB_COLORS)}${[['maju', 'Hijab mundur ↔ maju'], ['atas', 'Garis dahi turun ↔ naik'], ['lebar', 'Bukaan wajah sempit ↔ lebar'], ['panjang', 'Kain pendek ↔ panjang']].map(([k, n]) => `<label>${n}<input type="range" data-hj="${k}" min="-1" max="1" step="0.1" value="${st.hj?.[k] || 0}"></label>`).join('')}</details>` : ''}
       <details><summary>Posisi kacamata</summary><label>Turun ↔ naik<input type="range" data-km min="-1" max="1" step="0.1" value="${st.kmY || 0}"></label></details>
@@ -133,30 +140,37 @@ window.Warga = (() => {
       <details><summary>Make up, jenggot & tato</summary><small>Lipstik</small>${swatch('lip', Rias.LIPS.slice(1))}${Object.entries(Rias.PICK).map(([key, l]) => `<div class="chips">${l.map(([k, n]) => `<button data-k="${key}" data-v="${k}">${n}</button>`).join('')}</div>`).join('')}</details>
       <details><summary>Warna rambut</summary>${swatch('rambut', Rias.HAIR.slice(1))}</details>
       ${isF ? `<details><summary>Model baju</summary><div class="chips"><button data-k="lengan" data-v="">Lengan biasa</button><button data-k="lengan" data-v="lonceng">Lengan lonceng</button></div><div class="chips"><button data-k="tunik" data-v="">Atasan biasa</button><button data-k="tunik" data-v="1">Tunik panjang</button></div></details>` : ''}
-      ${isF ? '<details><summary>Rok</summary><div class="chips"><button data-k="skirt" data-v="">Celana</button><button data-k="skirt" data-v="panjang">Rok panjang</button><button data-k="skirt" data-v="mekar">Rok mekar</button><button data-k="skirt" data-v="gamis">Gamis</button></div><div class="chips"><button data-k="pants" data-v="">Celana biasa</button><button data-k="pants" data-v="lebar">Celana lebar (kulot)</button></div></details>' : ''}
       <details><summary>Aksesori</summary><div class="chips">${W.ACC.map(([k, n]) => `<button data-acc="${k}">${n}</button>`).join('')}</div></details>
       <details><summary>Warna kulit</summary><div class="chips">${W.SKINS.map(([k, n]) => `<button data-k="skin" data-v="${k}">${n}</button>`).join('')}</div></details>
-      <details><summary>Bentuk badan</summary>${W.BODY.filter(b => b[0] === 'h' || adult()).map(([k, n, lo, hi]) => `<label>${n}<input type="range" data-body="${k}" min="${lo}" max="${hi}" step="0.02" value="${st.body?.[k] || 1}"></label>`).join('')}</details>`;
+      <details><summary>Bentuk badan</summary>${W.BODY.filter(b => b[0] === 'h' || adult() && !untukKakak).map(([k, n, lo, hi]) => `<label>${n}<input type="range" data-body="${k}" min="${lo}" max="${hi}" step="0.02" value="${st.body?.[k] || 1}"></label>`).join('')}</details>`;
     document.body.append(d);
     const mark = () => {
-      d.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', (String(st[b.dataset.k] || '') || (b.dataset.k === 'outfit' ? 'asli' : b.dataset.k === 'hijab' ? 'none' : '')) === b.dataset.v));
-      d.querySelectorAll('[data-acc]').forEach(b => b.classList.toggle('on', !!st.acc?.includes(b.dataset.acc)));
+      const s = kini();
+      d.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', (String(s[b.dataset.k] || '') || (b.dataset.k === 'outfit' ? 'asli' : b.dataset.k === 'hijab' ? 'none' : '')) === b.dataset.v));
+      d.querySelectorAll('[data-acc]').forEach(b => b.classList.toggle('on', !!s.acc?.includes(b.dataset.acc)));
     };
-    const show = changed => window.Studio?.set(Human.myLook(), () => myStyle(), changed);
-    const apply = changed => { Room3D.skinPlayer(); save(); mark(); show(changed); };
+    const show = changed => untukKakak ? window.Studio?.set(lookKk, () => window.Kakak.pilih().style() || {}, changed) : window.Studio?.set(Human.myLook(), () => myStyle(), changed);
+    const apply = changed => { if (untukKakak) { const a = Room3D.duo().tutorActor; if (a) W.apply(a, window.Kakak.pilih().style() || {}); } else Room3D.skinPlayer(); save(); mark(); show(changed); };
+    d.querySelectorAll('[data-warna]').forEach(i => i.onchange = () => { st[i.dataset.warna] = i.value; apply(i.dataset.warna); });
+    d.querySelector('[data-reset]').onclick = () => { for (const k of Object.keys(st)) if (untukKakak || k !== 'body') delete st[k]; if (untukKakak) P.bajuKakak = ''; apply('outfit'); };
     d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       st[b.dataset.k] = b.dataset.v;
-      if (b.dataset.k === 'outfit') { st.top = st.bottom = st.shoes = st.sock = ''; st.soft = st.tunik = 0; }
+      if (b.dataset.k === 'outfit') { st.top = st.bottom = st.shoes = st.sock = st.atas = st.bawah = st.skirt = st.motifTop = st.motifBottom = ''; st.soft = st.tunik = st.sport = 0; if (untukKakak) { P.bajuKakak = ''; st.pants = ''; st.lengan = ''; } }
+      if (b.dataset.k === 'atas') { st.tunik = 0; st.lengan = ''; st.sport = 0; }
+      if (b.dataset.k === 'bawah') { st.skirt = ''; st.pants = ''; st.sport = 0; }
+      if (b.dataset.k === 'skirt') { st.pants = ''; st.bawah = ''; st.sport = 0; }
+      if (b.dataset.k === 'pants' && b.dataset.v) { st.skirt = ''; st.bawah = ''; }
       apply(b.dataset.k); typeof QuestSys !== 'undefined' && QuestSys.complete('q8_style');
     });
-    d.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { const a = st.acc ||= [], i = a.indexOf(b.dataset.acc); i < 0 ? a.push(b.dataset.acc) : a.splice(i, 1); apply('acc'); });
+    d.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { const a = st.acc ||= [...(kini().acc || [])], i = a.indexOf(b.dataset.acc); i < 0 ? a.push(b.dataset.acc) : a.splice(i, 1); apply('acc'); });
     d.querySelectorAll('[data-hj]').forEach(r => r.onchange = () => { (st.hj ||= {})[r.dataset.hj] = +r.value; apply('acc hijab'); });
     d.querySelector('[data-km]').onchange = e => { st.kmY = +e.target.value; apply('acc'); };
     d.querySelectorAll('[data-face]').forEach(r => r.onchange = () => { (st.face ||= {})[r.dataset.face] = +r.value; apply('acc'); });
     d.querySelectorAll('[data-body]').forEach(r => r.oninput = () => { (st.body ||= {})[r.dataset.body] = +r.value; apply('body'); });
     d.querySelector('[data-x]').onclick = () => { d.remove(); if (onClose) onClose(); else Room3D.unfocus(); };
+    if (untukKakak) Room3D.kakakKe?.(.6, .4);
     mark();
-    Room3D.stage?.(); Room3D.focus('me', 9999);
+    Room3D.stage?.(); if (!untukKakak) Room3D.focus('me', 9999);
     show();
   }
 

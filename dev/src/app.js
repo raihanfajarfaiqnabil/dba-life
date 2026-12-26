@@ -519,7 +519,7 @@ function setWeather(w) {
 }
 function onDayAdvance() {
   const r = Math.random();
-  setWeather(r < 0.55 ? 'cerah' : r < 0.8 ? 'mendung' : 'hujan');
+  if (!P.cuacaPilih || P.cuacaPilih === 'auto') setWeather(r < 0.55 ? 'cerah' : r < 0.8 ? 'mendung' : 'hujan');
   if (typeof CareerSys !== 'undefined') CareerSys.onDayChange?.();
 }
 

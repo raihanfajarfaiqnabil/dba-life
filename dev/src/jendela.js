@@ -48,17 +48,18 @@ window.Jendela = (() => {
     // gunung utama dengan puncak
     g.fillStyle = near; g.beginPath(); g.moveTo(150, 270); g.lineTo(318, 96); g.quadraticCurveTo(336, 82, 356, 98); g.lineTo(520, 270); g.fill();
     g.fillStyle = night ? 'rgba(190,200,235,.35)' : 'rgba(255,255,255,.75)'; g.beginPath(); g.moveTo(292, 123); g.lineTo(318, 96); g.quadraticCurveTo(336, 82, 356, 98); g.lineTo(382, 125); g.lineTo(358, 116); g.lineTo(338, 132); g.lineTo(318, 114); g.fill();
-    ridge(286, 46, 4.1, near);
-    g.fillStyle = land; g.fillRect(0, 278, W, H - 278);
+    const musim = window.Musim?.warna(), salju = window.Musim?.kini() === 'salju';
+    ridge(286, 46, 4.1, salju && !night ? '#dbe4f0' : near);
+    g.fillStyle = musim?.[6] && !night ? musim[6] : land; g.fillRect(0, 278, W, H - 278);
     // petak sawah, rumah, pohon
     g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 3; for (let x = -200; x < W + 200; x += 70) { g.beginPath(); g.moveTo(320 + (x - 320) * .45, 280); g.lineTo(x, 332); g.stroke(); }
     for (const [x, c] of [[46, '#dc2626'], [112, '#ea580c'], [470, '#b91c1c'], [556, '#c2410c']]) {
-      g.fillStyle = night ? '#1e293b' : '#f1ede4'; g.fillRect(x, 286, 44, 26); g.fillStyle = night ? '#3b1d1d' : c; g.beginPath(); g.moveTo(x - 6, 288); g.lineTo(x + 22, 266); g.lineTo(x + 50, 288); g.fill();
+      g.fillStyle = night ? '#1e293b' : '#f1ede4'; g.fillRect(x, 286, 44, 26); g.fillStyle = night ? '#3b1d1d' : salju ? '#eef2f8' : c; g.beginPath(); g.moveTo(x - 6, 288); g.lineTo(x + 22, 266); g.lineTo(x + 50, 288); g.fill();
       g.fillStyle = night ? '#fde047' : '#475569'; g.fillRect(x + 9, 294, 10, 10); g.fillRect(x + 27, 294, 10, 10);
     }
-    for (let i = 0; i < 11; i++) { const x = (i * 71 + 20) % W, y = 318 - (i % 3) * 6; g.fillStyle = '#3f2d1f'; g.fillRect(x - 2, y - 14, 4, 16); disc(x, y - 20, 11 + i % 3 * 2, night ? '#0b2016' : '#2f7d3a'); }
+    for (let i = 0; i < 11; i++) { const x = (i * 71 + 20) % W, y = 318 - (i % 3) * 6; g.fillStyle = '#3f2d1f'; g.fillRect(x - 2, y - 14, 4, 16); disc(x, y - 20, 11 + i % 3 * 2, night ? '#0b2016' : musim?.[5] || '#2f7d3a'); }
     // padang rumput, jalan setapak, pagar, dan sapi
-    g.fillStyle = night ? '#0e2016' : '#6fae3f'; g.fillRect(0, 334, W, H - 334);
+    g.fillStyle = night ? (salju ? '#5b6b8c' : '#0e2016') : musim?.[4] || '#6fae3f'; g.fillRect(0, 334, W, H - 334);
     g.strokeStyle = night ? '#2b241c' : '#c4a574'; g.lineWidth = 16; g.beginPath(); g.moveTo(330, 420); g.bezierCurveTo(300, 380, 420, 360, 340, 320); g.stroke();
     const sapi = (x, y, s, dir, fase) => {
       g.save(); g.translate(x + Math.sin(t * .12 + fase) * 16, y); g.scale(s * dir, s);
@@ -74,6 +75,8 @@ window.Jendela = (() => {
     g.strokeStyle = night ? '#3f3428' : '#8b5e34'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 386); g.lineTo(W, 386); g.moveTo(0, 398); g.lineTo(W, 398); g.stroke();
     for (let x = 14; x < W; x += 44) g.fillStyle = night ? '#4a3d2e' : '#a06c3c', g.fillRect(x, 376, 7, 32);
     if (!night) for (let i = 0; i < 3; i++) { const x = (t * 26 + i * 170) % (W + 60) - 30, y = 110 + i * 22 + Math.sin(t * 5 + i) * 3; g.strokeStyle = '#334155'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 8, y - 4); g.quadraticCurveTo(x - 4, y - 7, x, y); g.quadraticCurveTo(x + 4, y - 7, x + 8, y - 4); g.stroke(); }
+    window.Musim?.lukisPartikel(g, t, W, H);
+    if (window.Musim?.kini() === 'kemarau' && !night) { g.fillStyle = 'rgba(255,170,40,.12)'; g.fillRect(0, 0, W, H); }
     if (kelabu) { g.fillStyle = 'rgba(100,116,139,.28)'; g.fillRect(0, 0, W, H); }
     if (window.Alam?.badai()) { g.fillStyle = 'rgba(8,12,30,.45)'; g.fillRect(0, 0, W, H); }
     if (window.Alam?.kilat()) { g.fillStyle = 'rgba(220,230,255,.45)'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); let x = 120 + (t * 977) % 400, y = 0; g.moveTo(x, y); while (y < 260) { x += Math.random() * 50 - 25; y += 34; g.lineTo(x, y); } g.stroke(); }
@@ -86,7 +89,7 @@ window.Jendela = (() => {
     },
     draw(t, minutes = 480, weather = 'cerah') {
       if (!tex) return;
-      const key = Math.floor(minutes) + weather;
+      const key = Math.floor(minutes) + weather + (window.Musim?.kini() || '');
       if (key === lastKey && t - last < .12 && t >= last) return;
       last = t; lastKey = key; paint(t, ((minutes % 1440) + 1440) % 1440, weather); tex.needsUpdate = true;
     },

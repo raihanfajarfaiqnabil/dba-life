@@ -63,7 +63,7 @@ window.Human = (() => {
       const dir = v => b.parent.worldToLocal(at.clone().add(v.applyQuaternion(wq))).sub(zero);
       face[n] = { b, base: b.position.clone(), x: dir(new T.Vector3(n[0] === 'R' ? -1 : 1, 0, 0)), y: dir(new T.Vector3(0, 1, 0)), z: dir(new T.Vector3(0, 0, 1)) };
     }
-    let mood = null, until = 0, ngomong = 0, mangap = 0, clock = Math.random() * 4, crouched = 0;
+    let dasarY = null, lompatMulai = 0, mood = null, until = 0, ngomong = 0, mangap = 0, clock = Math.random() * 4, crouched = 0;
     const move = (n, out, up, fwd) => { const f = face[n]; if (f) f.b.position.addScaledVector(f.x, out).addScaledVector(f.y, up).addScaledVector(f.z, fwd); };
     function express(dt) {
       clock += dt;
@@ -71,15 +71,18 @@ window.Human = (() => {
       const m = performance.now() < until ? mood : null;
       let shutL = m !== 'kaget' && clock % 4.2 < .13 ? 1 : 0, shutR = shutL;
       if (m === 'kedip') { shutL = 0; shutR = 1; } if (m === 'cium') shutL = shutR = 1;
+      if (m === 'ngantuk') shutL = shutR = .75 + .25 * Math.max(0, Math.sin(clock * 1.6)); if (m === 'tawa') shutL = shutR = .7; if (m === 'malu') shutL = shutR = .45;
       for (const [s, v] of [['L', shutL], ['R', shutR]]) { move(s + 'EyeBlinkTop', 0, -.0088 * v, .0012 * v); move(s + 'EyeBlinkBottom', 0, .0018 * v, 0); }
       for (const s of ['L', 'R']) {
-        if (m === 'senyum' || m === 'kedip') { move(s + 'MouthCorner', .0045, .0065, -.001); move(s + 'Cheek', .001, .0035, .001); }
+        if (m === 'marah') { move(s + 'InnerEyebrow', 0, -.0055, 0); move(s + 'OuterEyebrow', 0, .002, 0); move(s + 'MouthCorner', -.001, -.0035, 0); }
+        if (m === 'bingung') { move(s + 'InnerEyebrow', 0, s === 'L' ? .006 : -.002, 0); move(s + 'MouthCorner', 0, s === 'L' ? -.003 : .002, 0); }
+        if (m === 'senyum' || m === 'kedip' || m === 'tawa' || m === 'malu') { move(s + 'MouthCorner', .0045, .0065, -.001); move(s + 'Cheek', .001, .0035, .001); }
         if (m === 'kaget') { move(s + 'InnerEyebrow', 0, .007, 0); move(s + 'OuterEyebrow', 0, .0065, 0); }
         if (m === 'cium') move(s + 'MouthCorner', -.007, 0, .003);
         if (m === 'sedih') { move(s + 'InnerEyebrow', 0, .0055, 0); move(s + 'MouthCorner', 0, -.0045, 0); }
       }
       if (m === 'cium') { move('MUpperLip', 0, 0, .005); move('MBottomLip', 0, .001, .005); }
-      const open = m === 'kaget' || performance.now() < mangap ? .012 : performance.now() < ngomong || actor.anim === 'talk' && window.speechSynthesis?.speaking ? .0065 * Math.abs(Math.sin(clock * 11)) : 0;
+      const open = m === 'tawa' ? .007 + .006 * Math.abs(Math.sin(clock * 9)) : m === 'ngantuk' && Math.sin(clock * 1.6) > .8 ? .011 : m === 'kaget' || performance.now() < mangap ? .012 : performance.now() < ngomong || actor.anim === 'talk' && window.speechSynthesis?.speaking ? .0065 * Math.abs(Math.sin(clock * 11)) : 0;
       if (open) { move('MJaw', 0, -open * .6, 0); move('MBottomLip', 0, -open, 0); }
     }
     function squat(dt) {
@@ -98,6 +101,14 @@ window.Human = (() => {
     }
     const actor = Object.assign(base, {
       hand: group.getObjectByName('Bip01_R_Hand'),
+      lompat() { if (performance.now() - lompatMulai > 640) lompatMulai = performance.now(); },
+      emoji(teks) {   // emoji besar yang naik dari atas kepala lalu memudar
+        const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = '96px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(teks, 64, 70);
+        const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+        const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false })); s.scale.setScalar(.34); s.raycast = () => {}; group.add(s);
+        const mulai = performance.now();
+        (function naik() { const u = (performance.now() - mulai) / 2600; if (u >= 1 || !s.parent) { group.remove(s); tex.dispose(); s.material.dispose(); return; } s.position.set(0, 1.95 + u * .45, 0); s.material.opacity = Math.min(1, (1 - u) * 3); requestAnimationFrame(naik); })();
+      },
       mangap(secs = .5) { mangap = performance.now() + secs * 1000; },
       bicara(secs = 3) { ngomong = performance.now() + secs * 1000; },
       emote(name, secs = 2) { mood = name; until = performance.now() + secs * 1000; },
@@ -115,7 +126,10 @@ window.Human = (() => {
     first.onBeforeRender = () => {   // animasi jalan sendiri selama karakter digambar
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
       if (dt < 0.008) return;
-      last = now; mixer.update(dt); group.position.y += ((actor.crouch && actor.anim !== 'sit' ? -.43 : lift + (actor.legLift || 0) * group.scale.y) - group.position.y) * Math.min(1, dt * 10);
+      last = now; mixer.update(dt);
+      dasarY ??= group.position.y; dasarY += ((actor.crouch && actor.anim !== 'sit' ? -.43 : lift + (actor.legLift || 0) * group.scale.y) - dasarY) * Math.min(1, dt * 10);
+      const u = (now - lompatMulai) / 620;   // parabola lompat di atas tinggi dasar
+      group.position.y = dasarY + (u < 1 && actor.anim !== 'sit' ? .42 * 4 * u * (1 - u) : 0);
       squat(dt); express(dt);
       actor.pose?.(dt);
     };

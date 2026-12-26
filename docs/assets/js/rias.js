@@ -172,7 +172,7 @@ window.Kakak = (() => {
     tegas: ['Tegas', n => `${n}, aku sudah di sini. Kerjakan misimu dulu, tanya kalau mentok.`],
     lucu: ['Lucu', n => `Halo ${n}! Bantuan datang, gratis, tanpa antre. Ketuk aku, ya!`]
   };
-  const pilih = () => { const [nama, look] = LIST[P.kakak] || LIST.dini; return { nama, look, style: () => P.bajuKakak ? { ...window.Wardrobe?.PRESETS[look], outfit: P.bajuKakak } : window.Wardrobe?.PRESETS[look] }; };
+  const pilih = () => { const [nama, look] = LIST[P.kakak] || LIST.dini; return { nama, look, style: () => (P.bajuKakak || P.gayaKakakSet) ? { ...window.Wardrobe?.PRESETS[look], ...(P.bajuKakak ? { outfit: P.bajuKakak, top: '', bottom: '' } : {}), ...P.gayaKakakSet, ...(P.age < 18 && P.gayaKakakSet?.atas === 'crop' ? { atas: '' } : {}) } : window.Wardrobe?.PRESETS[look] }; };
   const sapa = n => (SIFAT[P.kakakSifat] || SIFAT.sabar)[1](n);
   const ganti = t => t.replace(/Kak Dini/g, pilih().nama);
   // nama di semua tulisan dan suara mengikuti pilihan

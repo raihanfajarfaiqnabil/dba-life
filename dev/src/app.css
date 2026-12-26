@@ -790,3 +790,21 @@ body:has(#langkahPanel) :is(.room-dock,#stick,#actionHud,#keyHint,#guideSkip,#at
 body:has(#barengPanel,#langkahPanel,#perintahPanel) #doorBtn{display:none!important}
 
 body:has(#langkahPanel) #barengPanel { display: none !important; }
+
+/* lembar pengaturan: cuaca, pdkt, bantuan */
+.lembar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:36;width:min(94vw,480px);max-height:62vh;overflow:auto;background:rgba(9,14,28,.96);color:#f8fafc;border:1px solid #38bdf866;border-radius:16px;padding:10px}
+.lembar .kepala{display:flex;align-items:center;gap:8px;position:sticky;top:-10px;background:#090e1c;padding:6px 0;z-index:1}.lembar .kepala b{flex:1;font-size:14px}.lembar .kepala button{padding:4px 9px}
+.lembar p{margin:8px 0 5px;font-size:12px;opacity:.85}
+.lembar .pilihan{display:grid;grid-template-columns:1fr 1fr;gap:6px}.lembar .pilihan button{font-size:12.5px;text-align:left;padding:9px 10px}
+.lembar .satu{grid-template-columns:1fr}
+body:has(.lembar) :is(#doorBtn,#actionHud,#keyHint,#stick,#guideSkip){display:none!important}
+#stylePanel .bebas{display:flex;align-items:center;gap:8px;font-size:12px}#stylePanel input[type=color]{width:44px;height:28px;padding:0;border:0;background:none}
+#tvLayar.penuh{width:100vw;height:100vh;height:100dvh;z-index:60}
+#tvKecil{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:61}
+.lembar .pilihan.tiga{grid-template-columns:1fr 1fr 1fr}.lembar .pilihan.tiga button{text-align:center}
+.lembar .pilihan.emoji{grid-template-columns:repeat(8,1fr)}.lembar .pilihan.emoji button{font-size:18px;padding:6px 0;text-align:center}
+#gerakBar{flex-wrap:wrap;justify-content:flex-end;max-width:min(96vw,520px)}
+.lembar .kepala span{color:#f472b6;font-weight:700;font-size:12px}
+@media (max-width:520px){#gerakBar button{width:40px!important;height:40px!important;min-height:40px!important;font-size:15px!important}#gerakBar{gap:6px!important}}
+
+#remot .deret{flex-wrap:wrap}#remot .deret > button{flex:1 1 28%;min-width:0}

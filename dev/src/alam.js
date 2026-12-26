@@ -12,11 +12,13 @@ window.Alam = (() => {
     } catch {}
   }
   function sambar() {
+    if (P.tanpaPetir) return;
     kilat = performance.now();
     const f = document.createElement('div'); f.id = 'kilat'; document.body.append(f); setTimeout(() => f.remove(), 450);
     setTimeout(guntur, 300 + Math.random() * 1200);
   }
   function ganti(jenis) {
+    if (!jenis && P.cuacaPilih && P.cuacaPilih !== 'auto') { badai = P.cuacaPilih === 'badai'; if (P.weather !== (badai ? 'hujan' : P.cuacaPilih)) window.setWeather?.(badai ? 'hujan' : P.cuacaPilih); return; }
     const r = Math.random(), k = jenis || (r < .5 ? 'cerah' : r < .7 ? 'mendung' : r < .87 ? 'hujan' : 'badai');
     badai = k === 'badai'; petir = 3;
     const w = badai ? 'hujan' : k;
@@ -25,6 +27,7 @@ window.Alam = (() => {
   }
   setInterval(() => {
     if (document.hidden || window.tunggu?.()) return;
+    if (P.cuacaPilih === 'badai') badai = true;
     if (--sisa <= 0) { sisa = 80 + Math.random() * 130; ganti(); }
     if (badai && P.weather !== 'hujan') badai = false;
     if (badai && --petir <= 0) { petir = 5 + Math.random() * 9; sambar(); }

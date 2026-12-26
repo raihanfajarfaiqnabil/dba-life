@@ -86,7 +86,8 @@ window.Rumahku = (() => {
     const a = Room3D.duo().tutorActor; if (a) window.Wardrobe?.apply(a, window.Kakak.pilih().style() || {});
     a?.emote?.('senyum', 3); window.say?.(`${nama()}: Bagaimana? Cocok, tidak?`);
   }
-  const baju = () => window.Bareng.menu(`Baju ${nama()}`, BAJU.map(([id, n]) => ['fa-shirt', n + ((P.bajuKakak || 'asli') === id ? ' ✓' : ''), () => { pakaiBaju(id); setTimeout(baju, 400); }]));
+  const baju = () => window.Warga.openStyle(null, true);
+  const bajuLama = () => window.Bareng.menu(`Baju ${nama()}`, BAJU.map(([id, n]) => ['fa-shirt', n + ((P.bajuKakak || 'asli') === id ? ' ✓' : ''), () => { pakaiBaju(id); setTimeout(baju, 400); }]));
 
   function warna(i) { P.strip = ((i % WARNA.length) + WARNA.length) % WARNA.length; save(); window.say?.(`Lampu RGB: ${WARNA[P.strip][0]}.`); }
   const menuRGB = () => window.Bareng.menu('Lampu RGB plafon', WARNA.map(([n], i) => ['fa-lightbulb', n + (mode() === i ? ' ✓' : ''), () => { window.beep?.('click'); warna(i); }]));

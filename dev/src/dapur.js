@@ -108,6 +108,7 @@ window.Dapur = (() => {
   async function kopi({ auto = false } = {}) {
     if (aktif) return;
     const d = siapkan(); await duduk(auto);
+    if (!grup || aktif !== d) return;   // sudah berdiri lagi sebelum sempat duduk
     const cup = cangkir(-.3, -.08), jarKopi = toples(-.04, -.24, 0x3b1f0e, 0x7c2d12), jarGula = toples(.14, -.24, 0xf8fafc, 0x2563eb), sdk = sendok();
     const ketel = new T.Group(); ketel.position.set(.34, .75, -.2); grup.add(ketel);
     sil(.07, .085, .15, mat(0xef4444, { metalness: .6, roughness: .25 }), 0, .08, 0, ketel); sil(.03, .03, .02, mat(0x111827), 0, .165, 0, ketel);
@@ -192,7 +193,8 @@ window.Dapur = (() => {
   async function mie({ porsiKakak = false, auto = false } = {}) {
     if (aktif) return;
     const d = siapkan(); window.Rumah && (document.body.classList.remove('atur'));
-    let kakak = porsiKakak; await duduk(kakak || auto);
+    const sesi = grup; let kakak = porsiKakak; await duduk(kakak || auto);
+    if (!grup || grup !== sesi) return;
     const mb = mangkuk(-.3, 0), mk = mangkuk(.3, 0), mieMat = mat(0xfde68a, { roughness: .35 }), sp = sumpit(mieMat), sk = sumpit(mieMat);
     mk.visible = kakak; let sisaK = 6, sisa = 6, giliran = 0;
     const langkah = [];

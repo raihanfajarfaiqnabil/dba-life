@@ -9,6 +9,7 @@ window.Benda = (() => {
   const GAYA = [['fa-hand', 'Lambaikan tangan', () => Room3D.setState('wave')], ['fa-music', 'Joget', () => Room3D.setState('dance')], ['fa-child-reaching', 'Peregangan', () => Room3D.setState('stretch')],
     ['fa-hands-clapping', 'Tepuk tangan', 'tepuk'], ['fa-person-military-pointing', 'Hormat', 'hormat'], ['fa-champagne-glasses', 'Hore!', 'hore'], ['fa-heart', 'Bentuk hati', 'hati'], ['fa-thumbs-up', 'Sodorkan jempol', 'jempol'], ['fa-hand-point-right', 'Tunjuk', 'tunjuk']];
   function gaya() {
+    if (window.Ekspresi) return Ekspresi.buka();
     menu('Gerakan', [...GAYA.map(([i, t, f]) => [i, t, typeof f === 'string' ? () => Room3D.gaya(f, 4) : f]),
       ['fa-people-arrows', `Ajak ${nama()} ikut`, () => menu('Gerakan bareng', GAYA.filter(g => typeof g[2] === 'string').map(([i, t, f]) => [i, t, () => { Room3D.gaya(f, 5); Room3D.gayaKakak(f, 5); kata(`${nama()}: Ayo, bareng!`); }]))],
       ...[['fa-face-smile', 'Senyum', 'senyum'], ['fa-face-grin-wink', 'Kedip', 'kedip'], ['fa-face-surprise', 'Kaget', 'kaget'], ['fa-face-frown', 'Sedih', 'sedih']].map(([i, t, m]) => [i, 'Wajah: ' + t, () => Room3D.actor()?.emote(m, 4)])]);

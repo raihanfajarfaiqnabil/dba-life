@@ -52,7 +52,7 @@
     const now = Date.now(), r = room(), st = r ? Room3D.state() : '';
     if (st === 'type') Sfx.type();
     if (st === 'sleep' && now > nextSnore) { nextSnore = now + 3600; Sfx.snore(); }
-    if (P.weather === 'hujan' && now > nextBolt && !document.body.classList.contains('cine-on')) {
+    if (P.weather === 'hujan' && !P.tanpaPetir && P.musim !== 'salju' && now > nextBolt && !document.body.classList.contains('cine-on')) {
       nextBolt = now + 14000 + Math.random() * 25000;
       const f = document.createElement('div'); f.className = 'bolt'; document.body.append(f); setTimeout(() => f.remove(), 900);
       setTimeout(Sfx.thunder, 350 + Math.random() * 700);

@@ -109,18 +109,21 @@
   const EMO = [['senyum', 'Senyum'], ['kedip', 'Kedip'], ['kaget', 'Kaget'], ['cium', 'Cium jauh'], ['sedih', 'Sedih']];
   let e = 0, back = 0;
   const bar = Object.assign(document.createElement('div'), { id: 'gerakBar' });
-  bar.innerHTML = '<button data-g="kamera" title="Kamera"><i class="fa-solid fa-video"></i></button><button data-g="ai" title="Asisten AI"><i class="fa-solid fa-robot"></i></button><button data-g="hp" title="HP"><i class="fa-solid fa-mobile-screen-button"></i></button><button data-g="jongkok" title="Jongkok (Z)"><i class="fa-solid fa-person-praying"></i></button><button data-g="wajah" title="Ekspresi (X)"><i class="fa-solid fa-face-smile"></i></button><button data-g="waktu" title="Ganti pagi/siang/sore/malam"><i class="fa-solid fa-cloud-sun"></i></button><button data-g="bantal" title="Lempar bantal ke Kakak (B)"><i class="fa-solid fa-cloud"></i></button><button data-g="tepok" title="Tepok jidat (J)"><i class="fa-solid fa-hand-back-fist"></i></button>';
+  bar.innerHTML = '<button data-g="kamera" title="Kamera"><i class="fa-solid fa-video"></i></button><button data-g="ai" title="Asisten AI"><i class="fa-solid fa-robot"></i></button><button data-g="hp" title="HP"><i class="fa-solid fa-mobile-screen-button"></i></button><button data-g="lompat" title="Lompat atau bangun (Spasi)"><i class="fa-solid fa-arrow-up"></i></button><button data-g="pdkt" title="Akademi ngobrol dan PDKT"><i class="fa-solid fa-heart"></i></button><button data-g="bantuan" title="Bantuan"><i class="fa-solid fa-circle-question"></i></button><button data-g="jongkok" title="Jongkok (Z)"><i class="fa-solid fa-person-praying"></i></button><button data-g="wajah" title="Ekspresi (X)"><i class="fa-solid fa-face-smile"></i></button><button data-g="waktu" title="Cuaca, musim, dan waktu"><i class="fa-solid fa-cloud-sun"></i></button><button data-g="bantal" title="Lempar bantal ke Kakak (B)"><i class="fa-solid fa-cloud"></i></button><button data-g="tepok" title="Tepok jidat (J)"><i class="fa-solid fa-hand-back-fist"></i></button>';
   document.body.append(bar);
   const me = () => Room3D.actor?.();
   const act = k => {
     if (k === 'kamera') return window.Jendelan?.kamera();
     if (k === 'ai') return window.Jendelan?.ai();
     if (k === 'hp') return PhoneUI.toggle();
-    if (k === 'waktu') { P.jamAsli = false; return Jendela.next(); }
+    if (k === 'waktu') return window.Musim?.buka();
     if (k === 'bantal') return Usil.throwPillow();
     if (k === 'tepok') return Usil.facepalm();
+    if (k === 'lompat') return window.Ekspresi?.lompat();
+    if (k === 'pdkt') return window.Akademi?.buka();
+    if (k === 'bantuan') return window.Bantuan?.buka();
     const a = me(); if (!a) return;
-    Room3D.stand?.();
+    Room3D.berdiri();
     if (k === 'jongkok') { a.crouch = !a.crouch; toast(a.crouch ? 'Jongkok. Tekan lagi untuk berdiri.' : 'Berdiri.'); }
     else if (window.Benda) return window.Benda.gaya();
     else { const [id, n] = EMO[e++ % EMO.length]; a.emote(id, 3.5); toast('Ekspresi: ' + n); Room3D.stage(); Room3D.focus('me'); clearTimeout(back); back = setTimeout(() => Room3D.unfocus(), 3500); }
@@ -130,7 +133,7 @@
     if (!inRoom() || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || ev.ctrlKey || ev.metaKey || ev.repeat) return;
     const k = ev.key.toLowerCase(); if (k === 'z') act('jongkok'); else if (k === 'x') act('wajah');
   });
-  setInterval(() => { bar.hidden = !(inRoom() || inWorld()) || !!$('#studio'); bar.querySelectorAll('[data-g=jongkok],[data-g=wajah],[data-g=bantal],[data-g=tepok],[data-g=waktu]').forEach(b => b.hidden = inWorld()); }, 400);
+  setInterval(() => { bar.hidden = !(inRoom() || inWorld()) || !!$('#studio'); bar.querySelectorAll('[data-g=jongkok],[data-g=lompat],[data-g=pdkt],[data-g=wajah],[data-g=bantal],[data-g=tepok],[data-g=waktu]').forEach(b => b.hidden = inWorld()); }, 400);
 
   /* HP lemah ("kentang"): kalau gambar patah-patah, turunkan efek otomatis */
   let frames = 0, from = 0, low = 0;

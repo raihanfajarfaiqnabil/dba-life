@@ -44,8 +44,23 @@ window.Wardrobe = (() => {
       g.strokeStyle = c2; g.lineWidth = .8; for (let i = 0; i < 260; i++) { const x = r() * 128, y = r() * 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r() * 22 - 11, y + r() * 22 - 11); g.stroke(); }
       for (const [x, y] of [[32, 30], [96, 94]]) { for (let k = 0; k < 5; k++) { const a = k * 1.257 - 1.57; g.strokeStyle = c3; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x + Math.cos(a) * 11, y + Math.sin(a) * 11, 11, 6.5, a, 0, 7); g.stroke(); } dot(x, y, 2.5, c3); }
     }
+    const bentuk = (x, y, r, n, dalam, col) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k < n * 2; k++) { const a = k * Math.PI / n - Math.PI / 2, rr = k % 2 ? r * dalam : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); };
+    if (name === 'polkadot') { for (let x = 0; x <= 128; x += 32) for (let y = 0; y <= 128; y += 32) { dot(x, y, 7); dot(x + 16, y + 16, 7); } }
+    else if (name === 'bintang') { for (let x = 0; x <= 128; x += 42.67) for (let y = 0; y <= 128; y += 42.67) { bentuk(x, y, 11, 5, .45, c2); bentuk(x + 21, y + 21, 6, 5, .45, c3); } }
+    else if (name === 'hati') { for (let x = 0; x <= 128; x += 42.67) for (let y = 0; y <= 128; y += 42.67) { const h = (hx, hy, s, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(hx, hy + s); g.bezierCurveTo(hx - s * 2, hy - s * .5, hx - s * .5, hy - s * 1.4, hx, hy - s * .4); g.bezierCurveTo(hx + s * .5, hy - s * 1.4, hx + s * 2, hy - s * .5, hx, hy + s); g.fill(); }; h(x, y, 9, c2); h(x + 21, y + 21, 5, c3); } }
+    else if (name === 'zigzag') { g.lineWidth = 6; for (let y = 0; y <= 144; y += 24) { g.strokeStyle = (y / 24) % 2 ? c2 : c3; g.beginPath(); for (let x = 0; x <= 128; x += 16) g.lineTo(x, y + ((x / 16) % 2 ? -8 : 8)); g.stroke(); } }
+    else if (name === 'ombak') { g.lineWidth = 5; for (let y = 0; y <= 144; y += 20) { g.strokeStyle = (y / 20) % 2 ? c2 : c3; g.beginPath(); for (let x = 0; x <= 128; x += 4) g.lineTo(x, y + Math.sin(x / 64 * Math.PI * 2) * 6); g.stroke(); } }
+    else if (name === 'loreng') { let s = 5; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) oval(r() * 128, r() * 128, 8 + r() * 14, 4 + r() * 7, r() * 3, i % 3 ? c2 : c3); }
+    else if (name === 'pelangi') { ['#ef4444', '#f97316', '#eab308', '#22c55e', '#0ea5e9', '#6366f1', '#a855f7', '#ec4899'].forEach((col, i) => { g.fillStyle = col; g.fillRect(0, i * 16, 128, 16); }); }
+    else if (name === 'sakura') { for (let i = 0; i < 12; i++) { const x = (i % 3) * 43 + (Math.floor(i / 3) % 2 ? 30 : 10), y = Math.floor(i / 3) * 32 + 14; for (let k = 0; k < 5; k++) { const a = k * 1.257; oval(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 7, 4.5, a, c2); } dot(x, y, 3, c3); } }
     return tiles[key] = c;
   }
+  const MOTIF = [['', 'Polos'], ['garis', 'Garis'], ['gingham', 'Kotak'], ['flanel', 'Flanel'], ['polkadot', 'Polkadot'], ['bintang', 'Bintang'], ['hati', 'Hati'], ['bunga', 'Bunga'], ['sakura', 'Sakura'], ['zigzag', 'Zigzag'], ['ombak', 'Ombak'], ['loreng', 'Loreng'], ['pelangi', 'Pelangi'], ['denim', 'Denim'], ['rajut', 'Rajut'], ['brokat', 'Brokat'], ['renda', 'Renda'], ['parang', 'Parang'], ['kawung', 'Kawung'], ['mega', 'Megamendung'], ['truntum', 'Truntum'], ['tenun', 'Tenun'], ['songket', 'Songket'], ['sasirangan', 'Sasirangan']];
+  const PALET = ['#f8fafc', '#14151a', '#6b7280', '#ef4444', '#b91c1c', '#f97316', '#eab308', '#22c55e', '#15803d', '#14b8a6', '#0ea5e9', '#2563eb', '#1e3a8a', '#7c3aed', '#a855f7', '#ec4899', '#f7b6cf', '#a9805a', '#6b4a2f', '#e2d3b8', '#8a9a7b', '#6d1420'];
+  // panjang rok: [akhir rok dari lutut/kaki, lipit]
+  const ROK = [['', 'Celana'], ['pendek', 'Rok pendek selutut atas'], ['selutut', 'Rok selutut'], ['lipit', 'Rok lipit'], ['panjang', 'Rok panjang'], ['mekar', 'Rok mekar'], ['gamis', 'Gamis']];
+  const BAWAH = [['', 'Panjang'], ['tigaperempat', '7/8'], ['selutut', 'Selutut'], ['pendek', 'Pendek']];
+  const geser = (hex, f) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(f > 0 ? parseInt(hex.slice(i, i + 2), 16) + (255 - parseInt(hex.slice(i, i + 2), 16)) * f : parseInt(hex.slice(i, i + 2), 16) * (1 + f)))).toString(16).padStart(2, '0')).join('');
   const S = c => ({ c });
   const M = (p, c, c2, c3) => ({ p, c, c2, c3 });
   // id: [nama, kelompok, atasan, bawahan, sepatu, kaos kaki]
@@ -85,7 +100,21 @@ window.Wardrobe = (() => {
     marka: ['Arka: jaket cokelat & krem', 'Karakter Raihan', S('#7a4a32'), null, null, null],
     frea: ['Rea: set olahraga hijau', 'Karakter Raihan', S('#56603f'), S('#48512f'), S('#f2f1ec'), S('#f2f1ec')],
     feye:     ['Feye: brokat hitam', 'Karakter Raihan', M('renda', '#14141a', '#3a3a46', '#cdbb94'), S('#f1f0f4'), S('#f8fafc'), S('#f8fafc')],
-    kantor:   ['Kemeja kantor', 'Santai', S('#bfdbfe'), S('#1f2937'), S('#1c1410')]
+    kantor:   ['Kemeja kantor', 'Santai', S('#bfdbfe'), S('#1f2937'), S('#1c1410')],
+    polka:    ['Polkadot manis', 'Kekinian', M('polkadot', '#b91c1c', '#ffffff', '#ffffff'), S('#14151a'), S('#14151a')],
+    sakura:   ['Sakura', 'Kekinian', M('sakura', '#fdf2f8', '#f472b6', '#fde047'), S('#831843'), S('#f8fafc')],
+    bintang:  ['Malam berbintang', 'Kekinian', M('bintang', '#111c45', '#fde047', '#93c5fd'), S('#0b1020'), S('#f8fafc')],
+    lovely:   ['Hati-hati', 'Kekinian', M('hati', '#ffe4e6', '#e11d48', '#fb7185'), M('denim', '#4a6fa5', '#9ab6db', '#27456e'), S('#f8fafc')],
+    pelangi:  ['Pelangi ceria', 'Viral', M('pelangi', '#ef4444', '#eab308', '#0ea5e9'), S('#1f2937'), S('#f8fafc')],
+    loreng:   ['Loreng outdoor', 'Viral', M('loreng', '#5b6b3a', '#2f3b1f', '#a3936b'), S('#3f4a2a'), S('#2a1a10')],
+    ombak:    ['Pantai', 'Santai', M('ombak', '#e0f2fe', '#0ea5e9', '#0369a1'), S('#e2d3b8'), S('#f8fafc')],
+    zigzag:   ['Retro zigzag', 'Santai', M('zigzag', '#fef3c7', '#d97706', '#0f766e'), S('#6b4a2f'), S('#f8fafc')],
+    piyama:   ['Piyama', 'Santai', M('garis', '#bfdbfe', '#f8fafc'), M('garis', '#bfdbfe', '#f8fafc'), S('#f8fafc')],
+    olahraga: ['Olahraga', 'Santai', S('#2563eb'), S('#111827'), S('#f8fafc'), S('#f8fafc')],
+    dokter:   ['Jas putih', 'Profesi', S('#f8fafc'), S('#334155'), S('#111827')],
+    barista:  ['Barista', 'Profesi', S('#3f2d20'), S('#1f2937'), S('#111827')],
+    pilot:    ['Pilot', 'Profesi', S('#f8fafc'), S('#111c45'), S('#0b0b0d')],
+    pesta:    ['Pesta emas', 'Kekinian', M('songket', '#14151a', '#d4a53a', '#ffe9a8'), S('#14151a'), S('#d4a53a')]
   };
   const HIJAB = [['none', 'Tanpa hijab'], ['drape', 'Pashmina lilit'], ['segiempat', 'Segi empat'], ['pashmina', 'Pashmina'], ['bergo', 'Bergo panjang']];
   const HIJAB_COLORS = ['#f4f1ea', '#1b1c22', '#c98b8b', '#8a9a7b', '#a9805a', '#1e3a6e', '#f7b6cf', '#6d1420', '#8b929c', '#b9975b'];
@@ -110,7 +139,8 @@ window.Wardrobe = (() => {
 
   function parts(style) {
     const o = OUTFITS[style.outfit] || OUTFITS.asli;
-    return { 60: style.top ? S(style.top) : o[2], 120: style.bottom ? S(style.bottom) : o[3], 180: style.shoes ? S(style.shoes) : o[4], 240: style.sock ? S(style.sock) : o[5] };
+    const corak = (motif, warna, asal) => { if (!motif) return warna ? S(warna) : asal; const c = warna || asal?.c || '#7786b8'; return M(motif, c, geser(c, lum(...rgb(c)) > 150 ? -.45 : .6), geser(c, .35)); };
+    return { 60: corak(style.motifTop, style.top, o[2]), 120: corak(style.motifBottom, style.bottom, o[3] || (style.skirt ? S('#2a3550') : null)), 180: style.shoes ? S(style.shoes) : o[4], 240: style.sock ? S(style.sock) : o[5] };
   }
 
   async function bodyTexture(id, base, style, sport) {
@@ -146,7 +176,7 @@ window.Wardrobe = (() => {
       if (!col && !pat[k]) continue;
       // terang-gelap asli dipertahankan supaya lipatan kain tetap terlihat
       let s = Math.max(.35, Math.min(1.35, .25 + .75 * lum(d[i], d[i + 1], d[i + 2]) / (sum[k] / cnt[k] || 128)));
-      if (style.soft || k === 120) s = .9 + .1 * Math.max(.6, Math.min(1.3, lum(blur[i], blur[i + 1], blur[i + 2]) / (sum[k] / cnt[k] || 128)));
+      if (style.soft || k === 120 || k === 60 && (style.top || style.motifTop)) s = .9 + .1 * Math.max(.6, Math.min(1.3, lum(blur[i], blur[i + 1], blur[i + 2]) / (sum[k] / cnt[k] || 128)));
       const px = (i / 4) % size, py = (i / 4 / size) | 0;   // anyaman benang
       s *= ((px + py * 2) % 10 < 4 ? 1.06 : .955) * (py % 6 ? 1 : .95);
       if (col) { d[i] = col[0] * s; d[i + 1] = col[1] * s; d[i + 2] = col[2] * s; }
@@ -159,11 +189,16 @@ window.Wardrobe = (() => {
       const before = g.getImageData(0, 0, size, size).data;
       const fill = (polys, color) => { g.fillStyle = g.strokeStyle = color; g.lineWidth = 1.5; g.beginPath(); for (const p of polys) { p.forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](u * size, v * size)); g.closePath(); } g.fill(); g.stroke(); };
       const skin = n ? `rgb(${sr / n | 0},${sg2 / n | 0},${sb / n | 0})` : '#e3b69a';
-      fill(clip(clip(sport.arm, t => t - (sport.cut - .02)), t => sport.cut - t), '#f1efe8');
-      fill(clip(clip(sport.arm, t => t - sport.cut), t => sport.wrist - t), skin);
+      if (sport.lengan) {
+        if (sport.lis) fill(clip(clip(sport.arm, t => t - (sport.cut - .02)), t => sport.cut - t), '#f1efe8');
+        fill(clip(clip(sport.arm, t => t - sport.cut), t => sport.wrist - t), skin);
+      }
+      if (sport.crop) fill(clip(clip(sport.torso, y => y - sport.crop[0]), y => sport.crop[1] - y), skin);
       const mid = g.getImageData(0, 0, size, size).data;   // sesudah lengan, sebelum kaki
-      fill(clip(sport.leg, y => sport.hem + .024 - y), '#f1efe8');
-      fill(clip(sport.leg, y => sport.hem - y), skin);
+      if (sport.hem !== null) {
+        if (sport.lis) fill(clip(sport.leg, y => sport.hem + .024 - y), '#f1efe8');
+        fill(clip(sport.leg, y => sport.hem - y), skin);
+      }
       // tangan asli dan sepatu dikembalikan seperti semula
       const after = g.getImageData(0, 0, size, size);
       for (let i = 0; i < after.data.length; i += 4) {
@@ -189,9 +224,19 @@ window.Wardrobe = (() => {
     return out;
   }
   // segitiga lengan (nilai = jarak dari tengah) dan kaki (nilai = tinggi) pada pose diam
-  function sportUV(actor) {
+  const perempuan = actor => actor.id[0] === 'f' || actor.id === 'dini';
+  // batas bawah kain kaki (di bawahnya kulit); null berarti panjang penuh
+  function batasKaki(actor, style) {
+    const l = actor.rest.legs, k = l.knee.y;
+    if (style.skirt && perempuan(actor)) return style.skirt === 'pendek' ? k + .07 : style.skirt === 'selutut' || style.skirt === 'lipit' ? k - .05 : style.skirt === 'mekar' ? l.foot.y + .22 : null;
+    if (style.sport) return k + .035;
+    if (style.pants === 'lebar') return null;
+    return style.bawah === 'pendek' ? k + .09 : style.bawah === 'selutut' ? k - .01 : style.bawah === 'tigaperempat' ? k - .2 : null;
+  }
+  const terbuka = (actor, style) => !!actor.rest?.legs && (style.sport || style.atas || batasKaki(actor, style) !== null);
+  function sportUV(actor, style) {
     const legs = actor.rest?.legs, wrist = actor.rest?.wrist; if (!legs || !wrist) return null;
-    const arm = [], leg = [], m = legs.unbind.clone().invert(), v = new window.THREE.Vector3(), mid = (legs.lt.x + legs.rt.x) / 2;
+    const arm = [], leg = [], torso = [], m = legs.unbind.clone().invert(), v = new window.THREE.Vector3(), mid = (legs.lt.x + legs.rt.x) / 2;
     const cut = Math.abs(wrist.elbow.x - mid) - .1, end = Math.abs(wrist.hand.x - mid);
     actor.group.traverse(o => {
       if (!o.isSkinnedMesh || !/body$/.test((o.userData.base || o.material).name)) return;
@@ -200,9 +245,11 @@ window.Wardrobe = (() => {
         const q = [0, 1, 2].map(k => { const j = ix[i + k]; v.fromBufferAttribute(p, j).applyMatrix4(m); return { u: uv.getX(j), w: uv.getY(j), x: Math.abs(v.x - mid), y: v.y }; });
         if (q.every(a => a.x > cut - .08 && a.x < end + .06 && a.y > legs.lt.y - .2)) arm.push(q.map(a => [a.u, a.w, a.x]));
         else if (q.every(a => a.x < .3 && a.y < legs.lt.y + .05 && a.y > legs.foot.y - .02)) leg.push(q.map(a => [a.u, a.w, a.y]));
+        if (q.every(a => a.x < .24 && a.y > legs.pelvis.y - .05 && a.y < legs.pelvis.y + .32)) torso.push(q.map(a => [a.u, a.w, a.y]));
       }
     });
-    return { arm, leg, cut, wrist: end + .004, hem: legs.knee.y + .035 };
+    const pl = legs.pelvis.y;
+    return { arm, leg, torso, cut, wrist: end + .004, hem: batasKaki(actor, style), lengan: style.sport || !!style.atas, lis: !!style.sport, crop: style.atas === 'crop' ? [pl + .085, pl + .15] : null };
   }
   // lengan jaket yang tebal dirampingkan di bawah potongan lengan pendek
   function slim(actor, on) {
@@ -515,8 +562,8 @@ window.Wardrobe = (() => {
     const T = window.THREE, g = actor.group;
     actor.cloth?.forEach(m => { m.parent?.remove(m); m.geometry.dispose(); }); actor.cloth = [];
     hideLegs(actor, style.pants === 'lebar' && !style.skirt);
-    if (style.sport) slim(actor, true);
-    if (actor.id[0] !== 'f') return;
+    if (style.sport || style.atas) slim(actor, true);
+    if (!perempuan(actor)) return;
     let body = null; g.traverse(o => { if (!body && o.isSkinnedMesh) body = o; });
     const legs = actor.rest?.legs;
     if (!body || !legs) return;
@@ -564,10 +611,11 @@ window.Wardrobe = (() => {
     const bottom = P_[120] || o[3] || S('#2a3550');
     if (style.skirt) {
       const gamis = style.skirt === 'gamis', big = gamis ? .05 : style.skirt === 'mekar' ? .11 : 0;
-      const top = legs.pelvis.y + (gamis ? .12 : .085), end = foot.y + (style.skirt === 'mekar' ? .2 : .06);
+      const pendek = ['pendek', 'selutut', 'lipit'].includes(style.skirt), lipit = style.skirt === 'lipit' ? .07 : 0;
+      const top = legs.pelvis.y + (gamis ? .12 : .085), end = pendek ? batasKaki(actor, style) - .015 : foot.y + (style.skirt === 'mekar' ? .2 : .06);
       tube(u => {
         const y = lerp(top, end, u), down = smooth((top - y) / (top - hip.y + .06)), flare = smooth((hip.y - y) / (hip.y - end));
-        return [y, mid, z0, .128 + .047 * down + (.035 + big) * flare, .097 + .045 * down + (.05 + big) * flare, (.035 + big * .5) * flare];
+        return [y, mid, z0, .128 + .047 * down + (.035 + big) * flare, .097 + .045 * down + (.05 + big) * flare, (.035 + big * .5) * flare + lipit * smooth(u * 2)];
       }, cloth(gamis ? P_[60] || o[2] || bottom : bottom), 0, 30, 72);
     } else if (style.pants === 'lebar') {
       const m = cloth(bottom);   // pinggul tetap badan asli (dicat), kain hanya menutup kedua kaki
@@ -657,7 +705,7 @@ window.Wardrobe = (() => {
     extras(actor, style);
     skirt(actor, style);
     const meshes = []; actor.group.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
-    const p = parts(style), recolor = style.skin || style.tato || Object.values(p).some(Boolean);
+    const p = parts(style), buka = terbuka(actor, style), recolor = style.skin || style.tato || buka || Object.values(p).some(Boolean);
     const hairTint = style.rambut ? new window.THREE.Color(style.rambut).multiplyScalar(1.6) : null;
     for (const mesh of meshes) {
       const base = mesh.userData.base ||= mesh.material;
@@ -668,14 +716,14 @@ window.Wardrobe = (() => {
       if (!kind) continue;
       if ((kind === 'body' && !recolor) || (kind === 'head' && !style.skin && !Rias.painted(style))) { mesh.material = base; continue; }
       try {
-        const id = kind === 'body' ? [style.outfit, style.top, style.bottom, style.shoes, style.sock, style.skin, style.tato, style.soft, style.sport].join(';') : Rias.headStyle(style);
+        const id = kind === 'body' ? [style.outfit, style.top, style.bottom, style.shoes, style.sock, style.skin, style.tato, style.soft, style.sport, style.atas, style.bawah, style.skirt, style.pants, style.motifTop, style.motifBottom].join(';') : Rias.headStyle(style);
         const tex = await texture(`${actor.id}|${kind}|${id}`, () => kind === 'body'
-          ? bodyTexture(actor.id, base.map.image, style, style.sport ? sportUV(actor) : null).then(c => Rias.paintBody(actor, c, style))
+          ? bodyTexture(actor.id, base.map.image, style, buka ? sportUV(actor, style) : null).then(c => Rias.paintBody(actor, c, style))
           : Rias.paintHead(actor, headTexture(base.map.image, style.skin || '1,1,1'), style));
         if (actor.styleKey !== key) return;
-        const m = base.clone(); m.map = tex; if (kind === 'head' && style.glow === '2') { m.roughness = .48; } if (kind === 'body' && (style.soft || style.sport) && m.normalScale) m.normalScale.multiplyScalar(.35); mesh.material = m;
+        const m = base.clone(); m.map = tex; if (kind === 'head' && style.glow === '2') { m.roughness = .48; } if (kind === 'body' && (style.soft || style.sport || style.top || style.motifTop || style.atas) && m.normalScale) m.normalScale.multiplyScalar(.35); mesh.material = m;
       } catch (e) { console.warn('motif', e); }
     }
   }
-  return { PRESETS, OUTFITS, HIJAB, HIJAB_COLORS, ACC, SKINS, SHOES, SOCKS, BODY, apply, prepare, tile };
+  return { MOTIF, PALET, ROK, BAWAH, PRESETS, OUTFITS, HIJAB, HIJAB_COLORS, ACC, SKINS, SHOES, SOCKS, BODY, apply, prepare, tile };
 })();
