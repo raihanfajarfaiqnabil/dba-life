@@ -127,6 +127,7 @@ window.Warga = (() => {
   /* Panel baju & badan */
   function openStyle(onClose) {
     if ($('#stylePanel')) return;
+    if (window.Anime?.has(P.look)) { toast('Karakter anime punya busana sendiri. Pilih wajah realistis untuk ganti baju.'); onClose?.(); return; }
     const W = Wardrobe, st = P.style ||= {}, d = document.createElement('div'); d.id = 'stylePanel';
     const isF = (P.look || (P.gender === 'm' ? 'm1' : 'f4'))[0] === 'f';
     const swatch = (key, list) => `<div class="swatches"><button data-k="${key}" data-v="" title="Sesuai outfit"><i class="fa-solid fa-rotate-left"></i></button>${list.map(c => `<button data-k="${key}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`;

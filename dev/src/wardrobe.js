@@ -527,6 +527,7 @@ window.Wardrobe = (() => {
   }
 
   async function apply(actor, style = {}) {
+    if (actor.anime) return;   // busana karakter anime sudah menyatu dengan modelnya
     const key = JSON.stringify(style);
     if (actor.styleKey === key) return;
     actor.styleKey = key;

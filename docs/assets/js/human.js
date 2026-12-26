@@ -35,6 +35,13 @@ window.Human = (() => {
     const style = opts.style;
     if (rig.actor?.key === id) { if (style) Wardrobe.apply(rig.actor, style()); return rig.actor; }
     if (!id) { detach(rig); return null; }
+    if (window.Anime?.has(id)) {   // karakter anime dibangun langsung, tanpa berkas model
+      detach(rig);
+      const actor = Anime.actor(id, opts);
+      if (rig.hipsG) rig.hipsG.visible = false;
+      host.add(actor.group); rig.actor = actor; opts.onReady?.(actor);
+      return actor;
+    }
     let lib_, gltf, set;
     try { [lib_, gltf, set] = await Promise.all([lib(), model(id), clips(id[0] === 'm' ? 'm' : 'f')]); }
     catch { return null; }   // tanpa jaringan: karakter lama tetap tampil
@@ -129,5 +136,5 @@ window.Human = (() => {
     rig.actor.onRemove?.(); rig.actor.group.parent?.remove(rig.actor.group); rig.actor = null;
     if (rig.hipsG) rig.hipsG.visible = true;
   }
-  return { LOOKS, aim, attach, detach, lookFor, myLook, preload: () => { const id = myLook(); if (id) model(id).catch(() => {}); } };
+  return { LOOKS, aim, attach, detach, lookFor, myLook, preload: () => { const id = myLook(); if (id && !window.Anime?.has(id)) model(id).catch(() => {}); } };
 })();

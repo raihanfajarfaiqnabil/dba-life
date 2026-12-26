@@ -159,3 +159,9 @@ Keterbatasan: tato hanya terlihat di baju lengan pendek; model rambut ikut pilih
 Keluhan: hijab seperti pocong dan bolong, kacamata terlalu bawah.
 Dikerjakan: hijab dibungkus dari bentuk kepala, pengatur posisi hijab dan kacamata.
 Tetap tidak dibuat: pengatur ukuran payudara/bagian intim.
+
+## Tahap 42 (26 Des 2026)
+Permintaan: tambah karakter anime di pilihan bawah, 3D dan baju dibuat sendiri (tidak memakai baju lama).
+Dikerjakan: 7 karakter orisinal dewasa, terinspirasi gaya busana referensi.
+Tidak dibuat: tiruan karakter anime milik orang lain, karakter siswi, dada dibesarkan/terbuka, senjata.
+Keterbatasan: belum semirip gambar referensi; belum bisa ganti baju/atur wajah; sendi tanpa kulit menyatu; belum diuji di HP asli.

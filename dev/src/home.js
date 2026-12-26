@@ -153,6 +153,7 @@
       <label>Umur<input data-age type="number" inputmode="numeric" min="7" max="80" placeholder="Berapa umurmu?" value="${P.age || ''}" ${P.age ? 'disabled' : ''}></label>
       <small>Isi umurmu dengan jujur ya.</small>
       <b>Pilih wajah</b><div class="looks">${Human.LOOKS.map(([k, n]) => `<button data-look="${k}"><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${n}</span></button>`).join('')}</div>
+      <b>Karakter anime 3D</b><div class="looks">${Object.entries(Anime.LIST).map(([k, v]) => `<button data-look="${k}"><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${v.nama}</span></button>`).join('')}</div>
       <button data-style type="button"><i class="fa-solid fa-shirt"></i> Baju, hijab, aksesori & badan</button>
       <details data-asli><summary>Kakak pembimbing</summary>
       <div class="row">${Object.entries(Kakak.LIST).map(([k, [n]]) => `<button data-kk="${k}">${n}</button>`).join('')}</div>

@@ -335,3 +335,9 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 - Mesin SQL adalah SQLite; sintaks khusus MySQL tertentu tidak tersedia.
 - User, GRANT, processlist, variabel server, terminal, dan CPU adalah simulasi.
 - Penilaian berjalan di browser siswa sehingga bisa dicurangi. Jangan jadikan peringkat sebagai nilai resmi.
+
+## Tahap 42: karakter anime 3D
+- 7 karakter anime orisinal di bagian bawah pilihan wajah: Raihan, Kairo, Arsa, Genta, Sekar, Nara, Mika.
+- Dibuat penuh dengan kode (`dev/src/anime.js`): tubuh, wajah berekspresi, rambut per helai, busana sendiri, garis tepi khas anime.
+- Bisa diam, jalan, lari, duduk, melambai, berkedip, bicara.
+- Busananya menyatu dengan karakter, jadi menu ganti baju tidak berlaku untuk mereka.
