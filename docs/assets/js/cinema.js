@@ -1,4 +1,4 @@
-/* ---------- Cerita sinematik di kamar 3D, suara & efek, dan tutorial yang bisa bermain sendiri ----------
+/* ---------- Film pembuka layar penuh, suara & efek, dan tutorial yang bisa bermain sendiri ----------
    Skill acuan: build-game-audio-feedback (audio dibuka lewat ketukan, hormati volume, selalu ada teks). */
 const Cinema = (() => {
   /* ----- Suara ----- */
@@ -44,112 +44,212 @@ const Cinema = (() => {
   const hasTts = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const spoken = x => x.replace(/\bSQL\b/g, 'es ki el').replace(/\bDBA\b/g, 'de be a').replace(/\bWHERE\b/g, 'wér').replace(/\bWiFi\b/gi, 'wai fai');
 
-  /* ----- Adegan ----- */
+  /* ----- Film pembuka: animasi 2D layar penuh di canvas ----- */
+  let cv, g, W = 0, H = 0, S = 1, box = null, idx = 0, run = 0, timer = null, typer = null, raf = 0, paused = false, done = null, pad = null;
+  let voiceOn = store.get('dbsim_voice', true), sceneStart = 0, talker = '', talking = false, mood = null;
+  const clamp = v => Math.max(0, Math.min(1, v)), ease = v => (v = clamp(v), v * v * (3 - 2 * v));
+
+  /* alat gambar */
+  const R = (x, y, w, h, c, r = 0) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  const C = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const E = (x, y, rx, ry, c, a = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, 7); g.fill(); };
+  const L = (pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(...pts[0]); pts.slice(1).forEach(p => g.lineTo(...p)); g.stroke(); };
+  const T = (s, x, y, size, c, weight = 700) => { g.fillStyle = c; g.font = `${weight} ${size}px Inter,system-ui,sans-serif`; g.textAlign = 'center'; g.fillText(s, x, y); };
+  const sky = (a, b) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
+  const glow = (x, y, r, c) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, c); gr.addColorStop(1, c.slice(0, 7) + '00'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const rain = (t, n = 90) => { for (let i = 0; i < n; i++) { const x = (i * 137 + t * 90) % W, y = (i * 263 + t * 900) % H; L([[x, y], [x - 5, y + 18]], '#bfdbfe55', 1.6); } };
+  // gedung berlapis yang bergeser (parallax); koordinat layar penuh
+  function city(t, base, color, lit, speed, h0, seed) {
+    const step = 92 * S;
+    for (let i = -1; i < W / step + 2; i++) {
+      const n = i + Math.floor(t * speed / step), x = i * step - (t * speed % step), h = (h0 + ((n * 53 + seed) % 7 + 7) % 7 * 26) * S;
+      R(x, base - h, step - 10 * S, h, color, 6 * S);
+      for (let r = 0; r < Math.floor(h / (30 * S)) - 1; r++) for (let k = 0; k < 3; k++)
+        if (((n * 7 + r * 3 + k * 5) % 4 + 4) % 4 === 0) R(x + (12 + k * 22) * S, base - h + (14 + r * 30) * S, 9 * S, 13 * S, lit, 2);
+    }
+  }
+  // Karakter halus: y = telapak kaki
+  function person(x, y, s, o = {}) {
+    const t = o.t || 0, skin = o.skin || '#f1c29a', shirt = o.shirt || '#0ea5e9', hair = o.hair || '#2b1a12', pants = o.pants || '#334155';
+    g.save(); g.translate(x, y); g.scale(s * (o.flip ? -1 : 1), s);
+    const walk = o.walk ? Math.sin(t * 6) : 0, breathe = Math.sin(t * 2.2) * 1.6, sit = o.sit;
+    E(0, 4, 56, 9, '#00000033');
+    if (sit) { L([[-16, -74], [34, -70], [36, -6]], pants, 24); L([[10, -74], [54, -68], [58, -6]], pants, 24); E(46, -4, 20, 9, '#e2e8f0'); E(68, -4, 20, 9, '#e2e8f0'); }
+    else for (const d of [-1, 1]) { const fx = d * 15 + walk * d * 26; L([[d * 13, -84], [fx, -6]], pants, 24); E(fx + 6, -4, 20, 9, '#e2e8f0'); }
+    const top = -172 + breathe;
+    g.translate(0, sit ? 8 : 0);
+    if (o.female) { g.fillStyle = hair; g.beginPath(); g.ellipse(0, top - 28, 47, 62, 0, 0, 7); g.fill(); }
+    g.fillStyle = shirt; g.beginPath(); g.moveTo(-34, -78); g.quadraticCurveTo(-46, top + 20, -18, top + 8); g.quadraticCurveTo(0, top, 18, top + 8); g.quadraticCurveTo(46, top + 20, 34, -78); g.quadraticCurveTo(0, -66, -34, -78); g.fill();
+    const hands = { down: [[-42, -92], [42, -92]], type: [[34, -104 + Math.sin(t * 22) * 4], [70, -104 - Math.sin(t * 22) * 4]], up: [[-78, -225 - Math.sin(t * 7) * 6], [78, -225 + Math.sin(t * 7) * 6]],
+      cup: [[-40, -90], [30, -168 + Math.max(0, Math.sin(t * 1.6)) * 16]], head: [[-30, -212], [30, -212]], talk: [[-44, -96], [58, -142 + Math.sin(t * 5) * 14]], hang: [[-20, -250], [40, -92]] }[o.arms || 'down'];
+    hands.forEach(([hx, hy], i) => { const sx = i ? 30 : -30, ex = (sx + hx) / 2 + (i ? 14 : -14), ey = (top + 24 + hy) / 2 + 14; L([[sx, top + 22], [ex, ey]], shirt, 19); L([[ex, ey], [hx, hy]], skin, 15); C(hx, hy, 10, skin); });
+    if (o.arms === 'cup') { const [cx, cy] = hands[1]; R(cx - 11, cy - 16, 22, 25, '#fff', 5); L([[cx - 3, cy - 24], [cx + 3, cy - 36]], '#ffffff88', 3); }
+    const hy = top - 30 + (o.mood === 'tired' || o.mood === 'sad' ? 7 : 0);
+    R(-9, hy + 24, 18, 16, skin, 6); E(0, hy, 36, 39, skin); E(-36, hy + 4, 6, 9, skin); E(36, hy + 4, 6, 9, skin);
+    g.fillStyle = hair; g.beginPath(); g.moveTo(-39, hy + 4); g.bezierCurveTo(-46, hy - 56, 46, hy - 58, 39, hy + 4); g.bezierCurveTo(30, hy - 14, 24, hy - 22, 14, hy - 26); g.bezierCurveTo(-2, hy - 10, -22, hy - 8, -39, hy + 4); g.fill();
+    const blink = (t + (o.seed || 0)) % 3.6 < .13;
+    for (const ex of [-13, 13]) {
+      if (blink) L([[ex - 5, hy + 2], [ex + 5, hy + 2]], '#1f2937', 2.5); else { E(ex, hy + 2, 4.2, o.mood === 'shock' ? 7 : o.mood === 'tired' ? 2.6 : 5.2, '#1f2937'); C(ex + 1.4, hy, 1.3, '#fff'); }
+      const b = o.mood === 'sad' || o.mood === 'shock' ? (ex < 0 ? -4 : 4) : 0; L([[ex - 7, hy - 9 + b], [ex + 7, hy - 9 - b]], hair, 3);
+    }
+    if (o.talk) E(0, hy + 19, 7, 2 + Math.abs(Math.sin(t * 13)) * 6, '#9f1239');
+    else if (o.mood === 'shock') E(0, hy + 20, 6, 8, '#9f1239');
+    else { g.strokeStyle = '#9f1239'; g.lineWidth = 3; g.beginPath(); if (o.mood === 'happy') g.arc(0, hy + 12, 11, .3, 2.84); else if (o.mood === 'sad' || o.mood === 'tired') g.arc(0, hy + 27, 10, 3.7, 5.7); else { g.moveTo(-7, hy + 20); g.lineTo(7, hy + 20); } g.stroke(); }
+    if (o.mood === 'happy') { E(-22, hy + 14, 7, 4, '#fb718555'); E(22, hy + 14, 7, 4, '#fb718555'); }
+    g.restore();
+  }
+  // Panggung: kotak 500x760 di tengah layar, lantai di y=640
+  const stage = fn => { g.save(); g.translate(W / 2 - 250 * S, H * .46 - 390 * S); g.scale(S, S); fn(); g.restore(); };
+  const floorY = () => H * .46 + 250 * S;
+  const laptop = (x, y, screen = '#38bdf8') => { R(x - 52, y - 66, 104, 66, '#64748b', 8); R(x - 45, y - 59, 90, 52, screen, 4); R(x - 64, y, 128, 9, '#cbd5e1', 4); };
+  const desk = (x = 300) => { R(x - 150, 540, 300, 16, '#a16207', 6); R(x - 132, 556, 12, 86, '#475569'); R(x + 122, 556, 12, 86, '#475569'); };
+  function room(t, dawn) {
+    sky(dawn ? '#1e3a5f' : '#0b1224', dawn ? '#334155' : '#111827');
+    R(0, floorY(), W, H - floorY(), '#3f2a1d');
+    stage(() => {
+      R(20, 130, 200, 210, '#e2e8f0', 12);
+      const gr = g.createLinearGradient(0, 140, 0, 330); gr.addColorStop(0, dawn ? '#fb923c' : '#0f172a'); gr.addColorStop(1, dawn ? '#fde68a' : '#1e1b4b'); R(30, 140, 180, 190, gr, 6);
+      if (dawn) C(120, 320 - ease(t / 8) * 90, 34, '#fef9c3'); else for (let i = 0; i < 12; i++) C(40 + i * 47 % 160, 150 + i * 29 % 90, 1.6, '#fff');
+      L([[120, 140], [120, 330]], '#e2e8f0', 6); R(300, 180, 150, 10, '#8b5e3c', 4); [['#f87171', 0], ['#38bdf8', 22], ['#fbbf24', 44], ['#34d399', 66]].forEach(([c, d]) => R(310 + d, 130, 18, 50, c, 3));
+    });
+    if (dawn) glow(W / 2 - 130 * S, H * .46 - 150 * S, 320 * S, '#fbbf2433');
+  }
+
+  /* ----- Alur cerita ----- */
+  const RINA = 'Bu Rina', NAR = 'Narator';
   const SCENES = [
-    { tag: 'Dulu', cam: [[1.2, 4.2, 4.6], [-.8, 2.6, 3.6], [-3.2, .7, 1.65]], act: () => Room3D.setState('sleep'), sfx: 'traffic',
-      say: ['Dulu, setiap pagi kamu berdesakan di jalan demi sampai ke kantor.', 'Berangkat gelap, pulang gelap. Sampai suatu hari kamu bilang: cukup.'] },
-    { tag: 'Hari pertama', cam: [[-1.6, 2.2, 1.6], [-.6, 2, .6], [-2.4, 1.9, -3.4]], sfx: 'alarm',
-      say: ['Pagi ini berbeda. Tidak ada macet. Kantormu sekarang adalah kamar ini.'], tap: 'Matikan alarm & bangun', after: () => Room3D.setState('walk', { x: -1.9, z: .2 }) },
-    { tag: 'Modal pertama', cam: [[2.4, 3, 2.6], [3.3, 2.2, 1.1], [5.2, 1.1, -.65]], act: () => Room3D.perform('coffee'), sfx: 'pour',
-      say: ['Modalmu sederhana: satu laptop, WiFi rumah, dan secangkir kopi.'] },
-    { tag: 'Alasanmu', cam: [[3.2, 2.8, 2.4], [1.9, 2.1, .9], [.25, 1.3, -1.6]], act: () => Room3D.perform('laptop'), sfx: 'whoosh',
-      say: ['Sambil berjalan ke meja, coba jujur. Kenapa kamu memilih jalan ini?'],
-      ask: [['Waktu untuk keluarga', 'Alasan yang hangat. Kerja rapi membuat waktumu bersama mereka lebih tenang.', true],
-        ['Penghasilan lebih besar', 'Bisa dikejar. Klien membayar mahal untuk orang yang datanya tidak pernah hilang.', true],
-        ['Bebas belajar apa saja', 'Cocok. Seorang DBA memang tidak pernah berhenti belajar.', true]], remember: 'motive' },
-    { tag: 'Klien pertama', cam: [[2.2, 2.4, .6], [1.35, 2, -.35], [.25, 1.2, -2.5]], act: () => Room3D.setState('type'), sfx: 'mail',
-      say: ['Ting! Email pertama masuk. Sebuah toko minta data pelanggannya dirapikan.'], tap: 'Buka email', after: () => SFX.keys() },
-    { tag: 'Keputusanmu', cam: [[1.35, 2, -.35], [-.9, 1.9, -.2], [.25, 1.3, -2.3]],
-      say: ['Klien menulis: hapus semua data lama, sekarang juga. Apa langkah pertamamu?'],
-      ask: [['Backup dulu', 'Tepat! Backup dulu, cek dengan SELECT, baru hapus. Itu kebiasaan DBA sejati.', true],
-        ['Langsung DELETE', 'Hati-hati. Kalau salah, data tidak bisa kembali. Selalu backup dulu.', false],
-        ['Tebak tabelnya', 'Jangan pernah menebak di database. Backup dulu, lalu periksa isinya.', false]] },
-    { tag: 'Perjalananmu', cam: [[4, 4, 4.2], [6.6, 5.6, 6.8], [.6, .8, 0]], act: () => Room3D.setState('dance'), sfx: 'good',
-      say: ['Dari magang sampai Database Architect, semuanya dimulai di sini.', 'Aku Kak Dini. Yuk, kutunjukkan caranya.'] }
+    { chap: 'Bab 1 · Pukul lima pagi', sfx: 'traffic', say: [[NAR, 'Pukul lima pagi. Hujan. Kamu sudah berdiri di bus yang penuh, seperti kemarin, dan kemarinnya lagi.'], [NAR, 'Tiga jam di jalan, setiap hari, demi pekerjaan yang tidak pernah kamu pilih.']],
+      draw(t) { sky('#0f172a', '#475569'); city(t, floorY() - 40 * S, '#1e293b', '#fde68a88', 30, 150, 1); city(t, floorY(), '#111827', '#fbbf24', 80, 90, 4); R(0, floorY(), W, H, '#0b1020');
+        stage(() => { const b = Math.sin(t * 9) * 3; g.translate(0, b);
+          R(10, 290, 480, 330, '#eab308', 46); R(36, 320, 428, 180, '#1e3a5f', 24);
+          [[105, '#64748b', '#111', 1], [395, '#a855f7', '#3b2316', 2], [315, '#16a34a', '#111', 3]].forEach(([x, c, h, sd]) => person(x, 610, .8, { t, shirt: c, hair: h, seed: sd, mood: 'tired' }));
+          g.save(); g.beginPath(); g.rect(36, 250, 428, 250); g.clip(); person(212, 590, .95, { t, arms: 'hang', mood: 'tired' }); g.restore();
+          R(10, 500, 480, 120, '#eab308', 30); R(40, 540, 420, 14, '#92400e', 7);
+          for (const x of [110, 390]) { C(x, 626, 42, '#020617'); C(x, 626, 17, '#94a3b8'); L([[x, 626], [x + Math.cos(t * 9) * 16, 626 + Math.sin(t * 9) * 16]], '#334155', 5); } });
+        rain(t); } },
+    { chap: 'Bab 2 · Sebelas malam', sfx: 'mail', say: [[NAR, 'Pukul sebelas malam kamu masih di kantor. Pesan dari atasan masuk lagi.'], [NAR, 'Sambil menatap layar, satu kalimat terus berputar di kepalamu: apa harus begini selamanya?']],
+      draw(t) { sky('#020617', '#172033'); city(t, floorY() - 30 * S, '#0f172a', '#38bdf855', 6, 190, 2); R(0, floorY(), W, H, '#0a0f1c');
+        stage(() => { desk(290); person(175, 650, 1.15, { t, sit: true, arms: t > 4 ? 'head' : 'type', mood: t > 4 ? 'sad' : 'tired' }); laptop(330, 532, '#7dd3fc'); glow(300, 480, 160, '#38bdf833');
+          const n = Math.min(4, Math.floor(t)); for (let i = 0; i < n; i++) { const k = ease((t - i - 1) * 3 + 1); R(330 + (1 - k) * 200, 120 + i * 62, 160, 48, '#f8fafc', 12); C(354 + (1 - k) * 200, 144 + i * 62, 10, '#ef4444'); T(['Revisi lagi ya', 'Sekarang bisa?', 'Besok jam 6', 'URGENT!!'][i], 425 + (1 - k) * 200, 150 + i * 62, 15, '#0f172a'); } }); } },
+    { chap: 'Bab 3 · Keputusan', sfx: 'whoosh', say: [[NAR, 'Tiga bulan kemudian, kamu menyerahkan surat pengunduran diri.'], [NAR, 'Pagi ini tidak ada alarm jam lima. Hanya matahari, kopi, dan sebuah laptop.'], [NAR, 'Tapi tabunganmu cuma cukup untuk dua bulan. Kenapa tetap kamu lakukan?']],
+      ask: [['Demi keluarga', 'Kamu ingin makan malam bersama mereka lagi. Itu layak diperjuangkan.'], ['Demi penghasilan sendiri', 'Kamu ingin kerja kerasmu kembali kepadamu. Masuk akal.'], ['Demi kebebasan belajar', 'Kamu ingin jadi ahli, bukan sekadar sibuk. Bagus.']], remember: 'motive',
+      draw(t) { room(t, true); stage(() => { desk(330); person(150, 645, 1.18, { t, arms: 'cup', mood: 'happy' }); laptop(350, 532); }); } },
+    { chap: 'Bab 4 · Telepon pertama', sfx: 'alarm', say: [[NAR, 'Dua minggu tanpa klien. Lalu ponselmu berdering.'], [RINA, 'Halo? Tolong saya. Data stok toko saya berantakan, dan besok pagi ada kiriman besar!'], [RINA, 'Keponakan saya salah menekan sesuatu. Kalau data hilang, saya tidak bisa bayar karyawan.']],
+      tap: 'Angkat dan bantu Bu Rina',
+      draw(t) { sky('#451a03', '#78350f'); R(0, floorY(), W, H, '#1c1009');
+        stage(() => { R(20, 150, 460, 70, '#dc2626', 14); T('TOKO BU RINA', 250, 196, 30, '#fff', 800);
+          for (let r = 0; r < 3; r++) { R(30, 300 + r * 90, 440, 12, '#a16207', 4); for (let i = 0; i < 9; i++) R(44 + i * 48, 252 + r * 90 + (i + r) % 3 * 8, 32, 48 - (i + r) % 3 * 8, ['#38bdf8', '#f87171', '#fbbf24', '#4ade80'][(i + r) % 4], 6); }
+          person(250, 660, 1.3, { t, female: true, hair: '#3b1f14', shirt: '#be185d', arms: 'head', mood: 'shock', talk: talking && talker === RINA });
+          for (let i = 0; i < 3; i++) T('!', 120 + i * 130, 120 + Math.sin(t * 6 + i) * 10, 46, '#fde047', 900); }); } },
+    { chap: 'Bab 5 · Satu kesempatan', sfx: 'keys', say: [[NAR, 'Kamu terhubung ke databasenya. Jari-jarimu dingin. Separuh tabel produk terlihat kosong.'], [NAR, 'Satu perintah salah, dan semuanya selesai. Apa yang kamu lakukan pertama?']],
+      ask: [['Backup dulu', 'Kamu menyalin seluruh database lebih dulu. Sekarang kesalahan apa pun masih bisa diperbaiki.', 'good'], ['Langsung perbaiki', 'Kamu hampir menimpa data asli. Untung kamu berhenti, lalu membuat backup dulu.', 'bad'], ['Hapus dan isi ulang', 'Jangan! Di detik terakhir kamu batalkan, lalu membuat backup dulu.', 'bad']],
+      draw(t) { room(t, false); const bad = mood === 'bad', good = mood === 'good';
+        stage(() => { desk(300); person(150, 650, 1.15, { t, sit: true, arms: 'type', mood: good ? 'happy' : bad ? 'shock' : 'tired' }); laptop(330, 532, bad ? '#fca5a5' : good ? '#86efac' : '#7dd3fc');
+          R(150, 120, 320, 250, bad ? '#450a0aee' : '#0f172aee', 16); T('produk', 310, 150, 18, '#93c5fd');
+          for (let i = 0; i < 6; i++) { const ok = good ? t > .5 + i * .3 : i % 2 === 0; const jx = bad ? Math.sin(t * 40 + i) * 5 : 0; R(170 + jx, 168 + i * 32, 280, 24, ok ? '#14532d' : '#7f1d1d', 6); T(ok ? `baris ${i + 1}   ✓ aman` : `baris ${i + 1}   NULL`, 310 + jx, 185 + i * 32, 14, ok ? '#bbf7d0' : '#fecaca', 600); } });
+        if (bad) { g.fillStyle = `rgba(239,68,68,${.08 + .08 * Math.sin(t * 8)})`; g.fillRect(0, 0, W, H); } } },
+    { chap: 'Bab 6 · Toko buka lagi', sfx: 'good', say: [[NAR, 'Pukul empat pagi, baris terakhir kembali. Kiriman datang, dan toko buka tepat waktu.'], [RINA, 'Kamu menyelamatkan usaha saya. Ini bayarannya. Dan teman saya juga butuh orang seperti kamu.']],
+      draw(t) { sky('#7dd3fc', '#fde68a'); C(W * .8, H * .18, 46 * S, '#fef9c3'); city(t, floorY() - 20 * S, '#94a3b8', '#fff', 8, 80, 3); R(0, floorY(), W, H, '#65a30d');
+        stage(() => { person(150, 650, 1.2, { t, arms: 'down', mood: 'happy' }); person(350, 650, 1.2, { t, female: true, hair: '#3b1f14', shirt: '#be185d', arms: 'talk', mood: 'happy', talk: talking && talker === RINA, flip: true, seed: 1.7 });
+          const k = ease((t - 2) * 2); if (k > 0) { g.globalAlpha = k; R(90, 180 - k * 30, 320, 80, '#fff', 18); C(135, 220 - k * 30, 22, '#22c55e'); T('✓', 135, 229 - k * 30, 24, '#fff'); T('Pembayaran diterima', 280, 214 - k * 30, 18, '#0f172a'); T('dari Bu Rina', 280, 238 - k * 30, 14, '#475569', 500); g.globalAlpha = 1; }
+          for (let i = 0; i < 40; i++) { const y = (i * 97 + t * 90) % 620; R((i * 61) % 500, y, 8, 12, ['#f43f5e', '#0ea5e9', '#a855f7', '#f59e0b'][i % 4], 2); } }); } },
+    { chap: 'Awal yang baru', sfx: 'whoosh', say: [[NAR, 'Itu klien pertamamu. Masih banyak database di luar sana yang menunggu diselamatkan.'], [NAR, 'Dari magang sampai Database Architect. Ceritamu dimulai sekarang.']],
+      draw(t) { sky('#1e1b4b', '#fb7185'); C(W / 2, H * .46 + 60 * S - ease(t / 9) * 120 * S, 90 * S, '#fde68a'); city(t, floorY(), '#312e81', '#fde047', 12, 120, 5); city(t, floorY() + 70 * S, '#1e1b4b', '#fbbf24', 26, 90, 2); R(0, floorY() + 40 * S, W, H, '#0f0b2e');
+        stage(() => { person(250, 660, 1.35, { t, arms: t > 3 ? 'up' : 'down', mood: 'happy' });
+          ['Magang', 'DBA', 'Senior', 'Architect'].forEach((n, i) => { const k = ease((t - 1 - i * .5) * 2); g.globalAlpha = k; R(22 + i * 116, 250 - i * 34 + (1 - k) * 40, 104, 34, '#ffffffdd', 17); T(n, 74 + i * 116, 272 - i * 34 + (1 - k) * 40, 15, '#1e1b4b'); g.globalAlpha = 1; });
+          const k = ease((t - 3.2) * 1.5); g.globalAlpha = k; T('DBA LIFE', 250, 110, 64, '#fff', 900); g.globalAlpha = 1; }); } }
   ];
 
-  let box = null, idx = 0, run = 0, timer = null, typer = null, paused = false, done = null, voiceOn = store.get('dbsim_voice', true), pad = null;
-  const stopAll = () => { run++; clearTimeout(timer); clearInterval(typer); if (hasTts) speechSynthesis.cancel(); };
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (!box) return;
+    const t = paused ? frame.held : (now - sceneStart) / 1000; frame.held = t;
+    g.setTransform(frame.dpr, 0, 0, frame.dpr, 0, 0);
+    // gerak kamera perlahan supaya adegan tidak diam
+    const z = 1.02 + Math.min(.08, t * .006);
+    g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2);
+    SCENES[idx].draw(t);
+    const fade = 1 - clamp(t * 1.8); if (fade > 0) { g.fillStyle = `rgba(2,6,23,${fade})`; g.fillRect(-W, -H, W * 3, H * 3); }
+  }
+  function resize() {
+    if (!cv) return;
+    W = innerWidth; H = innerHeight; S = Math.min(W / 500, H / 860);
+    frame.dpr = Math.min(1.5, devicePixelRatio || 1); cv.width = W * frame.dpr; cv.height = H * frame.dpr;
+  }
 
+  const stopAll = () => { run++; clearTimeout(timer); clearInterval(typer); talking = false; if (hasTts) speechSynthesis.cancel(); };
   function music(on) {
     pad?.forEach(o => { try { o.stop(); } catch {} }); pad = null;
     const v = P.mute ? 0 : (P.vol?.music ?? 1);
     if (!on || !v) return;
     try {
-      const a = ctx(), g = a.createGain(); g.gain.value = .012 * v; g.connect(a.destination);
-      pad = [130.8, 196, 261.6, 329.6].map(f => { const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = f + Math.random(); o.connect(g); o.start(); return o; });
+      const a = ctx(), gn = a.createGain(); gn.gain.value = .011 * v; gn.connect(a.destination);
+      pad = [130.8, 196, 261.6, 329.6].map(f => { const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = f + Math.random(); o.connect(gn); o.start(); return o; });
     } catch {}
   }
-
-  // Bacakan satu kalimat sambil teksnya muncul bertahap, lalu panggil next
-  function line(text, next) {
+  function line([who, text], next) {
     const my = run, out = $('.cine-text', box);
-    let n = 0, typed = false, voiced = false;
-    const finish = () => { if (my === run && typed && voiced) { clearTimeout(timer); timer = setTimeout(next, 650); } };
+    const began = performance.now();
+    let typed = false, voiced = false;
+    talker = who; talking = true;
+    $('.cine-who', box).textContent = who;
+    const finish = () => { if (my === run && typed && voiced) { talking = false; clearTimeout(timer); timer = setTimeout(next, 800); } };
     clearInterval(typer);
-    typer = setInterval(() => { n += 2; out.textContent = text.slice(0, n); if (n >= text.length) { clearInterval(typer); typed = true; finish(); } }, 45);
+    typer = setInterval(() => { const n = Math.floor((performance.now() - began) / 34); out.textContent = text.slice(0, n); if (n >= text.length) { clearInterval(typer); typed = true; finish(); } }, 34);
     const end = () => { if (my !== run || voiced) return; voiced = true; finish(); };
     if (hasTts && voiceOn && !P.mute && (P.vol?.voice ?? 1) > .01) {
       const u = new SpeechSynthesisUtterance(spoken(text));
-      u.lang = 'id-ID'; u.pitch = 1.08; u.rate = 1; u.volume = Math.min(1, P.vol?.voice ?? 1);
+      u.lang = 'id-ID'; u.pitch = who === RINA ? 1.35 : .95; u.rate = who === RINA ? 1.08 : .98; u.volume = Math.min(1, P.vol?.voice ?? 1);
       const v = pickVoice(); if (v) u.voice = v;
       u.onend = u.onerror = end; speechSynthesis.speak(u);
-      setTimeout(end, 2500 + text.length * 110);          // cadangan bila browser tidak memberi tanda selesai
-    } else setTimeout(end, 900 + text.length * 40);
+      setTimeout(end, 3000 + text.length * 110);          // cadangan bila browser tidak memberi tanda selesai
+    } else setTimeout(end, 1500 + text.length * 45);
   }
   const lines = (list, then, i = 0) => i >= list.length ? then() : line(list[i], () => lines(list, then, i + 1));
-
-  function scene(i) {
-    stopAll(); idx = i; paused = false;
-    const s = SCENES[i];
-    if (!s) return finish();
-    const [from, to, look] = s.cam;
-    $('.cine-tag', box).textContent = s.tag;
-    $('.cine-choices', box).innerHTML = '';
-    $('[data-pause]', box).innerHTML = '<i class="fa-solid fa-pause"></i>';
-    $$('.cine-bar i', box).forEach((d, n) => d.classList.toggle('on', n <= i));
-    Room3D.cine({ pos: from, look, cut: true });
-    const my = run;
-    requestAnimationFrame(() => my === run && Room3D.cine({ pos: to, look }));
-    box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
-    s.act?.(); if (s.sfx) SFX[s.sfx](); else SFX.whoosh();
-    lines(s.say, () => {
-      if (s.ask) return choices(s.ask.map(([label, reply, good]) => [label, () => {
-        if (s.remember) { P[s.remember] = label; save(); }
-        good ? SFX.good() : SFX.bad(); $('.cine-choices', box).innerHTML = ''; stopAll(); line(reply, () => scene(i + 1));
-      }]));
-      if (s.tap) return choices([[s.tap, () => { SFX.tap(); s.after?.(); $('.cine-choices', box).innerHTML = ''; stopAll(); timer = setTimeout(() => scene(i + 1), 900); }]]);
-      scene(i + 1);
-    });
-  }
   function choices(list) {
     const c = $('.cine-choices', box);
     c.innerHTML = list.map(([t], n) => `<button class="${list.length === 1 ? 'pri pulse' : ''}" data-c="${n}">${esc(t)}</button>`).join('');
-    $$('[data-c]', c).forEach(b => b.onclick = () => list[+b.dataset.c][1]());
+    $$('[data-c]', c).forEach(b => b.onclick = () => { c.innerHTML = ''; list[+b.dataset.c][1](); });
   }
-
+  function scene(i) {
+    stopAll(); paused = false;
+    const s = SCENES[i];
+    if (!s) return finish();
+    idx = i; mood = null; sceneStart = performance.now();
+    $('.cine-tag', box).textContent = s.chap;
+    $('.cine-choices', box).innerHTML = '';
+    $('[data-pause]', box).innerHTML = '<i class="fa-solid fa-pause"></i>';
+    $$('.cine-bar i', box).forEach((d, n) => d.classList.toggle('on', n <= i));
+    SFX[s.sfx]?.();
+    lines(s.say, () => {
+      if (s.ask) return choices(s.ask.map(([label, reply, m]) => [label, () => {
+        if (s.remember) { P[s.remember] = label; save(); }
+        mood = m || null; sceneStart = performance.now() - 700; m === 'bad' ? SFX.bad() : SFX.good(); stopAll(); line([NAR, reply], () => scene(i + 1));
+      }]));
+      if (s.tap) return choices([[s.tap, () => { SFX.tap(); scene(i + 1); }]]);
+      scene(i + 1);
+    });
+  }
   function finish() {
-    stopAll(); music(false);
-    box?.remove(); box = null;
+    stopAll(); music(false); cancelAnimationFrame(raf); removeEventListener('resize', resize);
+    box?.remove(); box = cv = null;
     document.body.classList.remove('cine-on');
-    Room3D.cine(null); Room3D.setState('sit');
     P.storySeen = 1; save();
     const cb = done; done = null; cb?.();
   }
-
   function play(cb) {
-    box?.remove(); done = cb; stopAll();
-    if (World3D.isActive()) World3D.exit();
-    if ($('#os').style.display === 'block') showOS(false);
-    $('#modal').hidden = true;
+    if (box) { done = cb; return; }
+    done = cb; stopAll();
     box = document.createElement('div'); box.id = 'storyOverlay'; box.className = 'cine';
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Cerita pembuka');
-    box.innerHTML = `<div class="cine-top"><span class="cine-tag"></span><div class="cine-bar">${SCENES.map(() => '<i></i>').join('')}</div>
-        <button data-pause aria-label="Jeda"><i class="fa-solid fa-pause"></i></button><button data-mute aria-label="Suara"></button><button data-skip>Lewati</button></div>
-      <div class="cine-bottom"><p class="cine-text" aria-live="polite"></p><div class="cine-choices"></div></div>
-      <div class="cine-start"><h2>DBA LIFE</h2><p>Sebuah cerita pendek di kamarmu. Nyalakan suara perangkat.</p><button class="pri pulse" data-go><i class="fa-solid fa-play"></i> Ketuk untuk mulai</button></div>`;
+    box.innerHTML = `<canvas aria-hidden="true"></canvas>
+      <div class="cine-top"><div class="cine-bar">${SCENES.map(() => '<i></i>').join('')}</div><div class="cine-ctl"><span class="cine-tag"></span>
+        <button data-pause aria-label="Jeda"><i class="fa-solid fa-pause"></i></button><button data-mute aria-label="Suara"></button><button data-skip>Lewati</button></div></div>
+      <div class="cine-bottom"><b class="cine-who"></b><p class="cine-text" aria-live="polite"></p><div class="cine-choices"></div></div>
+      <div class="cine-start"><h2>DBA LIFE</h2><p>Sebuah film pendek interaktif. Nyalakan suara perangkatmu.</p><button class="pri pulse" data-go><i class="fa-solid fa-play"></i> Ketuk untuk mulai</button></div>`;
     document.body.append(box); document.body.classList.add('cine-on');
-    Room3D.cine({ pos: [4.5, 4.6, 6], look: [0, .9, -.4], cut: true });
+    cv = $('canvas', box); g = cv.getContext('2d'); resize(); addEventListener('resize', resize);
+    idx = 0; sceneStart = performance.now(); paused = false; raf = requestAnimationFrame(frame);
     const muteBtn = $('[data-mute]', box);
     const drawMute = () => muteBtn.innerHTML = `<i class="fa-solid ${voiceOn ? 'fa-volume-high' : 'fa-volume-xmark'}"></i>`;
     drawMute();
@@ -162,10 +262,7 @@ const Cinema = (() => {
     };
     $('[data-go]', box).onclick = () => { $('.cine-start', box).remove(); ctx(); music(true); scene(0); };
   }
-
-  // Ganti cerita lama dengan versi sinematik bila kamar 3D tersedia
-  const flat = window.StoryIntro?.start;
-  window.StoryIntro = { start: cb => Room3D.isActive() ? play(cb) : flat?.(cb) };
+  window.StoryIntro = { start: play };
 
   /* ----- Tutorial yang bermain sendiri ----- */
   const Demo = (() => {
@@ -217,6 +314,6 @@ const Cinema = (() => {
     return { run, step, stop: () => { auto = false; clear(); } };
   })();
   window.TutDemo = Demo;
-  return { play, SFX, scenes: SCENES, next: () => scene(idx + 1) };
+  return { play, SFX, scenes: SCENES, goto: i => box && scene(i) };
 })();
 window.Cinema = Cinema;

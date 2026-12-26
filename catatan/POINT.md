@@ -82,3 +82,9 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - Permintaan: cerita dan tutorial lebih interaktif, bisa bermain sendiri, bersuara, tidak kaku; terapkan skill game-development MengTo.
 - Selesai: dev/src/cinema.js, Room3D.cine(), mode Putar otomatis. Diuji di browser headless tanpa suara asli.
 - Belum: uji suara di HP asli; rekaman suara manusia (MP3) bisa menggantikan suara perangkat bila disediakan.
+
+## Tahap 29 (26 Des 2026)
+- Permintaan: loading terlalu cepat; iklan ada yang webview dan ada yang tab baru; cerita harus animasi layar penuh dengan alur, bukan kotak-kotak.
+- Selesai: dev/src/cinema.js (film canvas), loading minimal 3 detik, openWebview() di dev/src/app.js. Kartu cerita lama di guide.js dan Room3D.cine() dihapus (diganti film).
+- Diuji di browser headless (390x780 dan 1280x720): film, pilihan, lewati ke tutorial, putar ulang dari laptop, hadiah iklan. Belum: HP asli, suara asli, tampilan sponsor asli di webview (jaringan uji memblokirnya).
+- Risiko: banyak jaringan iklan melarang klik berhadiah atau tampil di iframe; cek aturan sponsor agar akun tidak ditahan.

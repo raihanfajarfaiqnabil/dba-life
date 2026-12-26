@@ -78,6 +78,24 @@ function toggleFullscreen(preferLandscape) {
 /* ---------- Smartlink Sponsor Anti-Spam & Top-Up Berjenjang RAIE ---------- */
 const SMARTLINK_URL = 'https://araplhn.org/4/d699b77f61d6472bb66eb5e47ac6acbd';
 const IG_OFFICIAL_URL = 'https://www.instagram.com/raihanevermore/';
+// Webview sponsor di dalam game. Sandbox tanpa allow-top-navigation: iklan tidak bisa mengganti halaman game.
+function openWebview(url, seconds, onDone) {
+  $('#adView')?.remove();
+  const d = document.createElement('div'); d.id = 'adView'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Halaman sponsor');
+  d.innerHTML = `<div class="av-bar"><i class="fa-solid fa-lock"></i><span>Sponsor · ${esc(new URL(url).hostname)}</span><button data-tab title="Buka di tab baru"><i class="fa-solid fa-arrow-up-right-from-square"></i></button><button data-x aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
+    <iframe src="${esc(url)}" title="Sponsor" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="av-foot"><span data-s></span><button class="pri" data-claim disabled>Klaim</button></div>`;
+  document.body.append(d);
+  let left = seconds;
+  const status = $('[data-s]', d), claim = $('[data-claim]', d);
+  const draw = () => status.textContent = left > 0 ? `Tunggu ${left} detik. Halaman kosong? Tekan ikon tab baru di atas.` : 'Selesai! Tekan Klaim.';
+  draw();
+  const timer = setInterval(() => { if (!d.isConnected) return clearInterval(timer); if (document.hidden) return; left--; draw(); if (left <= 0) { claim.disabled = false; clearInterval(timer); } }, 1000);
+  const close = () => { clearInterval(timer); d.remove(); };
+  $('[data-x]', d).onclick = close;
+  $('[data-tab]', d).onclick = () => window.open(url, '_blank', 'noopener');
+  claim.onclick = () => { close(); onDone(); };
+}
 const SmartAd = (() => {
   const PASS_MS = 15 * 60 * 1000;
   let lastClick = 0;
@@ -113,7 +131,8 @@ const SmartAd = (() => {
       </div>
       <div id="adStatus" class="mut" style="font-size:12px;margin-bottom:10px">Hadiah bisa diklaim 1x tiap 15 menit agar tetap adil &amp; bebas spam.</div>
       <div class="row">
-        <button class="pri" id="adGo" style="flex:1"><i class="fa-solid fa-arrow-up-right-from-square"></i> Kunjungi Sponsor &amp; Klaim</button>
+        <button class="pri" id="adIn" style="flex:1"><i class="fa-solid fa-window-maximize"></i> Lihat di dalam game</button>
+        <button id="adGo" style="flex:1"><i class="fa-solid fa-arrow-up-right-from-square"></i> Buka di tab baru</button>
         <button data-close>Nanti</button>
       </div>
     </div>`;
@@ -121,6 +140,7 @@ const SmartAd = (() => {
     const close = () => { cleanup(); m.hidden = true; };
     $$('[data-close]', m).forEach(b => b.onclick = close);
     m.onclick = e => { if (e.target === m) close(); };
+    $('#adIn', m).onclick = () => { cleanup(); openWebview(SMARTLINK_URL, 5, finish); };
     $('#adGo', m).onclick = () => {
       const now = Date.now();
       if (now - lastClick < 4000) return toast('Tunggu sebentar sebelum membuka tab sponsor lagi...', true);
@@ -177,7 +197,8 @@ const SmartAd = (() => {
         </div>
         <div id="chStat" class="mut" style="font-size:12px;margin-bottom:10px">Klik tombol di bawah untuk kunjungan iklan ke-${done + 1} dari ${total}, tunggu ±4 detik, lalu kembali ke tab ini.</div>
         <div class="row">
-          <button class="pri" id="chGo" style="flex:1"><i class="fa-solid fa-arrow-up-right-from-square"></i> Kunjungi Iklan (${done + 1}/${total})</button>
+          <button class="${done % 2 ? '' : 'pri'}" id="chIn" style="flex:1"><i class="fa-solid fa-window-maximize"></i> Di dalam game (${done + 1}/${total})</button>
+          <button class="${done % 2 ? 'pri' : ''}" id="chGo" style="flex:1"><i class="fa-solid fa-arrow-up-right-from-square"></i> Tab baru (${done + 1}/${total})</button>
           <button data-close>Batal</button>
         </div>
       </div>`;
@@ -185,6 +206,7 @@ const SmartAd = (() => {
       const close = () => { cleanup(); m.hidden = true; };
       $$('[data-close]', m).forEach(b => b.onclick = close);
       m.onclick = e => { if (e.target === m) close(); };
+      $('#chIn', m).onclick = () => { if (!stepBusy) openWebview(SMARTLINK_URL, 4, () => { stepBusy = true; stepComplete(); }); };
       $('#chGo', m).onclick = () => {
         if (stepBusy) return;
         stepBusy = true; openedAt = Date.now();
@@ -2694,9 +2716,14 @@ function setSplash(pct, msg) {
   if (f) f.style.width = pct + '%';
   if (t && msg) t.textContent = msg;
 }
+// Loading screen minimal terlihat sekitar 3 detik sejak benar-benar tampil di layar
+let splashShownAt = 0;
+requestAnimationFrame(() => splashShownAt = performance.now());
 function hideSplash() {
   const sp = $('#bootSplash');
   if (!sp || sp.classList.contains('done')) return;
+  const wait = 3000 - (performance.now() - (splashShownAt || performance.now()));
+  if (wait > 0) { setSplash(96, 'Hampir siap...'); return void setTimeout(hideSplash, wait); }
   setSplash(100, 'Workstation WFH siap!');
   sp.classList.add('done');
   setTimeout(() => sp.remove(), 550);

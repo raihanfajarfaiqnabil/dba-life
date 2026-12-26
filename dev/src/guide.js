@@ -237,77 +237,6 @@
     speak(m);
   };
 
-  /* ---------- Story Intro Animasi Bersuara (Kisah Freelancer DBA WFH) ---------- */
-  const STORY = [
-    {
-      title: 'Hari Pertama Bekerja dari Rumah (WFH)',
-      tag: 'Bab 1 · Awal Karier Freelancer',
-      text: 'Selamat datang di DBA Simulator. Hari ini kamu memulai perjalanan sebagai Freelancer Database Administrator yang bekerja langsung dari kamar rumahmu.',
-      svg: `<svg viewBox="0 0 640 360"><defs><linearGradient id="st1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0c192c"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><rect width="640" height="360" fill="url(#st1)"/><rect x="60" y="45" width="160" height="120" rx="8" fill="#38bdf8" stroke="#cbd5e1" stroke-width="6"/><circle cx="170" cy="85" r="22" fill="#fde047"><animate attributeName="cy" values="92;82;92" dur="4s" repeatCount="indefinite"/></circle><rect x="220" y="250" width="320" height="16" rx="4" fill="#92400e"/><rect x="295" y="175" width="145" height="76" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="4"/><rect x="305" y="185" width="125" height="54" fill="#0284c7"><animate attributeName="opacity" values=".75;1;.75" dur="2.2s" repeatCount="indefinite"/></rect><rect x="468" y="218" width="28" height="32" rx="4" fill="#f8fafc"/><path d="M477 210q-6-10 0-20m10 20q-6-10 0-20" stroke="#e2e8f0" stroke-width="2.5" fill="none"><animate attributeName="opacity" values=".2;.9;.2" dur="2s" repeatCount="indefinite"/></path><circle cx="240" cy="180" r="28" fill="#f2c29b"/><path d="M210 260q0-52 30-52t30 52z" fill="#0284c7"/></svg>`
-    },
-    {
-      title: 'Kelola Server & Database Klien Nyata',
-      tag: 'Bab 2 · VS Code, XAMPP, phpMyAdmin & Laravel Herd',
-      text: 'Klien dari berbagai perusahaan mengirim proyek database ke email laptopmu. Gunakan VS Code dengan Terminal, nyalakan MySQL di XAMPP, kelola tabel di phpMyAdmin, dan buktikan kemampuan SQL kamu.',
-      svg: `<svg viewBox="0 0 640 360"><rect width="640" height="360" fill="#0b1120"/><rect x="65" y="48" width="510" height="264" rx="14" fill="#111827" stroke="#334155" stroke-width="2"/><rect x="65" y="48" width="510" height="34" rx="14" fill="#1e293b"/><circle cx="90" cy="65" r="5" fill="#ef4444"/><circle cx="108" cy="65" r="5" fill="#f59e0b"/><circle cx="126" cy="65" r="5" fill="#22c55e"/><rect x="92" y="106" width="145" height="175" rx="10" fill="#0f172a" stroke="#0284c7"/><rect x="110" y="128" width="110" height="12" rx="4" fill="#38bdf8"/><rect x="110" y="152" width="82" height="10" rx="4" fill="#22c55e"><animate attributeName="width" values="55;105;55" dur="2.5s" repeatCount="indefinite"/></rect><rect x="110" y="174" width="95" height="10" rx="4" fill="#f59e0b"/><rect x="260" y="106" width="290" height="175" rx="10" fill="#050911" stroke="#334155"/><text x="280" y="142" fill="#38bdf8" font-family="monospace" font-size="16">SELECT * FROM klien;</text><text x="280" y="174" fill="#22c55e" font-family="monospace" font-size="14">MySQL 3306 · RUNNING</text><text x="280" y="202" fill="#f8fafc" font-family="monospace" font-size="14">VS Code · Terminal Ready</text><rect x="280" y="226" width="180" height="10" rx="5" fill="#0284c7"><animate attributeName="width" values="40;240;40" dur="3s" repeatCount="indefinite"/></rect></svg>`
-    },
-    {
-      title: 'Jelajahi Map 3D, Temui Tutor & Media Sosial HP',
-      tag: 'Bab 3 · Simulator 3D Realistis & HP Realtime',
-      text: 'Gerakkan karaktermu bebas dengan analog, temui Kak Dini di map untuk panduan, ambil makanan di meja atau dapur, cek notifikasi Instagram, WhatsApp & Threads di HP, lalu keluar rumah menjelajahi perumahan.',
-      svg: `<svg viewBox="0 0 640 360"><rect width="640" height="360" fill="#0f172a"/><rect x="0" y="250" width="640" height="110" fill="#1e293b"/><rect x="70" y="100" width="95" height="150" rx="4" fill="#7c4a26" stroke="#b45309" stroke-width="4"/><circle cx="148" cy="176" r="6" fill="#fbbf24"/><g><circle cx="265" cy="148" r="24" fill="#f2c29b"/><path d="M235 250q0-68 30-68t30 68z" fill="#0ea5e9"/></g><g><circle cx="385" cy="152" r="24" fill="#f2c29b"/><path d="M355 250q0-66 30-66t30 66z" fill="#22c55e"/><animateTransform attributeName="transform" type="translate" values="0,0;0,-4;0,0" dur="1.8s" repeatCount="indefinite"/></g><rect x="292" y="74" width="150" height="44" rx="14" fill="#1e293b" stroke="#38bdf8"/><text x="367" y="101" text-anchor="middle" fill="#f8fafc" font-size="14" font-family="system-ui">Yuk eksplorasi map!</text></svg>`
-    },
-    {
-      title: 'Kumpulkan Saldo RAIE & Bangun Kamar Gaming',
-      tag: 'Bab 4 · E-Wallet RAIE & Upgrade',
-      text: 'Setiap proyek & misi eksplorasi memberimu saldo RAIE dan XP. Beli PC Gaming RGB, AC, Smart TV, sofa, install aplikasi di HP, dan jangan lupa follow Instagram raihanevermore untuk bonus gratis satu juta rupiah!',
-      svg: `<svg viewBox="0 0 640 360"><rect width="640" height="360" fill="#0a0f1d"/><rect x="440" y="45" width="150" height="42" rx="8" fill="#e2e8f0"/><rect x="452" y="75" width="126" height="5" fill="#38bdf8"><animate attributeName="opacity" values=".3;1;.3" dur="1.6s" repeatCount="indefinite"/></rect><rect x="70" y="70" width="190" height="112" rx="8" fill="#0f172a" stroke="#475569" stroke-width="5"/><rect x="80" y="80" width="170" height="92" fill="#0284c7"><animate attributeName="fill" values="#0284c7;#0ea5e9;#10b981;#0284c7" dur="4s" repeatCount="indefinite"/></rect><rect x="290" y="190" width="230" height="14" rx="4" fill="#334155"/><rect x="315" y="128" width="84" height="56" rx="4" fill="#0ea5e9" stroke="#1e293b" stroke-width="4"/><rect x="408" y="128" width="84" height="56" rx="4" fill="#22c55e" stroke="#1e293b" stroke-width="4"/><rect x="290" y="186" width="230" height="4" fill="#38bdf8"><animate attributeName="fill" values="#38bdf8;#22c55e;#f59e0b;#38bdf8" dur="3s" repeatCount="indefinite"/></rect><rect x="85" y="232" width="160" height="62" rx="14" fill="#334155"/></svg>`
-    }
-  ];
-
-  let storyEl = null;
-  function startStory(afterCb) {
-    if (storyEl) storyEl.remove();
-    hush();
-    let idx = 0;
-    storyEl = el('<div id="storyOverlay" role="dialog" aria-modal="true" aria-label="Cerita Pengantar DBA Simulator"></div>');
-    const closeStory = runAfter => {
-      hush();
-      storyEl?.remove(); storyEl = null;
-      P.storySeen = 1; save();
-      if (runAfter && typeof afterCb === 'function') afterCb();
-    };
-    const draw = () => {
-      const s = STORY[idx];
-      storyEl.innerHTML = `<div class="story-card">
-        <div class="row" style="margin-bottom:8px">
-          <span class="tag ok"><i class="fa-solid fa-film"></i> ${esc(s.tag)}</span>
-          <span style="margin-left:auto;font-size:12px" class="mut">POWERED BY RAIHAN EVERMORE</span>
-        </div>
-        <div class="story-stage">${s.svg}</div>
-        <h3 style="margin:0 0 6px">${esc(s.title)}</h3>
-        <p class="talktext" style="margin:0 0 10px;color:#cbd5e1">${lines(s.text)}</p>
-        <div class="story-dots">${STORY.map((_, n) => `<i class="${n <= idx ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="row" style="justify-content:space-between;margin-top:10px">
-          <div class="row">${voiceBtn()}<button data-replay><i class="fa-solid fa-rotate-right"></i></button></div>
-          <div class="row">
-            <button data-sskip>Lewati</button>
-            <button class="pri" data-snext>${idx === STORY.length - 1 ? '<i class="fa-solid fa-play"></i> Mulai Main' : 'Lanjut <i class="fa-solid fa-arrow-right"></i>'}</button>
-          </div>
-        </div>
-      </div>`;
-      $('[data-sskip]', storyEl).onclick = () => closeStory(true);
-      $('[data-snext]', storyEl).onclick = () => {
-        if (idx < STORY.length - 1) { idx++; draw(); }
-        else closeStory(true);
-      };
-      bindVoice(storyEl);
-      speak(storyEl);
-    };
-    draw();
-  }
-  window.StoryIntro = { start: startStory };
-
   /* ---------- AI Pemantau Layar (Auto-Voice Kontekstual · Tombol Close 100% Berfungsi) ---------- */
   const TIPS = {
     'app:sql': 'Kamu membuka SQL Workbench. Baca instruksi di atas, tulis query SQL, lalu klik Jalankan.',
@@ -332,7 +261,7 @@
     if (monitorPill) monitorPill.hidden = true;
   }
   function aiObserve(key, customText, force) {
-    if (!force && (P.autoVoice === false || P.mute || storyEl || card || teacher)) return;
+    if (!force && (P.autoVoice === false || P.mute || $('#storyOverlay') || card || teacher)) return;
     if (!force && typeof callState !== 'undefined' && callState) return;
     const msg = customText || TIPS[key];
     if (!msg) return;
@@ -453,14 +382,12 @@
   };
 
   // Mulai Story Intro -> lalu Tutorial otomatis untuk pemain baru setelah loading screen selesai
-  let waited3d = 0;
   function tryStart() {
     if (typeof engine === 'undefined' || !engine || !$('#modal').hidden) return boot2();
     const sp = $('#bootSplash');
     if (sp && !sp.classList.contains('done')) return boot2();
     if ($('#os').style.display === 'block' || Object.keys(P.done).length) return;
     if (!P.storySeen) {
-      if (!Room3D.isActive() && waited3d++ < 8) return boot2();       // tunggu kamar 3D siap
       window.StoryIntro.start(() => { if (!P.tut) Tutorial.start(); });
     }
     else if (!P.tut) Tutorial.start();
