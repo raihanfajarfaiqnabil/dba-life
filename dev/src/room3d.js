@@ -56,7 +56,7 @@ const Room3D = (() => {
   // stand = tempat karakter berdiri, look = arah hadap, dur = lama animasi
   const SPOTS = {
     laptop:   { stand: [0.25, -0.78], look: [0.25, -2.45], label: 'Duduk & buka laptop', act: 'laptop' },
-    tutor:    { stand: [1.45, -0.35], look: [2.15, -0.35], label: 'Tanya Kak Dini (Tutor)', act: 'tutor' },
+    tutor:    { stand: [1.45, -0.35], look: [2.15, -0.35], label: 'Ngobrol dengan Kakak', act: 'tutor' },
     coffee:   { stand: [4.95, -0.65], look: [5.85, -0.65], label: 'Ambil kopi', act: 'coffee', dur: 4.2 },
     eat:      { stand: [4.95, -0.25], look: [5.85, -0.45], label: 'Makan roti', act: 'eat', dur: 4.6 },
     water:    { stand: [4.95, -1.05], look: [5.85, -0.95], label: 'Minum air', act: 'water', dur: 3.8 },
@@ -533,21 +533,15 @@ const Room3D = (() => {
   function drawTvScreen(t) {
     if (!tvCtx || !tvTex) return;
     const g = tvCtx, w = tvCanvas.width, h = tvCanvas.height;
-    const grd = g.createLinearGradient(0, 0, w, h);
-    const h1 = Math.floor((t * 28) % 360), h2 = (h1 + 75) % 360;
-    grd.addColorStop(0, `hsl(${h1},78%,24%)`);
-    grd.addColorStop(0.55, `hsl(${h2},75%,32%)`);
-    grd.addColorStop(1, '#090d1f');
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    // Gelombang visual warna-warni
-    for (let i = 0; i < 12; i++) {
-      const bh = 22 + Math.abs(Math.sin(t * 3.1 + i * 0.7)) * 68;
-      g.fillStyle = `hsla(${(h1 + i * 24) % 360}, 92%, 64%, 0.78)`;
-      g.fillRect(16 + i * 19, h - 18 - bh, 12, bh);
-    }
-    g.fillStyle = 'rgba(255,255,255,0.92)';
-    g.font = 'bold 16px Inter,system-ui,sans-serif'; g.textAlign = 'left';
-    g.fillText('DBA STREAM · LIVE', 16, 26);
+    const video = [['Belajar SQL JOIN dalam 10 menit', 200], ['Lo-Fi untuk ngoding', 270], ['Cara backup database', 150], ['Masak mie ayam di rumah', 30]][Math.floor(t / 14) % 4];
+    g.fillStyle = '#0f0f0f'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ff0000'; g.beginPath(); g.roundRect(8, 7, 20, 14, 4); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(15, 10); g.lineTo(23, 14); g.lineTo(15, 18); g.fill();
+    g.font = 'bold 13px Inter,system-ui,sans-serif'; g.textAlign = 'left'; g.fillText('YouTube', 32, 19);
+    const sky = g.createLinearGradient(0, 28, 0, 114); sky.addColorStop(0, `hsl(${video[1]},60%,45%)`); sky.addColorStop(1, `hsl(${video[1] + 40},60%,20%)`); g.fillStyle = sky; g.fillRect(8, 28, w - 16, 84);
+    for (let i = 0; i < 6; i++) { const x = ((i * 52 + t * 26) % (w + 40)) - 20; g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(x, 56 + Math.sin(t * 2 + i) * 14, 9 + i % 3 * 4, 0, 7); g.fill(); }
+    g.fillStyle = '#f1c29a'; g.beginPath(); g.arc(w / 2, 68 + Math.sin(t * 3) * 2, 15, 0, 7); g.fill(); g.fillStyle = '#1f2937'; g.beginPath(); g.roundRect(w / 2 - 26, 86, 52, 26, 10); g.fill();
+    g.fillStyle = '#444'; g.fillRect(8, 112, w - 16, 3); g.fillStyle = '#ff0000'; g.fillRect(8, 112, (w - 16) * ((t % 14) / 14), 3);
+    g.fillStyle = '#fff'; g.font = 'bold 12px Inter,system-ui,sans-serif'; g.fillText(video[0], 8, 132);
     tvTex.needsUpdate = true;
   }
 
@@ -767,13 +761,7 @@ const Room3D = (() => {
       wind: { amp: 0.024, speed: 1.45 }
     });
     const curtTieM = pbrMat('fabric', 0xfbbf24, { roughness: 0.65 });
-    for (const side of [-1, 1]) {
-      const cx = -2.4 + side * 1.52;
-      for (let f = 0; f < 3; f++) {
-        scene.add(box(0.14, 1.88, 0.09, curtM, cx + (f - 1) * 0.11, 2.15, -3.34 + (f % 2 ? 0.03 : -0.02)));
-      }
-      scene.add(box(0.38, 0.06, 0.14, curtTieM, cx, 1.92, -3.33));
-    }
+    Alam.gorden(THREE, scene, clickables, curtM, curtTieM);
 
     // Poster dinding "KEEP CALM & BACKUP"
     scene.add(box(1.26, 0.90, 0.05, pbrMat('wood', 0x0f172a, { roughness: 0.5 }), -0.15, 2.40, -3.47));
@@ -874,10 +862,7 @@ const Room3D = (() => {
 
     // Kursi kerja standar (otomatis disembunyikan saat kursi gaming aktif)
     chairG = new THREE.Group();
-    chairG.add(box(0.74, 0.1, 0.72, pbrMat('fabric', 0x334155, { roughness: 0.9 }), 0, 0.56, 0));
-    chairG.add(box(0.74, 0.85, 0.1, pbrMat('fabric', 0x1e293b, { roughness: 0.9 }), 0, 1.0, 0.34));
-    chairG.add(cyl(0.06, 0.06, 0.52, metalMid, 0, 0.28, 0));
-    chairG.add(cyl(0.38, 0.38, 0.06, metalDark, 0, 0.03, 0, 5));
+    Kamar2.kursi(THREE, chairG);
     addCS(chairG, 1.0, 1.0, 0, 0, 0.5);
     chairG.position.set(CHAIR.x, 0, CHAIR.z);
     scene.add(chairG);
@@ -888,8 +873,8 @@ const Room3D = (() => {
     const lid = new THREE.Group();
     lid.position.set(0, 0.04, -0.28); lid.rotation.x = -0.22;
     lid.add(box(0.88, 0.56, 0.03, pbrMat('metal', 0x94a3b8, { roughness: 0.28, metalness: 0.85 }), 0, 0.28, 0));
-    screenMat = hdrGlow(0x38bdf8, 1.42);
-    const lapScr = box(0.8, 0.48, 0.01, screenMat, 0, 0.28, 0.02); lapScr.castShadow = false;
+    screenMat = Kamar2.layar(THREE);
+    const lapScr = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.5), screenMat); lapScr.position.set(0, 0.28, 0.017);
     lid.add(lapScr);
     lapG.add(lid);
     lapG.position.set(0.25, 1.0, -2.42);
@@ -996,6 +981,7 @@ const Room3D = (() => {
     const spout = cyl(0.015, 0.022, 0.09, ketM, -0.05, 1.01, 0.24, 8); spout.rotation.z = 0.7; kitchenG.add(spout);
     addCS(kitchenG, 0.96, 1.12, 0, 0, 0.56);
     Perabot.kitchen(THREE, kitchenG);
+    Kamar2.build(THREE, scene, clickables);
     kitchenG.position.set(5.96, 0, 0.40);
     kitchenG.traverse(o => { if (o.isMesh) o.userData.act = 'cook'; });
     scene.add(kitchenG); clickables.push(kitchenG);
@@ -1292,7 +1278,8 @@ const Room3D = (() => {
     const glR = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 14), glassRimM);
     glR.position.set(0.075, 0.23, -0.225); tutorRig.headG.add(glR);
     tutorRig.headG.add(box(0.04, 0.01, 0.01, glassRimM, 0, 0.23, -0.225));
-    const tBadge = makeNameBadge(`${window.Kakak?.pilih().nama || 'Kak Dini'} · Tutor`);
+    const tBadge = makeNameBadge(window.Kakak?.pilih().nama || 'Kak Dini');
+    tutorRig.badge = tBadge.sprite;
     tBadge.sprite.position.set(0, 2.08, 0);
     tBadge.sprite.scale.set(0.8, 0.2, 1);
     tutorRig.root.add(tBadge.sprite);
@@ -1372,6 +1359,7 @@ const Room3D = (() => {
     if (playerRig && window.Human) skinPlayer();
     if (!scene) return;
     const eq = P.equipped || {};
+    P.items ||= {}; P.items.sofa = P.items.tv = P.items.ac = true;
     Object.entries(props).forEach(([k, g]) => { g.visible = !!(P.items && P.items[k]) && eq[k] !== false; });
     if (props.paket) props.paket.visible = !!window.Kirim?.ada();
     MOVABLE.forEach(k => {
@@ -2215,10 +2203,7 @@ const Room3D = (() => {
     shakeAmt = dVal(shakeAmt, 0, 12, dt);
 
     // Animasi properti & perangkat kamar (HDR selective bloom)
-    if (screenMat) {
-      screenMat.color.setHSL(0.55 + Math.sin(t * 2) * 0.02, 0.85, 0.56 + Math.sin(t * 7) * 0.04);
-      screenMat.emissive.copy(screenMat.color);
-    }
+    window.Kamar2?.tick(t);
     serverLeds.forEach((l, i) => { l.visible = Math.sin(t * (4 + i * 2.3)) > -0.2; });
     if (props.rgb?.visible) {
       const md = P.rgbMode || 0;
@@ -2283,6 +2268,7 @@ const Room3D = (() => {
     }
     updateClockHands(t);
     window.Jendela?.draw(t, P.minutes, getWeather());
+    window.Alam?.tick(dt);
 
     // Animasi pintu berengsel
     if (doorPivot) doorPivot.rotation.y = dVal(doorPivot.rotation.y, doorTarget, 9, dt);
@@ -2458,7 +2444,7 @@ const Room3D = (() => {
         kneeL.rotation.x = -0.6; legL.rotation.x = 0.35;
       } else {
         const onSofa = !!props.sofa?.visible;
-        charG.position.set(4.25, onSofa ? -0.12 : -0.56, onSofa ? 1.2 : 0.2); charG.rotation.set(0, 0, 0);
+        charG.position.set(onSofa ? props.sofa.position.x - .48 : 4.25, onSofa ? -0.12 : -0.56, onSofa ? props.sofa.position.z - .12 : 0.2); charG.rotation.set(0, 0, 0);
         legL.rotation.x = legR.rotation.x = 1.5; kneeL.rotation.x = kneeR.rotation.x = onSofa ? -1.5 : -0.05;
         armL.rotation.set(0.5, 0, -0.12); armR.rotation.set(0.5, 0, 0.12); elbL.rotation.x = elbR.rotation.x = 0.7;
         headG.rotation.y = Math.sin(t * 0.5) * 0.12;
@@ -2527,7 +2513,6 @@ const Room3D = (() => {
     window.Incident3D?.tick(THREE, scene, 'r', charG.position, t);
     window.Explore?.tick(THREE, scene, 'r', charG.position, t, [ROOM.minX + .6, ROOM.maxX - .6, ROOM.minZ + .6, ROOM.maxZ - .6], p => { const q = p.clone(); resolveRoomPos(q); return q.distanceTo(p) > .01; });
     if (pipeline) pipeline.render();
-    else renderer.render(scene, cam);
   }
 
   // Benda terdekat yang bisa dipakai
@@ -2542,7 +2527,7 @@ const Room3D = (() => {
     return true;
   }
   function unfocus() { if (focusJob?.g) { focusJob.g.scale.copy(focusJob.s); focusJob.g.position.copy(focusJob.p); } focusJob = null; }
-  function stage() { if (!charG) return; getUp(); job = null; doorJob = null; walkTarget = null; state = 'stand'; seated = false; charG.position.set(1.0, 0, 1.1); charG.rotation.set(0, Math.PI, 0); }
+  function stage() { if (!charG) return; getUp(); job = null; doorJob = null; walkTarget = null; state = 'stand'; seated = false; charG.position.set(1.0, 0, 1.1); charG.rotation.set(0, 0, 0); }
   function playItem(kind) {
     if (!charG) return;
     getUp(); job = null; doorJob = null; walkTarget = null; stateT = 0;
@@ -2669,13 +2654,24 @@ const Room3D = (() => {
     if (!tutorRig || !charG || tamu || P.roomLocked) { done?.(); return; }
     const root = tutorRig.root;
     root.visible = true;
-    if (!dini) root.position.set(-3.9, 0, -1.85);
     const side = charG.position.x > 0 ? -1 : 1, goal = { x: Math.max(-3.6, Math.min(5.6, charG.position.x + side * 1.15)), z: Math.max(-1.2, Math.min(3.8, charG.position.z + 0.75)) };
     dini = { phase: 'go', goal, t: 0, done, stay };
-    openDoorTemp();
   }
   function openDoorTemp() { doorTarget = 1.28; setTimeout(() => { doorTarget = 0; }, 1800); if (typeof beep === 'function') beep('door'); }
-  function diniLeave() { if (dini) dini = { phase: 'back', goal: { x: TUTOR_POS.x, z: TUTOR_POS.z }, t: 0 }; }
+  function diniLeave() { if (dini) dini = props.sofa?.visible ? null : { phase: 'back', goal: { x: TUTOR_POS.x, z: TUTOR_POS.z }, t: 0 }; }
+  // tidak dipanggil: Kakak duduk di sofa menonton TV sambil memegang remote
+  function santai(dt, actor, sofa) {
+    const root = tutorRig.root;
+    if (!sofa) { tutorRig.duduk = false; actor?.play('idle'); return; }
+    const gx = sofa.x + .48, gz = sofa.z - .2, dx = gx - root.position.x, dz = gz - root.position.z, d = Math.hypot(dx, dz);
+    if (d > .1) { tutorRig.duduk = false; root.position.y = 0; const step = Math.min(d, 1.3 * dt); root.position.x += dx / d * step; root.position.z += dz / d * step; turnObj(root, heading(dx, dz), 12, dt); actor?.play('walk', 1.3); return; }
+    if (!tutorRig.duduk) {
+      tutorRig.duduk = true; ensureDev().tv = true; syncDevices();
+      if (actor?.hand && !tutorRig.remote) { const r = new THREE.Mesh(new THREE.BoxGeometry(.045, .17, .025), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: .4 })); r.position.set(.08, -.02, .015); r.rotation.z = -1.3; actor.hand.add(r); tutorRig.remote = r; }
+    }
+    root.position.set(gx, -.02, gz); turnObj(root, 0, 10, dt); actor?.play('sit');
+    if (tutorRig.remote) tutorRig.remote.visible = true;
+  }
   function driveDini(dt) {
     const actor = tutorRig?.actor;
     if (!tutorRig) return;
@@ -2685,8 +2681,13 @@ const Room3D = (() => {
       if (P.named && !$('#creator') && !$('#tutCard') && !$('#storyOverlay')) diniVisit(() => say(`${Kakak.pilih().nama}: ${Kakak.sapa(P.name)}`));
     }
     if (window.Usil?.frame(dt, { tutor: tutorRig.root, tutorActor: actor, player: charG })) return;
-    if (!dini) { actor?.play('idle'); return; }
-    const root = tutorRig.root; dini.t += dt;
+    const sofa = props.sofa?.visible ? props.sofa.position : null;
+    if (tutorRig.badge) tutorRig.badge.position.y = !dini && tutorRig.duduk ? 1.72 : 2.08;
+    SPOTS.tutor.stand = [tutorRig.root.position.x - .75, tutorRig.root.position.z]; SPOTS.tutor.look = [tutorRig.root.position.x, tutorRig.root.position.z];
+    if (!dini) santai(dt, actor, sofa); else { tutorRig.duduk = false; if (tutorRig.remote) tutorRig.remote.visible = false; }
+    window.Balon?.tick(tutorRig);
+    if (!dini) return;
+    const root = tutorRig.root; dini.t += dt; root.position.y = 0;
     if (dini.phase === 'go' || dini.phase === 'back') {
       const dx = dini.goal.x - root.position.x, dz = dini.goal.z - root.position.z, d = Math.hypot(dx, dz);
       if (d > 0.12 && dini.t < 9) {
@@ -3012,6 +3013,8 @@ const Room3D = (() => {
           return;
         }
         if (d.act) {
+          if (d.act === 'foto') { if (typeof say === 'function') say('Foto Raihan Evermore, pembuat DBA Life.'); return; }
+          if (d.act === 'gorden') { Alam.tarik(); return; }
           if (d.act === 'waktu') { window.Jendela?.next(); return; }
           if (d.act === 'tutor') {
             if (typeof ACT !== 'undefined' && typeof ACT.tutor === 'function') ACT.tutor();

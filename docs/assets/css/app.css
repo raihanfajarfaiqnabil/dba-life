@@ -40,6 +40,7 @@ pre{background:#06090f;border:1px solid rgba(148,163,184,.14);border-radius:9px;
 .room-dock{width:100%;background:linear-gradient(to top,rgba(7,12,24,.94),rgba(7,12,24,.72));backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 10px 10px;z-index:5;max-height:38%;overflow-y:auto}
 #room .acts{display:flex;gap:7px;padding:4px 0;flex-wrap:wrap;justify-content:center}
 #say{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(15,23,42,.88);color:#f8fafc;backdrop-filter:blur(12px);border:1px solid rgba(56,189,248,.35);border-radius:99px;padding:7px 16px;max-width:min(92vw,480px);text-align:center;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none}
+#say:empty{display:none}
 .hot{cursor:pointer}.hot:hover{filter:brightness(1.22)}
 
 /* 2D Character Animations */
@@ -694,3 +695,5 @@ body.penuh #hudHandle{display:none!important}
 #bujukBox div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
 #bujukBox button{min-height:38px}
 body:has(#lobby) #bujukBox,body:has(#studio) #bujukBox,body:has(#creator) #bujukBox{display:none}
+#kilat{position:fixed;inset:0;z-index:20;pointer-events:none;background:#dbe7ff;animation:kilat .45s ease-out both}
+@keyframes kilat{0%{opacity:.5}30%{opacity:.05}45%{opacity:.35}100%{opacity:0}}

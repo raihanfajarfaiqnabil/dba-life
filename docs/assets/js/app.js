@@ -625,7 +625,6 @@ function hud() {
   <span class="stat" title="Saldo RAIE"><i class="fa-solid fa-wallet" style="color:var(--acc2)"></i>RAIE Rp${P.money.toLocaleString('id')}</span>
   ${billDue > 0 ? `<button id="hudBill" class="tray-btn" style="border-color:var(--warn);color:var(--warn)" title="Ada tagihan belum dibayar"><i class="fa-solid fa-file-invoice-dollar"></i> Tagihan</button>` : ''}
   <button id="hudGfx" class="tray-btn" title="Kualitas Grafis 3D (${gfxQ.toUpperCase()} · klik untuk ganti Low/High)"><i class="fa-solid fa-wand-magic-sparkles" style="color:${gfxQ === 'high' ? 'var(--acc)' : 'var(--ok)'}"></i> ${gfxQ === 'high' ? 'HD' : '60fps'}</button>
-  <button id="hudWeather" class="tray-btn" title="Ganti Cuaca (${P.weather || 'cerah'})"><i class="fa-solid ${wIco}" style="color:${wCol}"></i></button>
   <button id="hudWifi" class="tray-btn" title="Pengaturan Wi-Fi & IP"><i class="fa-solid fa-wifi" style="color:${wifiOn ? 'var(--ok)' : 'var(--bad)'}"></i> ${wifiOn ? 'Wi-Fi' : 'Offline'}</button>
   <span class="stat" title="Waktu WFH"><i class="fa-regular fa-clock"></i>H${P.day} ${fmtClock(P.minutes)}</span>
   <span class="stat" title="Waktu Bermain"><i class="fa-solid fa-stopwatch"></i><span id="playClock">${fmtPlay(P.playSec)}</span></span>`;
@@ -640,11 +639,6 @@ function hud() {
     const m = Gfx3D.toggleQuality();
     save(); hud();
     toast(m === 'high' ? 'Grafis 3D: HIGH (Shadow 2048, SSAO, Bloom HDR & Refleksi)' : 'Grafis 3D: LOW (Prioritas 60 FPS)');
-  };
-  $('#hudWeather').onclick = () => {
-    const seq = ['cerah', 'mendung', 'hujan'];
-    const nx = seq[(seq.indexOf(P.weather || 'cerah') + 1) % seq.length];
-    setWeather(nx); save(); toast(`Cuaca diubah ke: ${nx.toUpperCase()}`);
   };
   $('#hudWifi').onclick = () => launch('netcfg');
   const c = $('#clock'); if (c) c.textContent = fmtClock(P.minutes);
@@ -936,12 +930,7 @@ function openMenu() {
         <button id="mNet" style="flex:1"><i class="fa-solid fa-wifi"></i> Wi-Fi &amp; Waktu</button>
       </div>
       <div class="card" style="margin:2px 0;padding:10px">
-        <b style="font-size:12.5px"><i class="fa-solid fa-cloud-sun"></i> Cuaca &amp; Orientasi Layar</b>
-        <div class="row" style="margin-top:6px">
-          <button data-wea="cerah" class="${w === 'cerah' ? 'pri' : ''}" style="flex:1"><i class="fa-solid fa-sun"></i> Cerah</button>
-          <button data-wea="mendung" class="${w === 'mendung' ? 'pri' : ''}" style="flex:1"><i class="fa-solid fa-cloud"></i> Mendung</button>
-          <button data-wea="hujan" class="${w === 'hujan' ? 'pri' : ''}" style="flex:1"><i class="fa-solid fa-cloud-rain"></i> Hujan</button>
-        </div>
+        <b style="font-size:12.5px"><i class="fa-solid fa-expand"></i> Orientasi Layar</b>
         <div class="row" style="margin-top:6px">
           <button id="mFs" class="pri" style="flex:1"><i class="fa-solid fa-expand"></i> ${document.fullscreenElement ? 'Lepas Fullscreen' : 'Fullscreen + Horiz'}</button>
           <button data-ori="auto" class="${ori === 'auto' ? 'pri' : ''}">Auto</button>
@@ -983,7 +972,6 @@ function openMenu() {
   $('#mRaie', m).onclick = () => { close(); launch('raie'); };
   $('#mPriv', m).onclick = () => { close(); P.net ||= {}; P.net.priv = true; save(); launch('browser'); };
   $('#mNet', m).onclick = () => { close(); launch('netcfg'); };
-  $$('[data-wea]', m).forEach(b => b.onclick = () => { setWeather(b.dataset.wea); save(); openMenu(); toast(`Cuaca: ${b.dataset.wea}`); });
   $('#mFs', m).onclick = () => { toggleFullscreen(true); setTimeout(openMenu, 200); };
   $$('[data-ori]', m).forEach(b => b.onclick = () => { applyOrientation(b.dataset.ori); save(); openMenu(); toast(`Orientasi: ${b.dataset.ori}`); });
   $('#mStory', m).onclick = () => { close(); window.StoryIntro?.start(); };

@@ -67,6 +67,8 @@ window.Jendela = (() => {
     g.fillStyle = night ? '#0a1210' : mix('#3f7d32', '#2c5a28', .5); g.fillRect(0, 400, W, 16);
     for (let x = 30; x < W; x += 150) { g.fillStyle = '#1f2937'; g.fillRect(x, 300, 4, 36); disc(x + 2, 298, 6, night ? '#fef08a' : '#94a3b8'); if (night) disc(x + 2, 298, 20, 'rgba(254,240,138,.22)'); }
     if (kelabu) { g.fillStyle = 'rgba(100,116,139,.28)'; g.fillRect(0, 0, W, H); }
+    if (window.Alam?.badai()) { g.fillStyle = 'rgba(8,12,30,.45)'; g.fillRect(0, 0, W, H); }
+    if (window.Alam?.kilat()) { g.fillStyle = 'rgba(220,230,255,.45)'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); let x = 120 + (t * 977) % 400, y = 0; g.moveTo(x, y); while (y < 260) { x += Math.random() * 50 - 25; y += 34; g.lineTo(x, y); } g.stroke(); }
   }
   return {
     material(T) {

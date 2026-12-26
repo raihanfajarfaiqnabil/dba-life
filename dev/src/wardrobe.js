@@ -2,6 +2,20 @@
 window.Wardrobe = (() => {
   const tiles = {};
   // ubin motif 128px digambar sendiri
+  // serat kain (anyaman miring) supaya baju polos tidak terlihat seperti plastik
+  let serat = null;
+  function kain() {
+    if (serat) return serat;
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.fillStyle = '#eeeeee'; g.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 4) for (let x = 0; x < 256; x += 4) {
+      const v = ((x / 4 + y / 4) % 3 === 0 ? 210 : 244) + ((x * 7 + y * 13) % 17) - 8;
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 4, 3);
+    }
+    g.globalAlpha = .12; g.fillStyle = '#777'; for (let x = 0; x < 256; x += 16) g.fillRect(x, 0, 2, 256); g.globalAlpha = 1;
+    return serat = c;
+  }
+  const seratTex = (T, rep) => { const t = new T.CanvasTexture(kain()); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.repeat.set(rep, rep); t.anisotropy = 4; return t; };
   function tile(name, c1, c2, c3) {
     const key = [name, c1, c2, c3].join();
     if (tiles[key]) return tiles[key];
@@ -134,7 +148,7 @@ window.Wardrobe = (() => {
       let s = Math.max(.35, Math.min(1.35, .25 + .75 * lum(d[i], d[i + 1], d[i + 2]) / (sum[k] / cnt[k] || 128)));
       if (style.soft || k === 120) s = .9 + .1 * Math.max(.6, Math.min(1.3, lum(blur[i], blur[i + 1], blur[i + 2]) / (sum[k] / cnt[k] || 128)));
       const px = (i / 4) % size, py = (i / 4 / size) | 0;   // anyaman benang
-      if (!style.soft) s *= 1 + ((Math.imul(i, 2654435761) >>> 28) - 7.5) * .004;
+      s *= ((px + py * 2) % 10 < 4 ? 1.06 : .955) * (py % 6 ? 1 : .95);
       if (col) { d[i] = col[0] * s; d[i + 1] = col[1] * s; d[i + 2] = col[2] * s; }
       else { d[i] = pat[k][i] * s; d[i + 1] = pat[k][i + 1] * s; d[i + 2] = pat[k][i + 2] * s; }
     }
@@ -367,6 +381,7 @@ window.Wardrobe = (() => {
       const cloth = hood(actor, C, style.hj || {}, hm), rim = cloth.userData.rim; cloth.userData = {};
       put(cloth, head, C); put(rim, head, C);
       wrap(actor, hm, put, hijab, style.hj || {});
+      actor.group.traverse(o => { if (o.isMesh && o.material === hm && o.geometry.attributes.uv && !hm.map) { hm.map = seratTex(T, 5); hm.bumpMap = hm.map; hm.bumpScale = 1; hm.needsUpdate = true; } });
     }
     const acc = style.acc || [];
     if (acc.includes('peci') && !hijab) put(new T.Mesh(new T.CylinderGeometry(.093, .103, .085, 28), mat('#0b0b0d', { roughness: .95 })), head, C.clone().add(new T.Vector3(0, .1, -.012)));
@@ -512,7 +527,8 @@ window.Wardrobe = (() => {
     const o = OUTFITS[style.outfit] || OUTFITS.asli, P_ = parts(style);
     const cloth = (p, extra = {}) => {
       const m = new T.MeshStandardMaterial({ color: p.p ? '#ffffff' : p.c, roughness: .9, side: T.DoubleSide, bumpScale: .4, ...extra });
-      if (p.p) { m.map = new T.CanvasTexture(tile(p.p, p.c, p.c2, p.c3)); m.map.wrapS = m.map.wrapT = T.RepeatWrapping; m.map.colorSpace = T.SRGBColorSpace; m.map.repeat.set(1.5, 1.5); }
+      if (!p.p) { m.map = seratTex(T, 1.6); m.bumpMap = m.map; m.bumpScale = 1.2; }
+      else { m.map = new T.CanvasTexture(tile(p.p, p.c, p.c2, p.c3)); m.map.wrapS = m.map.wrapT = T.RepeatWrapping; m.map.colorSpace = T.SRGBColorSpace; m.map.repeat.set(1.5, 1.5); }
       return m;
     };
     // ring(u) = [y, pusatX, pusatZ, jariX, jariZ]; side 0 = kedua kaki, 1 = kiri, -1 = kanan
@@ -558,6 +574,8 @@ window.Wardrobe = (() => {
       for (const [h, side] of [[hip, 1], [legs.rt, -1]]) {
         const sx = Math.sign(h.x - mid);
         const top = hip.y + (style.tunik ? -.04 : .05), split = hip.y - .17;
+        // keliman bawah atasan: menutup pertemuan baju dan celana supaya tidak saling tembus
+        if (side === 1 && !style.tunik) tube(u => [lerp(hip.y + .115, hip.y - .065, u), mid, z0, lerp(.158, .198, smooth(u * 1.4)), lerp(.128, .148, u)], cloth(P_[60] || o[2] || bottom), 0, 14);
         tube(u => {
           const y = lerp(top, foot.y - .015, u), k = style.tunik ? 0 : 1 - smooth(((top - y) / (top - split) - .45) / .55);
           return [y, mid + sx * lerp(.084, .108, u), lerp(z0, foot.z + .025, smooth(u)), lerp(.092, .098, u), lerp(.114, .11, u), 0, [k, sx, z0, lerp(.166, .186, smooth((top - y) / .09)), .128]];

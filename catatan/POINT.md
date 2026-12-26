@@ -195,3 +195,12 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Kasur dan dapur bertekstur baru.
 - Lempar bantal ke Kakak tutor: kaget, kesakitan, marah, ngambek, bisa dibujuk. Tepok jidat untuk diri sendiri.
 - Dirapikan: ikon Instagram, WhatsApp desktop, Threads, YouTube, Herd, Duel, Telepon desktop, XAMPP, Tagihan, File Explorer, Browser tidak dipajang di desktop; HP hanya WhatsApp, RAIE, Telepon, App Store, Sync; 9 warga yang jarang dipakai dihapus.
+
+## Tahap 48 (26 Des 2026) — permintaan: tekstur kain & baju bertabrakan, foto berbingkai emas, layar laptop, kursi, suasana kamar
+- Selesai: tekstur anyaman kain kembali (polos karena perubahan Tahap 46), pinggang baju tidak lagi tembus celana.
+- Selesai: foto Raihan berbingkai emas di dinding, layar laptop menampilkan desktop dan SQL Workbench, monitor kedua, CPU, keyboard, mouse, kursi lebih ramping.
+- Selesai: cuaca berubah sendiri termasuk badai petir (tombol cuaca dihapus sesuai permintaan), gorden bisa dibuka tutup.
+- Selesai: Kakak santai di sofa menonton TV (gaya YouTube) sambil pegang remote saat tidak dipanggil, label nama tanpa "Tutor", sapaan kecil di atas namanya, bisa duduk bareng di sofa.
+- Catatan: foto_raihan.jpg ikut publik karena repo dan situs publik.
+- Belum (Tahap 49): pasangan Kakak 18+ (peluk, cium, tidur bareng, pijat kaki, tanpa adegan 21+), shop gabungan diantar Kakak, meja makan, tutor menunjuk komponen, ganti baju Kakak, emote, warna dan hiasan kamar.
+- Belum (Tahap 50): teman pasang PC di kamar, kerja bareng, obrolan suara WebRTC.
