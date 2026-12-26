@@ -508,3 +508,11 @@ body:has(#creator) #hud,body:has(#creator) .room-dock,body:has(#creator) #stick,
 @media (pointer:fine){#stick,#hudSprint,#wStick,#wSprintBtn{display:none!important}}
 body.hud-s0 #hud .stat:nth-of-type(n+4),body.hud-s0 #hud .tray-btn,body.hud-s1 #hud .tray-btn{display:none}
 #aiFab[hidden],#keyHint[hidden]{display:none!important}
+#creator .looks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#creator .looks button{flex-direction:column;padding:4px;gap:2px;justify-content:center}
+#creator .looks img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#e2e8f0}
+#creator .classic summary{cursor:pointer;padding:6px 0;color:#94a3b8}
+#creator .classic>*{margin-bottom:8px}
+#os.from3d{animation:from3d .6s ease-out}
+@keyframes from3d{from{transform:scale(.35);opacity:0;border-radius:24px}to{transform:none;opacity:1}}
+.dini{object-fit:cover}img.dini.talk{animation:dring .7s ease-in-out infinite alternate}@keyframes dring{from{box-shadow:0 0 0 1px #38bdf8}to{box-shadow:0 0 0 5px rgba(56,189,248,.4)}}

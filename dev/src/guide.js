@@ -156,13 +156,7 @@
   setInterval(layout, 200); layout();
 
   /* ---------- Kak Dini: pemandu yang bicara (Text-to-Speech + sinkron volume) ---------- */
-  const FACE = `<svg class="dini" viewBox="0 0 100 100" aria-hidden="true">
-    <circle cx="50" cy="50" r="49" fill="#bae6fd"/><path d="M20 100q2-28 30-28t30 28z" fill="#0284c7"/>
-    <g class="d-head"><path d="M20 50q0-36 30-36t30 36q0 18-6 24H26q-6-6-6-24z" fill="#3b2316"/><ellipse cx="50" cy="48" rx="23" ry="26" fill="#f2c29b"/>
-    <path d="M27 42q4-22 27-20t19 20q-20-2-30-14q-4 10-16 14z" fill="#3b2316"/>
-    <g class="d-eyes" fill="#1f2937"><circle cx="41" cy="48" r="3.2"/><circle cx="59" cy="48" r="3.2"/></g>
-    <g fill="none" stroke="#1e293b" stroke-width="1.6"><circle cx="41" cy="48" r="7.5"/><circle cx="59" cy="48" r="7.5"/><path d="M48.5 48h3"/></g>
-    <ellipse class="d-mouth" cx="50" cy="63" rx="7" ry="2" fill="#9f1239"/></g></svg>`;
+  const FACE = `<img class="dini" src="assets/chars/thumb_dini.jpg" alt="Kak Dini">`;
   const tts = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   let voiceOn = store.get('dbsim_voice', true), run = 0, waitTimer;
   const talking = on => $$('.dini').forEach(f => f.classList.toggle('talk', on));
@@ -368,7 +362,7 @@
     bindVoice(card); speak(card);
     place();
   }
-  function stop() { window.TutDemo?.stop(); hush(); clearInterval(timer); ring?.remove(); card?.remove(); ring = card = null; i = -1; P.tut = 1; save(); }
+  function stop() { window.Room3D?.diniLeave?.(); window.TutDemo?.stop(); hush(); clearInterval(timer); ring?.remove(); card?.remove(); ring = card = null; i = -1; P.tut = 1; save(); }
   addEventListener('click', e => {
     const s = STEPS[i];
     if (!s?.click || advancing || !e.target.closest?.(s.s)) return;
@@ -381,6 +375,7 @@
       if ($('#os').style.display === 'block') showOS(false);
       ring = el('<div id="tutRing"></div>'); card = el('<div id="tutCard" role="dialog" aria-label="Tutorial"></div>');
       show(0); timer = setInterval(place, 250);
+      Room3D.diniVisit?.(null, { stay: true });
     },
     step: () => i
   };

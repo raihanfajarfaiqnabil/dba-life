@@ -372,7 +372,7 @@ const World3D = (() => {
     const lb = makeLabel(name, sub);
     g.add(lb.sprite);
 
-    return {
+    const av = {
       g, tm, hm, lb,
       hipsG, upperG, headG, hairSpringG,
       aL: leftArm.arm, aR: rightArm.arm, elbL: leftArm.elb, elbR: rightArm.elb,
@@ -382,11 +382,22 @@ const World3D = (() => {
       hairSpringY: new Gfx3D.Spring(0),
       hairSpringTilt: new Gfx3D.Spring(0)
     };
+    if (window.Human) {
+      const mine = typeof P !== 'undefined' && name === P.name;
+      Human.attach(g, av, mine ? Human.myLook() : Human.lookFor(name, gender), { userData: g.userData });
+    }
+    return av;
   }
 
   /* ---------- Anti-Sliding Articulated Locomotion Solver ---------- */
   function updateAvatarLocomotion(av, dt, t, speed, turnVel, accel, isSprinting, onFootstep) {
     if (!av || !av.hipsG) return;
+    if (av.actor) {
+      av.g.position.y = 0;
+      av.actor.play(av.pose || (speed > 0.15 ? (speed > 5 ? 'run' : 'walk') : 'idle'), av.pose ? 1 : speed || 1);
+      if (speed > 0.15 && onFootstep) { av.stepT = (av.stepT || 0) + dt; if (av.stepT > (speed > 5 ? 0.3 : 0.45)) { av.stepT = 0; onFootstep(av.stepSide = !av.stepSide ? 1 : 0); } }
+      return;
+    }
     const h = Math.min(0.05, Math.max(0.001, dt));
     const walkRef = 4.4;
     const moveRatio = Math.min(1.55, speed / walkRef);
@@ -2025,6 +2036,7 @@ const World3D = (() => {
       addEventListener('keyup', e => { keys[e.code] = false; });
     } else {
       updateWorldDayNight(true);
+      if (window.Human) Human.attach(meG, meAv, Human.myLook(), { userData: meG.userData });
       if (meTorsoM && typeof AVATARS !== 'undefined') meTorsoM.color.set(AVATARS[P.avatar] || AVATARS.sky);
       if (meHairM && P.hairColor) { try { meHairM.color.set(P.hairColor); } catch {} }
       if (companionCfg && !companion) spawnCompanion();

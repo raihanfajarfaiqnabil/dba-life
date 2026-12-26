@@ -1284,7 +1284,8 @@ const Room3D = (() => {
     glR.position.set(0.075, 0.23, -0.225); tutorRig.headG.add(glR);
     tutorRig.headG.add(box(0.04, 0.01, 0.01, glassRimM, 0, 0.23, -0.225));
     const tBadge = makeNameBadge('Kak Dini · Tutor');
-    tBadge.sprite.position.set(0, 2.26, 0);
+    tBadge.sprite.position.set(0, 2.08, 0);
+    tBadge.sprite.scale.set(1.05, 0.265, 1);
     tutorRig.root.add(tBadge.sprite);
     tutorRig.root.position.set(TUTOR_POS.x, 0, TUTOR_POS.z);
     tutorRig.root.rotation.y = heading(-1, -0.4);
@@ -1359,6 +1360,7 @@ const Room3D = (() => {
   }
 
   function syncProps() {
+    if (playerRig && window.Human) skinPlayer();
     if (!scene) return;
     const eq = P.equipped || {};
     Object.entries(props).forEach(([k, g]) => { g.visible = !!(P.items && P.items[k]) && eq[k] !== false; });
@@ -2479,6 +2481,7 @@ const Room3D = (() => {
     if (particlePool) particlePool.update(dt);
 
     itemFx(dt, t);
+    driveHumans(dt, t);
     placeCamera(dt, t);
     focusCamera(dt, t);
     window.Incident3D?.tick(THREE, scene, 'r', charG.position, t);
@@ -2512,6 +2515,11 @@ const Room3D = (() => {
     const f = focusJob; f.t += dt;
     if (f.t > f.dur) return unfocus();
     let c, from;
+    if (f.key === 'screen') {
+      const pc = !!props.gamingpc?.visible;
+      c = new THREE.Vector3(0.25, pc ? 1.45 : 1.3, -2.55); from = new THREE.Vector3(0.25, pc ? 1.55 : 1.45, -1.72);
+      cam.position.lerp(from, Math.min(1, f.t * f.t * 1.4)); cam.lookAt(c); _curCam.copy(cam.position); _curLook.copy(c); return;
+    }
     if (f.key === 'me') {
       const r = charG.rotation.y, tall = cam.aspect < 0.85;
       c = new THREE.Vector3(charG.position.x, tall ? 0.05 : 1.05, charG.position.z);
@@ -2578,6 +2586,96 @@ const Room3D = (() => {
     }
     notes = notes.filter(s => { s.userData.age += dt; s.position.y += dt * 0.7; s.material.opacity = 1 - s.userData.age / 1.6; if (s.userData.age < 1.6) return true; scene.remove(s); s.material.map.dispose(); s.material.dispose(); return false; });
     if (state !== 'guitar' && guitarHome && props.guitar) { props.guitar.position.copy(guitarHome.p); props.guitar.rotation.copy(guitarHome.r); guitarHome = null; }
+  }
+
+  /* Tubuh realistis untuk pemain dan Kak Dini */
+  const lastAt = { x: 0, z: 0, tx: 0, tz: 0 };
+  let dini = null, speedNow = 0, diniGreeted = false;
+  function skinPlayer() {
+    if (!playerRig || !charG) return;
+    const items = [...Object.values(handItem || {}), handCup, handPhone].filter(Boolean);
+    Human.attach(charG, playerRig, Human.myLook(), { turn: Math.PI, userData: { player: true }, onReady: actor => {
+      // Benda yang dipegang pindah ke tangan model
+      const hand = actor.hand; if (!hand) return;
+      items.forEach(m => hand.add(m));
+      items.forEach(m => { m.position.set(0.08, -0.02, 0.02); });
+      actor.onRemove = () => items.forEach(m => { elbR.add(m); m.position.set(0, -0.28, -0.09); });
+    } });
+  }
+  function driveHumans(dt, t) {
+    const a = playerRig?.actor;
+    if (a && dt > 0) {
+      const v = Math.hypot(charG.position.x - lastAt.x, charG.position.z - lastAt.z) / dt;
+      speedNow += ((v > 12 ? 0 : v) - speedNow) * Math.min(1, dt * 12);
+      lastAt.x = charG.position.x; lastAt.z = charG.position.z;
+      let anim = 'idle', rate = 1;
+      if ((state === 'walk' || state === 'move') && speedNow > 0.15) { anim = speedNow > 2.8 ? 'run' : 'walk'; rate = speedNow; }
+      else if (state === 'use' && job) anim = ['coffee', 'eat', 'water', 'fridge', 'mie'].includes(job.kind) ? 'drink' : job.kind === 'stretch' ? 'stretch' : job.kind === 'sleep' ? 'yawn' : 'talk';
+      else if (state === 'watch' || state === 'spin' || (seated && state !== 'stretch' && state !== 'wave' && state !== 'dance')) anim = 'sit';
+      else if (state === 'stretch') anim = 'stretch';
+      else if (state === 'wave') anim = 'wave';
+      else if (state === 'dance' || state === 'guitar') anim = 'talk';
+      else if (state === 'sleep' || state === 'lie') rate = 0.25;
+      else if (mood.tired && Math.floor(t / 9) % 3 === 2) anim = 'yawn';
+      a.play(anim, rate);
+      if (a.group.parent !== charG) charG.add(a.group);
+      // Di sofa badan tidak perlu diturunkan seperti rig lama
+      a.group.position.x = 0; a.group.position.z = 0;
+    }
+    driveDini(dt);
+  }
+  // Kak Dini berjalan dari pintu, mendatangi pemain, lalu bicara
+  function diniVisit(done, { stay = false } = {}) {
+    if (!tutorRig || !charG) { done?.(); return; }
+    const root = tutorRig.root;
+    root.visible = true;
+    if (!dini) root.position.set(-3.9, 0, -1.85);
+    const side = charG.position.x > 0 ? -1 : 1, goal = { x: Math.max(-3.6, Math.min(5.6, charG.position.x + side * 1.15)), z: Math.max(-1.2, Math.min(3.8, charG.position.z + 0.75)) };
+    dini = { phase: 'go', goal, t: 0, done, stay };
+    openDoorTemp();
+  }
+  function openDoorTemp() { doorTarget = 1.28; setTimeout(() => { doorTarget = 0; }, 1800); if (typeof beep === 'function') beep('door'); }
+  function diniLeave() { if (dini) dini = { phase: 'back', goal: { x: TUTOR_POS.x, z: TUTOR_POS.z }, t: 0 }; }
+  function driveDini(dt) {
+    const actor = tutorRig?.actor;
+    if (!tutorRig) return;
+    if (!diniGreeted && actor && active) {
+      diniGreeted = true;
+      if (P.named && !$('#creator') && !$('#tutCard') && !$('#storyOverlay')) diniVisit(() => say(`Kak Dini: Halo ${P.name}! Aku sudah datang. Ketuk aku kalau butuh bantuan.`));
+    }
+    if (!dini) { actor?.play('idle'); return; }
+    const root = tutorRig.root; dini.t += dt;
+    if (dini.phase === 'go' || dini.phase === 'back') {
+      const dx = dini.goal.x - root.position.x, dz = dini.goal.z - root.position.z, d = Math.hypot(dx, dz);
+      if (d > 0.12 && dini.t < 9) {
+        const step = Math.min(d, 1.5 * dt); root.position.x += dx / d * step; root.position.z += dz / d * step;
+        turnObj(root, heading(dx, dz), 12, dt); actor?.play('walk', 1.5);
+      } else {
+        root.position.set(dini.goal.x, 0, dini.goal.z);
+        if (dini.phase === 'back') { dini = null; return; }
+        dini.phase = 'talk'; dini.t = 0; dini.done?.();
+      }
+    } else {
+      turnObj(root, heading(charG.position.x - root.position.x, charG.position.z - root.position.z), 8, dt);
+      const speaking = window.speechSynthesis?.speaking;
+      actor?.play(dini.t < 1.6 ? 'wave' : speaking || dini.t < 6 ? 'talk' : 'idle');
+      if (!dini.stay && dini.t > 9 && !speaking) diniLeave();
+    }
+  }
+  /* Duduk di kursi, kamera masuk ke layar, lalu komputer terbuka */
+  function toLaptop(cb) {
+    if (!charG || !active) return cb();
+    if (!seated) perform('laptop');
+    let waited = 0;
+    const wait = setInterval(() => {
+      waited += 100;
+      if (!seated && waited < 6000 && active) return;
+      clearInterval(wait);
+      if (!seated) { getUp(); job = null; walkTarget = null; seated = true; state = 'sit'; }
+      state = 'type'; stateT = 0;
+      focusJob = { key: 'screen', t: 0, dur: 1.5 };
+      setTimeout(cb, 1100);
+    }, 100);
   }
 
   function nearby() {
@@ -2720,6 +2818,8 @@ const Room3D = (() => {
         renderer.shadowMap.enabled = true;
         buildScene();
         markItems();
+        skinPlayer();
+        Human.attach(tutorRig.root, tutorRig, 'dini', { turn: Math.PI, userData: { act: 'tutor' } });
         if (typeof Gfx3D !== 'undefined') {
           pipeline = Gfx3D.createPipeline(renderer, scene, cam, {
             exposure: 1.06, bloomStrength: 0.30, bloomRadius: 0.42, bloomThreshold: 1.08, ssaoRadius: 0.55
@@ -2741,7 +2841,7 @@ const Room3D = (() => {
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
   return {
-    mount, unmount, rest, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
+    mount, unmount, rest, diniVisit, diniLeave, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
     stick(x, y) { input.x = x; input.y = y; },
     key(k, down) { down ? keys.add(k) : keys.delete(k); },

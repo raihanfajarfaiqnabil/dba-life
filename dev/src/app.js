@@ -627,7 +627,7 @@ function hud() {
   <span class="stat" title="Waktu WFH"><i class="fa-regular fa-clock"></i>H${P.day} ${fmtClock(P.minutes)}</span>
   <span class="stat" title="Waktu Bermain"><i class="fa-solid fa-stopwatch"></i><span id="playClock">${fmtPlay(P.playSec)}</span></span>`;
   $('#menuBtn').onclick = () => openMenu();
-  $('#toggle').onclick = () => { if (typeof World3D !== 'undefined' && World3D.isActive()) World3D.exit(); showOS($('#os').style.display !== 'block'); };
+  $('#toggle').onclick = () => { if (typeof World3D !== 'undefined' && World3D.isActive()) World3D.exit(); if ($('#os').style.display === 'block') showOS(false); else openLaptop(); };
   $('#hpBtn').onclick = () => PhoneUI.toggle();
   $('#fsBtn').onclick = () => toggleFullscreen(true);
   $('#acctBtn').onclick = () => openAccount();
@@ -741,7 +741,7 @@ function room() {
 let busyUntil = 0;
 function busy() { if (Date.now() < busyUntil) return true; busyUntil = Date.now() + 3500; return false; }
 const ACT = {
-  laptop: () => showOS(true),
+  laptop: () => openLaptop(),
   takePhone: () => PhoneUI.toggle(),
   tutor: () => window.openMapTutor?.(),
   menu: () => openMenu(),
@@ -983,7 +983,7 @@ function openMenu() {
   m.onclick = e => { if (e.target === m) close(); };
   $('#mIgPromo', m)?.addEventListener('click', () => { close(); window.claimInstagramPromo?.(); });
   $('#mPrem', m).onclick = () => { close(); SmartAd.claimBonus(); };
-  $('#mLap', m).onclick = () => { close(); showOS(true); };
+  $('#mLap', m).onclick = () => { close(); openLaptop(); };
   $('#mHp', m).onclick = () => { close(); PhoneUI.show('home'); };
   $('#mTutor', m).onclick = () => { close(); window.openMapTutor?.(); };
   $('#mMat', m).onclick = () => { close(); launch('materi'); };
@@ -1109,6 +1109,15 @@ function syncWinFull() {
   const osOn = $('#os')?.style.display === 'block';
   const hasMax = osOn && Object.values(open).some(w => w && w.style.display !== 'none' && w.classList.contains('max'));
   document.body.classList.toggle('win-full', !!hasMax);
+}
+// Buka komputer lewat adegan 3D: karakter duduk dan kamera masuk ke layar
+let laptopBusy = false;
+function openLaptop() {
+  if ($('#os').style.display === 'block') return;
+  if (typeof Room3D === 'undefined' || !Room3D.isActive()) return showOS(true);
+  if (laptopBusy) return;
+  laptopBusy = true;
+  Room3D.toLaptop(() => { laptopBusy = false; showOS(true); $('#os').classList.add('from3d'); setTimeout(() => $('#os').classList.remove('from3d'), 700); });
 }
 function showOS(on) {
   $('#os').style.display = on ? 'block' : 'none';

@@ -183,7 +183,7 @@
   function end() {
     if (!mode) return;
     if (mode.prop) W.scene.remove(mode.prop);
-    mode = null; W.meG.visible = true;
+    mode = null; W.meG.visible = true; W.meAv.pose = null;
   }
 
   async function ride() {
@@ -228,6 +228,7 @@
       if (!mode) return;
       mode.t += dt;
       const av = W.meAv, cam = W.cam;
+      av.pose = mode.kind === 'sit' ? 'sit' : mode.kind === 'scan' ? 'talk' : null;
       if (mode.kind === 'sit') {
         W.teleport(mode.x, mode.z, mode.rot);
         av.hipsG.position.y = 0.5; av.lL.rotation.x = av.lR.rotation.x = -1.5; av.kneeL.rotation.x = av.kneeR.rotation.x = 1.5;

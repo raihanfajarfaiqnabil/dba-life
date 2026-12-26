@@ -150,17 +150,22 @@
     const old = P.name === 'DBA Junior' ? '' : P.name;
     d.innerHTML = `<h3><i class="fa-solid fa-user-pen"></i> Buat karaktermu</h3>
       <label>Nama<input maxlength="16" placeholder="Tulis namamu" value="${esc(old)}" autocomplete="off"></label>
+      <b>Pilih karakter</b><div class="looks">${Human.LOOKS.map(([k, n]) => `<button data-look="${k}"><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${n}</span></button>`).join('')}</div>
+      <details class="classic"><summary>Gaya kartun klasik</summary>
+      <button data-look="klasik">Pakai karakter kartun</button>
       <div class="row"><button data-g="m"><i class="fa-solid fa-mars"></i> Cowok</button><button data-g="f"><i class="fa-solid fa-venus"></i> Cewek</button></div>
       <b>Model rambut</b><div class="row">${HAIR.map(([k, n]) => `<button data-hs="${k}">${n}</button>`).join('')}</div>
       <b>Warna rambut</b><div class="swatches">${COLORS.map(c => `<button data-hc="${c}" style="background:${c}" aria-label="Warna rambut ${c}"></button>`).join('')}</div>
       <b>Warna baju</b><div class="swatches">${Object.entries(AVATARS).map(([k, c]) => `<button data-av="${k}" style="background:${c}" aria-label="${k}"></button>`).join('')}</div>
+      </details>
       <button class="pri" data-ok>Mulai main</button>`;
     document.body.append(d);
     let tries = 0;
     const look = () => { if (!$('#creator')) return; if (Room3D.isActive() && Room3D.position()) { Room3D.stage(); Room3D.syncProps(); Room3D.focus('me'); } else if (tries++ < 60) setTimeout(look, 500); };
     look();
-    const mark = () => $$('[data-hs],[data-hc],[data-av],[data-g]', d).forEach(b => b.classList.toggle('on', !!(b.dataset.hs === (P.hairStyle || 'short') || b.dataset.hc === (P.hairColor || '#231712') || b.dataset.av === (P.avatar || 'sky') || (b.dataset.g && b.dataset.g === P.gender))));
+    const mark = () => $$('[data-hs],[data-hc],[data-av],[data-g],[data-look]', d).forEach(b => b.classList.toggle('on', !!(b.dataset.look === (P.look || (P.gender === 'f' ? 'f1' : 'm1')) || b.dataset.hs === (P.hairStyle || 'short') || b.dataset.hc === (P.hairColor || '#231712') || b.dataset.av === (P.avatar || 'sky') || (b.dataset.g && b.dataset.g === P.gender))));
     const apply = () => { Room3D.syncProps(); save(); mark(); };
+    $$('[data-look]', d).forEach(b => b.onclick = () => { P.look = b.dataset.look; if (P.look !== 'klasik') P.gender = P.look[0]; apply(); });
     $$('[data-g]', d).forEach(b => b.onclick = () => { P.gender = b.dataset.g; P.hairStyle = P.gender === 'f' ? 'ponytail' : 'short'; apply(); });
     $$('[data-hs]', d).forEach(b => b.onclick = () => { P.hairStyle = b.dataset.hs; apply(); });
     $$('[data-hc]', d).forEach(b => b.onclick = () => { P.hairColor = b.dataset.hc; apply(); });

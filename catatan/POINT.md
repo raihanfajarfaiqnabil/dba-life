@@ -101,3 +101,10 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - Selesai: dev/src/town3d.js (interior, bianglala, mengemudi), buat karakter dan menu berkelompok di home.js.
 - Masih berupa panel: ujian/tugas di laptop, HP, toko OS, tagihan, absen kantor, ajak teman. Orang masih low poly (perlu aset GLB berlisensi).
 - Diuji di browser headless (1000x620 dan 390x780). Belum HP asli.
+
+## Tahap 32 (26 Des 2026)
+- Permintaan: kamar 3D yang bisa dikelilingi, buka laptop secara 3D, tidur, Kak Dini datang dan bicara, karakter manusia realistis (bukan patung).
+- Dikerjakan: dev/src/human.js (model Rocketbox + animasi), Human.attach pada rig lama, Room3D.toLaptop/diniVisit, pilihan karakter P.look (m1-m3, f1-f3, klasik).
+- Aset: Microsoft Rocketbox Avatar Library (MIT). Wajib sertakan docs/assets/chars/LICENSE.txt.
+- Diuji di browser tanpa kartu grafis (desktop dan ukuran HP). Belum diuji di HP asli dan suara asli.
+- Belum: adegan tidur/duduk memakai pose sederhana (belum ada animasi naik ke kasur); benda di tangan belum pas sempurna dengan jari.
