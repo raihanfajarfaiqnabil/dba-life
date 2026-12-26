@@ -194,6 +194,11 @@ const Gfx3D = (() => {
         bp.strokeStyle = 'rgb(55,55,55)'; bp.lineWidth = 2;
         bp.strokeRect(1, 1, sz - 2, sz - 2);
       }
+      for (let i = 0; i < 2600; i++) {   // butiran kasar agar permukaan terlihat bertekstur
+        const x = rand() * sz, y = rand() * sz, v = (rand() - 0.5) * 70, q = 1 + rand() * 1.6;
+        d.fillStyle = rgbStr(r + v, g + v, b + v, 0.22); d.fillRect(x, y, q, q);
+        bp.fillStyle = rgbStr(128 + v * 1.6, 128 + v * 1.6, 128 + v * 1.6, 0.55); bp.fillRect(x, y, q, q);
+      }
     } else if (preset === 'fabric' || preset === 'rug') {
       const step = preset === 'rug' ? 4 : 6;
       for (let y = 0; y < sz; y += step) {
@@ -257,10 +262,19 @@ const Gfx3D = (() => {
         const rv = baseRough + (rand() - 0.5) * 40;
         rg.fillStyle = rgbStr(rv, rv, rv, 0.35); rg.fillRect(x, y, 3, 3);
       }
+      for (let i = 0; i < 520; i++) {   // kerikil dan retakan
+        const x = rand() * sz, y = rand() * sz, v = 20 + rand() * 75, q = 1.5 + rand() * 3;
+        d.fillStyle = `rgba(${80 + v},${86 + v},${98 + v},0.25)`; d.beginPath(); d.ellipse(x, y, q, q * 0.7, rand() * 3, 0, 7); d.fill();
+      }
       // Jejak aus ban halus
       d.fillStyle = 'rgba(0,0,0,0.12)'; d.fillRect(0, sz * 0.22, sz, sz * 0.14); d.fillRect(0, sz * 0.64, sz, sz * 0.14);
       rg.fillStyle = 'rgba(150,150,150,0.28)'; rg.fillRect(0, sz * 0.22, sz, sz * 0.14); rg.fillRect(0, sz * 0.64, sz, sz * 0.14);
     } else if (preset === 'grass' || preset === 'foliage') {
+      for (let i = 0; i < 70; i++) {   // petak terang-gelap dan tanah
+        const x = rand() * sz, y = rand() * sz, rad = 6 + rand() * 20, soil = preset === 'grass' && i % 9 === 0, v = (rand() - 0.5) * 50;
+        d.fillStyle = soil ? 'rgba(126,92,56,0.35)' : rgbStr(r + v * 0.8, g + v, b + v * 0.3, 0.3);
+        d.beginPath(); d.ellipse(x, y, rad, rad * 0.65, rand() * 3, 0, 7); d.fill();
+      }
       for (let i = 0; i < 1100; i++) {
         const x = rand() * sz, y = rand() * sz, v = (rand() - 0.5) * 38;
         d.fillStyle = rgbStr(r + v * 0.7, g + v, b + v * 0.5, 0.45);

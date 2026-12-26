@@ -619,3 +619,9 @@ body:has(#studio) #gerakBar{display:none}
 #studio .st-tools{max-width:96vw;flex-wrap:wrap;justify-content:center}
 #aiFab{top:360px!important}
 @media (max-height:520px){#aiFab{top:136px!important;right:140px!important}#say{right:124px!important;max-width:min(36vw,260px)!important}}
+#miniMap{pointer-events:auto!important;cursor:pointer}
+#bigMap{position:fixed;inset:0;z-index:75;display:flex;align-items:center;justify-content:center;background:rgba(3,7,18,.72)}
+#bigMap[hidden]{display:none}
+#bigMap>div{width:min(92vw,110vh,780px);color:#e2e8f0;font-size:13px}
+#bigMap canvas{width:100%;height:auto;cursor:crosshair;touch-action:none}
+#bigMap .row{align-items:center;gap:8px;margin-top:8px}#bigMap span{flex:1}

@@ -138,3 +138,9 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - Tetap: foto orang asli TIDAK dipakai sebagai acuan karakter; adegan 18+ tetap sopan.
 - Selesai: dev/src/dunia.js (peta, jongkok/ekspresi, kurir), ekspresi di human.js, menu cepat disembunyikan, laptop hanya di kamar.
 - Belum: laut/pantai, masuk rumah tetangga, animasi kunci, tekstur daun/tanah/rumput dan rumah mewah, cari pacar sebagai aplikasi di HP/laptop, jongkok di luar rumah. 120fps tergantung layar & perangkat (belum diukur di HP asli).
+
+## Tahap 38 (26 Des 2026)
+Permintaan: karakter wanita Asia muda yang cantik, outfit, peta bisa ditandai, tekstur asli di dalam/luar rumah, grafik lebih baik.
+Dikerjakan: 4 karakter baru (library Rocketbox, MIT), 3 warga baru, rok panjang, 2 kacamata, peta besar + tanda, tekstur daun/genteng/trotoar/aspal/rumput/dinding/kasur.
+Catatan: foto orang pada referensi tidak dipakai sebagai acuan karakter. Simpanan lama tetap memakai tampilan lama (ganti lewat menu atas > Nama & karakter).
+Belum: laut/pantai, masuk rumah lain, animasi kunci, interior mobil, jongkok di luar, hijab masih sederhana, belum diuji di HP asli.

@@ -631,8 +631,8 @@ const Room3D = (() => {
     scene.add(rugBorder);
 
     const w0 = WALLS.navy;
-    wallBackM = pbrMat(w0.preset, w0.c[0], { repeatX: 4, repeatY: 2, roughness: 0.92, metalness: 0.03, bumpScale: 0.02 });
-    wallLeftM = pbrMat(w0.preset, w0.c[1], { repeatX: 3, repeatY: 2, roughness: 0.92, metalness: 0.03, bumpScale: 0.02 });
+    wallBackM = pbrMat(w0.preset, w0.c[0], { repeatX: 4, repeatY: 2, roughness: 0.92, metalness: 0.03, bumpScale: 0.09 });
+    wallLeftM = pbrMat(w0.preset, w0.c[1], { repeatX: 3, repeatY: 2, roughness: 0.92, metalness: 0.03, bumpScale: 0.09 });
     lastWallKey = 'navy';
     scene.add(box(11.18, 4.0, 0.18, wallBackM, ROOM.cx, 1.9, -3.59));
     scene.add(box(0.18, 4.0, 8.0, wallLeftM, -4.59, 1.9, ROOM.cz));
@@ -830,6 +830,18 @@ const Room3D = (() => {
     const bedG = new THREE.Group();
     bedG.add(box(1.75, 0.38, 2.7, pbrMat('wood', 0x475569, { repeatX: 2, repeatY: 2 }), 0, 0.19, 0));
     bedG.add(box(1.65, 0.22, 2.58, pbrMat('fabric', 0xf1f5f9, { repeatX: 2, repeatY: 3, roughness: 0.9 }), 0, 0.49, 0));
+    { // selimut berjahit kotak dengan motif
+      const c = document.createElement('canvas'); c.width = 256; c.height = 384;
+      const q = c.getContext('2d'); q.fillStyle = '#31589c'; q.fillRect(0, 0, 256, 384);
+      for (let y = 0; y < 384; y += 64) for (let x = 0; x < 256; x += 64) {
+        const g2 = q.createRadialGradient(x + 32, y + 32, 4, x + 32, y + 32, 44); g2.addColorStop(0, 'rgba(160,195,255,.45)'); g2.addColorStop(1, 'rgba(8,20,55,.55)');
+        q.fillStyle = g2; q.fillRect(x, y, 64, 64);
+        q.strokeStyle = 'rgba(235,242,255,.6)'; q.setLineDash([5, 4]); q.strokeRect(x + 1, y + 1, 62, 62);
+        q.fillStyle = 'rgba(235,242,255,.55)'; for (let k = 0; k < 4; k++) { q.beginPath(); q.ellipse(x + 32 + Math.cos(k * 1.571) * 8, y + 32 + Math.sin(k * 1.571) * 8, 6, 3, k * 1.571, 0, 7); q.fill(); }
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      bedG.add(box(1.7, 0.07, 1.75, new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.6, roughness: 0.92 }), 0, 0.625, 0.42));
+    }
     bedG.add(box(1.68, 0.18, 1.75, pbrMat('fabric', 0x2563eb, { repeatX: 2, repeatY: 2, roughness: 0.92 }), 0, 0.56, 0.42));
     bedG.add(box(1.1, 0.16, 0.5, pbrMat('fabric', 0xffffff, { roughness: 0.88 }), 0, 0.66, -0.95));
     bedG.add(box(1.78, 0.9, 0.14, pbrMat('wood', 0x334155, { repeatX: 2 }), 0, 0.45, -1.35));
@@ -3096,7 +3108,7 @@ const Room3D = (() => {
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
   return {
-    actor: () => playerRig?.actor, stand: () => { if (seated || state === 'sit') { getUp(); state = 'stand'; job = null; walkTarget = null; } },
+    scene: () => scene, actor: () => playerRig?.actor, stand: () => { if (seated || state === 'sit') { getUp(); state = 'stand'; job = null; walkTarget = null; } },
     mount, unmount, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
     stick(x, y) { input.x = x; input.y = y; },

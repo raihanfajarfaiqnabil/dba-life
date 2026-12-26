@@ -16,6 +16,9 @@ const NPCS = {
   w_dinda: { name: 'Dinda', partner: true, gender: 'perempuan', gaya: '23 tahun, barista. Ceria, ramai, suka bercerita tentang kopi dan pelanggan.' },
   w_yoga: { name: 'Yoga', partner: true, gender: 'laki-laki', gaya: '24 tahun, desainer anak skena. Jahil, suka melucu, tetapi serius saat pasangan sedih.' },
   w_wulan: { name: 'Mbak Wulan', partner: true, gender: 'perempuan', gaya: '26 tahun, pengrajin batik. Kalem, sabar, kadang menyelipkan kata bahasa Jawa halus.' },
+  w_yuki: { name: 'Yuki', partner: true, gender: 'perempuan', gaya: '22 tahun, mahasiswi pertukaran dari Jepang. Sopan dan pemalu, sedang belajar bahasa Indonesia.' },
+  w_meilin: { name: 'Mei Lin', partner: true, gender: 'perempuan', gaya: '24 tahun, data analyst dari Singapura. Ceria, teliti, sesekali menyelipkan bahasa Inggris.' },
+  w_hana: { name: 'Hana', partner: true, gender: 'perempuan', gaya: '23 tahun, fotografer dari Korea. Jahil, spontan, suka memotret momen.' },
   w_arif: { name: 'Mas Arif', partner: true, gender: 'laki-laki', gaya: '27 tahun, driver ojol. Ramah, apa adanya, pekerja keras, suka membawakan makanan.' }
 };
 

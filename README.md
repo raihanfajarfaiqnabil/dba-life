@@ -107,6 +107,13 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 38
+- Empat karakter wanita Asia dewasa baru (Citra, Yuki, Mei Lin, Hana); karakter lama disegarkan (kulit, riasan tipis, warna mata).
+- Tiga warga baru dewasa: Yuki, Mei Lin, Hana (obrolan AI sesuai sifat).
+- Rok panjang, kacamata kotak, dan kacamata hitam; pencahayaan pratinjau lebih terang.
+- Peta mini bisa diketuk untuk diperbesar dan ditandai; tanda muncul sebagai tiang cahaya di 3D.
+- Tekstur: daun pohon, genteng, trotoar conblock, aspal, rumput, plester dinding, dan selimut kasur.
+
 ## Tahap 37: Jelajah tanpa menu cepat
 
 - Tombol Menu cepat dihapus. Benda dipakai dengan mendekatinya; fitur lain ada di HP, laptop, dan tombol menu di header.

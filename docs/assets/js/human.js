@@ -1,8 +1,8 @@
 /* ---------- Manusia 3D realistis (Microsoft Rocketbox, lisensi MIT: assets/chars/LICENSE.txt) ---------- */
 window.Human = (() => {
   const BASE = 'assets/chars/';
-  const LOOKS = [['m1', 'Raka'], ['m2', 'Bima'], ['m3', 'Dimas'], ['f1', 'Sinta'], ['f2', 'Ayu'], ['f3', 'Nisa']];
-  const MALE = ['m1', 'm2', 'm3'], FEMALE = ['f1', 'f2', 'f3'];
+  const LOOKS = [['f4', 'Citra · Indonesia'], ['f5', 'Yuki · Jepang'], ['f6', 'Mei Lin · Singapura'], ['f7', 'Hana · Korea'], ['f1', 'Sinta'], ['f2', 'Ayu'], ['f3', 'Nisa'], ['m1', 'Raka'], ['m2', 'Bima'], ['m3', 'Dimas']];
+  const MALE = ['m1', 'm2', 'm3'], FEMALE = ['f4', 'f5', 'f6', 'f7', 'f1', 'f2', 'f3'];
   let libs = null;
   const models = {}, clipSets = {};
   const lib = () => libs ||= Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')])
@@ -23,9 +23,9 @@ window.Human = (() => {
   function lookFor(name, gender) {
     if (/dini/i.test(name)) return 'dini';
     const female = /^(f|female|perempuan)$/.test(gender || '');
-    return (female ? FEMALE : MALE)[hash(name) % 3];
+    const list = female ? FEMALE : MALE; return list[hash(name) % list.length];
   }
-  const myLook = () => P.look === 'klasik' ? null : P.look || (P.gender === 'f' ? 'f1' : 'm1');
+  const myLook = () => P.look === 'klasik' ? null : P.look || (P.gender === 'm' ? 'm1' : 'f4');
 
   /* Pasang tubuh realistis pada rig lama. Rig lama tetap mengatur posisi, rotasi, dan klik. */
   async function attach(host, rig, id, opts = {}) {

@@ -18,8 +18,9 @@ window.Studio = (() => {
     hemi = new T.HemisphereLight('#eaf2ff', '#4a4038', 1.9); scene.add(hemi);
     key = new T.DirectionalLight('#fff1dd', 2.2); key.position.set(1.6, 3, 2.4); key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 2.5, bottom: -1, near: .5, far: 8 }); key.shadow.bias = -.0005;
-    const rim = new T.DirectionalLight('#7cc4ff', 1.6); rim.position.set(-2, 2.2, -2);
-    scene.add(key, rim);
+    const rim = new T.DirectionalLight('#cfe4ff', .7); rim.position.set(-2, 2.2, -2);
+    const fill = new T.DirectionalLight('#fff6ee', 1.25); fill.position.set(-.4, 1.7, 3.5);
+    scene.add(key, rim, fill);
     const floor = new T.Mesh(new T.CylinderGeometry(.75, .8, .08, 64), new T.MeshStandardMaterial({ color: '#1e2c49', roughness: .5, metalness: .2 }));
     floor.position.y = -.04; floor.receiveShadow = true;
     const ring = new T.Mesh(new T.TorusGeometry(.76, .008, 8, 80), new T.MeshBasicMaterial({ color: '#38bdf8' }));
@@ -58,7 +59,7 @@ window.Studio = (() => {
     const T = window.THREE;
     Scenery.dispose(scenery); scenery = Scenery.build(T, P.backdrop || 'senja'); scene.add(scenery.group);
     scene.background = scenery.sky; scene.fog = new T.Fog(...scenery.fog);
-    const [c, x, y, z] = scenery.sun; key.color.set(c); key.position.set(x, y, Math.abs(z)); hemi.color.set(scenery.hemi[0]); hemi.groundColor.set(scenery.hemi[1]);
+    const [c, x, y, z] = scenery.sun; key.color.set(c).lerp(new T.Color('#ffffff'), .55); key.position.set(x, y, Math.abs(z)); hemi.color.set(scenery.hemi[0]).lerp(new T.Color('#ffffff'), .5); hemi.groundColor.set(scenery.hemi[1]);
     disc.visible = false;
   }
   function nextBackdrop() {

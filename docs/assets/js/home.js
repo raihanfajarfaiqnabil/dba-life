@@ -166,7 +166,7 @@
     let tries = 0;
     const look = () => { if (!$('#creator')) return; if (Room3D.isActive() && Room3D.position()) { Room3D.stage(); Room3D.syncProps(); Room3D.focus('me'); } else if (tries++ < 60) setTimeout(look, 500); };
     look();
-    const mark = () => $$('[data-hs],[data-hc],[data-av],[data-g],[data-look]', d).forEach(b => b.classList.toggle('on', !!(b.dataset.look === (P.look || (P.gender === 'f' ? 'f1' : 'm1')) || b.dataset.hs === (P.hairStyle || 'short') || b.dataset.hc === (P.hairColor || '#231712') || b.dataset.av === (P.avatar || 'sky') || (b.dataset.g && b.dataset.g === P.gender))));
+    const mark = () => $$('[data-hs],[data-hc],[data-av],[data-g],[data-look]', d).forEach(b => b.classList.toggle('on', !!(b.dataset.look === (P.look || (P.gender === 'm' ? 'm1' : 'f4')) || b.dataset.hs === (P.hairStyle || 'short') || b.dataset.hc === (P.hairColor || '#231712') || b.dataset.av === (P.avatar || 'sky') || (b.dataset.g && b.dataset.g === P.gender))));
     const show = changed => window.Studio?.set(Human.myLook(), () => Warga.myStyle(), changed);
     const apply = () => { Room3D.syncProps(); save(); mark(); show(); };
     $$('[data-look]', d).forEach(b => b.onclick = () => { P.look = b.dataset.look; if (P.look !== 'klasik') P.gender = P.look[0]; apply(); });

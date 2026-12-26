@@ -30,13 +30,46 @@
 
   /* Peta mini kanan atas */
   const map = Object.assign(document.createElement('canvas'), { id: 'miniMap', width: 260, height: 200 });
-  map.setAttribute('aria-label', 'Peta');
+  map.setAttribute('aria-label', 'Peta, ketuk untuk menandai tujuan'); map.tabIndex = 0;
   document.body.append(map);
   const ROOM = [-4.5, 6.5, -3.5, 4.5];
   const PLACES = [[0.25, -2.4, 'Laptop'], [-3.4, 1.65, 'Kasur'], [-4.0, -0.55, 'Lemari'], [-4.2, -1.9, 'Pintu'], [5.6, 0.3, 'Dapur']];
   const NAMES = { home: 'Rumah', cafe: 'Kafe', office: 'Kantor', mall: 'Mall', wisata: 'Wisata', pond: 'Kolam' };
+  /* Peta besar: ketuk untuk menandai tujuan */
+  const big = Object.assign(document.createElement('div'), { id: 'bigMap', hidden: true });
+  big.innerHTML = '<div><canvas width="780" height="600"></canvas><div class="row"><span>Ketuk peta untuk menandai tujuan.</span><button data-hapus>Hapus tanda</button><button data-tutup class="pri">Tutup</button></div></div>';
+  document.body.append(big);
+  const bigC = big.querySelector('canvas');
+  let view = null, beacon = null;
+  map.onclick = () => { big.hidden = false; draw(); };
+  map.onkeydown = e => { if (e.key === 'Enter') map.onclick(); };
+  big.querySelector('[data-tutup]').onclick = () => big.hidden = true;
+  big.querySelector('[data-hapus]').onclick = () => { delete P.tanda; save(); draw(); };
+  big.onclick = e => { if (e.target === big) big.hidden = true; };
+  bigC.onclick = e => {
+    if (!view) return;
+    const r = bigC.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * bigC.width, py = (e.clientY - r.top) / r.height * bigC.height, k = bigC.width / 260;
+    const x = view.box[0] + (px / k - 10) / (260 - 20) * (view.box[1] - view.box[0]), z = view.box[2] + (py / k - 28) / (200 - 38) * (view.box[3] - view.box[2]);
+    P.tanda = { at: view.id, x: Math.max(view.box[0], Math.min(view.box[1], x)), z: Math.max(view.box[2], Math.min(view.box[3], z)) };
+    save(); beep('click'); draw();
+  };
+  // tiang cahaya di dunia 3D pada titik yang ditandai
+  function pin(mark) {
+    const scene = mark && (mark.at === 'world' ? World3D.ctx()?.scene : Room3D.scene?.());
+    if (!scene || !window.THREE) { beacon?.parent?.remove(beacon); return; }
+    if (!beacon) {
+      const T = window.THREE, m = new T.MeshBasicMaterial({ color: '#fb7185', transparent: true, opacity: .5, depthWrite: false });
+      beacon = new T.Group();
+      const post = new T.Mesh(new T.CylinderGeometry(.05, .05, 2.2, 10), m); post.position.y = 1.1;
+      const ring = new T.Mesh(new T.TorusGeometry(.34, .035, 8, 40), m); ring.rotation.x = Math.PI / 2; ring.position.y = .09;
+      const tip = new T.Mesh(new T.ConeGeometry(.17, .34, 16), m); tip.rotation.x = Math.PI; tip.position.y = 2.35;
+      beacon.add(post, ring, tip); beacon.traverse(o => o.raycast = () => {});
+    }
+    beacon.position.set(mark.x, 0, mark.z);
+    if (beacon.parent !== scene) scene.add(beacon);
+  }
   function draw() {
-    const g = map.getContext('2d'), W = map.width, H = map.height;
+    const W = 260, H = 200;
     let at, box, places, title;
     if (inWorld()) {
       const pos = World3D.ctx()?.pos; if (!pos) return (map.hidden = true);
@@ -48,14 +81,27 @@
       box = ROOM; places = PLACES; title = 'Kamar';
     } else return (map.hidden = true);
     map.hidden = false;
+    view = { id: inWorld() ? 'world' : 'room', box };
+    let mark = P.tanda?.at === view.id && !(at.z > 40) ? P.tanda : null;
+    if (mark && Math.hypot(mark.x - at.x, mark.z - at.z) < (view.id === 'world' ? 1.4 : .7)) { delete P.tanda; mark = null; save(); toast('Kamu sampai di tempat yang ditandai.'); beep('ok'); }
+    pin(mark);
     const X = x => 10 + (x - box[0]) / (box[1] - box[0]) * (W - 20), Y = z => 28 + (z - box[2]) / (box[3] - box[2]) * (H - 38);
-    g.clearRect(0, 0, W, H);
-    g.fillStyle = 'rgba(8,14,28,.72)'; g.beginPath(); g.roundRect(0, 0, W, H, 22); g.fill();
-    g.font = 'bold 18px system-ui,sans-serif'; g.fillStyle = '#7dd3fc'; g.textAlign = 'left'; g.fillText(title, 14, 21);
-    g.strokeStyle = 'rgba(148,163,184,.6)'; g.lineWidth = 2; g.strokeRect(10, 28, W - 20, H - 38);
-    g.font = '15px system-ui,sans-serif'; g.textAlign = 'center';
-    for (const [x, z, n] of places) { g.fillStyle = '#facc15'; g.beginPath(); g.arc(X(x), Y(z), 4.5, 0, 7); g.fill(); g.fillStyle = '#e2e8f0'; g.fillText(n, Math.max(30, Math.min(W - 30, X(x))), Math.min(H - 6, Y(z) + 18)); }
-    g.fillStyle = '#34d399'; g.strokeStyle = '#fff'; g.beginPath(); g.arc(Math.max(12, Math.min(W - 12, X(at.x))), Math.max(30, Math.min(H - 12, Y(at.z))), 7, 0, 7); g.fill(); g.stroke();
+    for (const cv of big.hidden ? [map] : [map, bigC]) {
+      const g = cv.getContext('2d'); g.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = 'rgba(8,14,28,.8)'; g.beginPath(); g.roundRect(0, 0, W, H, 14); g.fill();
+      g.font = 'bold 15px system-ui,sans-serif'; g.fillStyle = '#7dd3fc'; g.textAlign = 'left';
+      g.fillText(mark ? `${title} · tanda ${Math.round(Math.hypot(mark.x - at.x, mark.z - at.z))} m` : title, 14, 20);
+      g.strokeStyle = 'rgba(148,163,184,.6)'; g.lineWidth = 1.5; g.strokeRect(10, 28, W - 20, H - 38);
+      if (view.id === 'world') { g.fillStyle = 'rgba(100,116,139,.55)'; g.fillRect(10, Y(2.9), W - 20, Y(8.1) - Y(2.9)); }
+      g.font = '13px system-ui,sans-serif'; g.textAlign = 'center';
+      for (const [x, z, n] of places) { g.fillStyle = '#facc15'; g.beginPath(); g.arc(X(x), Y(z), 4, 0, 7); g.fill(); g.fillStyle = '#e2e8f0'; g.fillText(n, Math.max(30, Math.min(W - 30, X(x))), Math.min(H - 6, Y(z) + 16)); }
+      if (mark) {
+        g.strokeStyle = '#fb7185'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(at.x), Y(at.z)); g.lineTo(X(mark.x), Y(mark.z)); g.stroke(); g.setLineDash([]);
+        g.fillStyle = '#fb7185'; g.beginPath(); g.arc(X(mark.x), Y(mark.z), 6, 0, 7); g.fill();
+      }
+      g.fillStyle = '#34d399'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(Math.max(12, Math.min(W - 12, X(at.x))), Math.max(30, Math.min(H - 12, Y(at.z))), 6, 0, 7); g.fill(); g.stroke();
+    }
   }
   setInterval(draw, 250);
 

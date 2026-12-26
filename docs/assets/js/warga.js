@@ -9,13 +9,16 @@ window.Warga = (() => {
     { id: 'w_bagas', name: 'Bagas', age: 17, who: 'Siswa SMK', g: 'm', look: 'm2', style: seragam('smk', { body: { h: .95 } }), sifat: 'jahil', x: -7.4, z: 3.4 },
     { id: 'w_salsa', name: 'Salsa', age: 16, who: 'Siswi SMK', g: 'f', look: 'f3', style: seragam('pramuka', { body: { h: .92 } }), sifat: 'pemalu', x: -10.4, z: 3.6 },
     { id: 'w_rizky', name: 'Rizky', age: 15, who: 'Siswa SMA', g: 'm', look: 'm1', style: seragam('pramuka', { body: { h: .92 } }), sifat: 'penurut', x: 9.6, z: 2.4 },
-    { id: 'w_aulia', name: 'Aulia', age: 20, who: 'Mahasiswi Informatika', g: 'f', look: 'f2', style: { outfit: 'almabiru', hijab: 'segiempat', hijabColor: '#f4f1ea' }, sifat: 'baik', x: -3.6, z: 4.6 },
+    { id: 'w_aulia', name: 'Aulia', age: 20, who: 'Mahasiswi Informatika', g: 'f', look: 'f4', style: { outfit: 'almabiru', hijab: 'segiempat', hijabColor: '#f4f1ea' }, sifat: 'baik', x: -3.6, z: 4.6 },
     { id: 'w_fajar', name: 'Fajar', age: 21, who: 'Mahasiswa Sistem Informasi', g: 'm', look: 'm1', style: { outfit: 'almakun', acc: ['kacamata'] }, sifat: 'cuek', x: 3.4, z: 4.8 },
-    { id: 'w_nabila', name: 'Nabila', age: 22, who: 'Mahasiswi DKV', g: 'f', look: 'f3', style: { outfit: 'bumi' }, sifat: 'pemarah', x: 11, z: 1.6 },
-    { id: 'w_dinda', name: 'Dinda', age: 23, who: 'Barista', g: 'f', look: 'f1', style: { outfit: 'kue' }, sifat: 'ceria', x: -12, z: 1.4 },
+    { id: 'w_nabila', name: 'Nabila', age: 22, who: 'Mahasiswi DKV', g: 'f', look: 'f7', style: { outfit: 'bumi', acc: ['kacamata'] }, sifat: 'pemarah', x: 11, z: 1.6 },
+    { id: 'w_dinda', name: 'Dinda', age: 23, who: 'Barista', g: 'f', look: 'f5', style: { outfit: 'kue', skirt: 'panjang' }, sifat: 'ceria', x: -12, z: 1.4 },
     { id: 'w_yoga', name: 'Yoga', age: 24, who: 'Desainer (anak skena)', g: 'm', look: 'm2', style: { outfit: 'skena', acc: ['kalung', 'topi'] }, sifat: 'jahil', x: -2.2, z: 5.6 },
-    { id: 'w_wulan', name: 'Mbak Wulan', age: 26, who: 'Pengrajin batik', g: 'f', look: 'f2', style: { outfit: 'mega', hijab: 'pashmina', hijabColor: '#1e3a6e' }, sifat: 'penurut', x: 2.4, z: 5.4 },
+    { id: 'w_wulan', name: 'Mbak Wulan', age: 26, who: 'Pengrajin batik', g: 'f', look: 'f6', style: { outfit: 'mega', hijab: 'pashmina', hijabColor: '#1e3a6e' }, sifat: 'penurut', x: 2.4, z: 5.4 },
     { id: 'w_arif', name: 'Mas Arif', age: 27, who: 'Driver ojol', g: 'm', look: 'm1', style: { outfit: 'ojol', acc: ['topi'] }, sifat: 'baik', x: 12.6, z: 3.2 },
+    { id: 'w_yuki', name: 'Yuki', age: 22, who: 'Mahasiswi pertukaran dari Jepang', g: 'f', look: 'f5', style: { outfit: 'sage', skirt: 'panjang' }, sifat: 'pemalu', x: -5.8, z: 5.2 },
+    { id: 'w_meilin', name: 'Mei Lin', age: 24, who: 'Data analyst dari Singapura', g: 'f', look: 'f6', style: { outfit: 'kantor', acc: ['kacamata_kotak'] }, sifat: 'ceria', x: 5.2, z: 4.2 },
+    { id: 'w_hana', name: 'Hana', age: 23, who: 'Fotografer dari Korea', g: 'f', look: 'f7', style: { outfit: 'denim' }, sifat: 'jahil', x: 0.6, z: 6.2 },
     { id: 'w_pakrt', name: 'Pak RT', age: 52, who: 'Ketua RT', g: 'm', look: 'm3', style: { outfit: 'kawung', acc: ['peci'] }, sifat: 'pemarah', x: 6.8, z: 2.0 }
   ];
   const SIFAT = {
@@ -120,7 +123,7 @@ window.Warga = (() => {
   function openStyle(onClose) {
     if ($('#stylePanel')) return;
     const W = Wardrobe, st = P.style ||= {}, d = document.createElement('div'); d.id = 'stylePanel';
-    const isF = (P.look || (P.gender === 'f' ? 'f1' : 'm1'))[0] === 'f';
+    const isF = (P.look || (P.gender === 'm' ? 'm1' : 'f4'))[0] === 'f';
     const swatch = (key, list) => `<div class="swatches"><button data-k="${key}" data-v="" title="Sesuai outfit"><i class="fa-solid fa-rotate-left"></i></button>${list.map(c => `<button data-k="${key}" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`;
     const groups = {}; for (const [k, o] of Object.entries(W.OUTFITS)) (groups[o[1]] ||= []).push([k, o[0]]);
     d.innerHTML = `<div class="row"><b style="flex:1"><i class="fa-solid fa-shirt"></i> Baju & badan</b><button class="pri" data-x>Selesai</button></div>
@@ -128,6 +131,7 @@ window.Warga = (() => {
       <details><summary>Warna atasan & celana</summary><small>Atasan</small>${swatch('top', W.HIJAB_COLORS.concat('#c8102e', '#12a150'))}<small>Celana / rok</small>${swatch('bottom', W.HIJAB_COLORS.concat('#33507d', '#14151a'))}</details>
       <details><summary>Sepatu & kaos kaki</summary><small>Sepatu</small>${swatch('shoes', W.SHOES)}<small>Kaos kaki</small>${swatch('sock', W.SOCKS)}</details>
       ${isF ? `<details><summary>Hijab / jilbab</summary><div class="chips">${W.HIJAB.map(([k, n]) => `<button data-k="hijab" data-v="${k}">${n}</button>`).join('')}</div>${swatch('hijabColor', W.HIJAB_COLORS)}</details>` : ''}
+      ${isF ? '<details><summary>Rok</summary><div class="chips"><button data-k="skirt" data-v="">Celana</button><button data-k="skirt" data-v="panjang">Rok panjang</button></div></details>' : ''}
       <details><summary>Aksesori</summary><div class="chips">${W.ACC.map(([k, n]) => `<button data-acc="${k}">${n}</button>`).join('')}</div></details>
       <details><summary>Warna kulit</summary><div class="chips">${W.SKINS.map(([k, n]) => `<button data-k="skin" data-v="${k}">${n}</button>`).join('')}</div></details>
       <details><summary>Bentuk badan</summary>${W.BODY.filter(b => b[0] === 'h' || adult()).map(([k, n, lo, hi]) => `<label>${n}<input type="range" data-body="${k}" min="${lo}" max="${hi}" step="0.02" value="${st.body?.[k] || 1}"></label>`).join('')}</details>`;

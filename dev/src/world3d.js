@@ -542,7 +542,21 @@ const World3D = (() => {
     const h = new THREE.Group();
 
     const wallMat = Gfx3D.makePBRMaterial(wallPreset, { color: wallColor, repeatX: 2, repeatY: 2, roughness: wallPreset === 'metal' ? 0.45 : 0.88 });
-    const roofMat = Gfx3D.makePBRMaterial('metal', { color: roofColor, repeatX: 3, repeatY: 2, roughness: 0.42, metalness: 0.78 });
+    // genteng tanah liat bersusun
+    const genteng = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 256;
+      const q = c.getContext('2d'); q.fillStyle = '#5a5a5a'; q.fillRect(0, 0, 256, 256);
+      for (let row = 8; row >= -1; row--) for (let k = -1; k < 8; k++) {
+        const x = k * 32 + (row % 2 ? 16 : 0), y = row * 32, gr = q.createLinearGradient(x, 0, x + 32, 0);
+        gr.addColorStop(0, '#8d8d8d'); gr.addColorStop(.45, '#ffffff'); gr.addColorStop(1, '#8a8a8a');
+        q.fillStyle = gr; q.beginPath(); q.moveTo(x, y); q.lineTo(x + 31, y); q.lineTo(x + 31, y + 30); q.quadraticCurveTo(x + 16, y + 44, x, y + 30); q.closePath(); q.fill();
+        q.strokeStyle = 'rgba(0,0,0,.55)'; q.lineWidth = 3; q.stroke();
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); t.anisotropy = 8;
+      return new THREE.MeshStandardMaterial({ color: roofColor, map: t, bumpMap: t, bumpScale: 1.4, roughness: .72 });
+    };
+    const roofMat = style === 'office' ? Gfx3D.makePBRMaterial('metal', { color: roofColor, repeatX: 3, repeatY: 2, roughness: 0.42, metalness: 0.78 })
+      : genteng();
     const brickPlinth = Gfx3D.makePBRMaterial('brick', { color: style === 'cafe' ? 0x7a3a26 : 0x64748b, repeatX: 3, repeatY: 1, roughness: 0.9 });
     const woodMat = Gfx3D.makePBRMaterial('wood', { color: 0x7c4a26, repeatX: 1, repeatY: 1, roughness: 0.78 });
     const darkWood = Gfx3D.makePBRMaterial('wood', { color: 0x452814, repeatX: 1, repeatY: 1, roughness: 0.84 });
@@ -650,16 +664,36 @@ const World3D = (() => {
     const trees = TREE_SPOTS.filter(([x, z]) => !(Math.abs(x) > 13.5 && z < 13));   // lahan mall & wisata
     const tCount = trees.length;
     const barkMat = Gfx3D.makePBRMaterial('bark', { color: 0x5c3d28, repeatX: 1, repeatY: 2, roughness: 0.94 });
-    const foliageMat = Gfx3D.makePBRMaterial('foliage', {
-      color: 0x2f8145, repeatX: 2, repeatY: 2, roughness: 0.84,
-      sss: { color: 0x86efac, scale: 0.34 },
-      wind: { amp: 0.055, speed: 1.85 }
-    });
-    foliageMat.name = 'world_tree_foliage_sss_wind';
+    // Mahkota pohon dari ratusan lembar daun bertekstur (bayangannya ikut berbentuk daun)
+    const leafC = document.createElement('canvas'); leafC.width = leafC.height = 128;
+    const lg = leafC.getContext('2d');
+    for (const [x, y, a, v] of [[64, 34, 0, 0], [34, 70, -1, 14], [94, 70, 1, -12], [52, 100, -.4, 8], [82, 104, .5, -6]]) {
+      lg.save(); lg.translate(x, y); lg.rotate(a);
+      lg.fillStyle = `hsl(${108 + v} 52% ${38 + v / 2}%)`; lg.beginPath(); lg.moveTo(0, -32); lg.quadraticCurveTo(22, -6, 0, 30); lg.quadraticCurveTo(-22, -6, 0, -32); lg.fill();
+      lg.strokeStyle = 'rgba(225,255,205,.55)'; lg.lineWidth = 2; lg.beginPath(); lg.moveTo(0, -28); lg.lineTo(0, 28);
+      for (let k = -14; k <= 14; k += 9) { lg.moveTo(0, k); lg.lineTo(12, k - 9); lg.moveTo(0, k); lg.lineTo(-12, k - 9); }
+      lg.stroke(); lg.restore();
+    }
+    const leafTex = new THREE.CanvasTexture(leafC); leafTex.colorSpace = THREE.SRGBColorSpace; leafTex.anisotropy = 4;
+    const foliageMat = new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: .5, side: THREE.DoubleSide, roughness: .75, emissive: 0x123a12, emissiveIntensity: .55 });
+    const crownGeo = (count, rx, ry) => {
+      let seed = count; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      const pos = [], uv = [], nor = [], idx = [], q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+      for (let i = 0; i < count; i++) {
+        const a = rnd() * 6.283, b = Math.acos(2 * rnd() - 1), d = .55 + .45 * Math.cbrt(rnd()), size = .24 + rnd() * .16;
+        c.set(Math.sin(b) * Math.cos(a) * rx, Math.cos(b) * ry, Math.sin(b) * Math.sin(a) * rx).multiplyScalar(d);
+        q.setFromEuler(e.set(rnd() * 3.14, rnd() * 3.14, rnd() * 3.14)); n.copy(c).normalize().add(new THREE.Vector3(0, .6, 0)).normalize();
+        for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.set(x * size, y * size, 0).applyQuaternion(q).add(c); pos.push(p.x, p.y, p.z); uv.push((x + 1) / 2, (y + 1) / 2); nor.push(n.x, n.y, n.z); }
+        idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+      return g;
+    };
 
-    const trunkMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14, 0.24, 1.55, 7), barkMat, tCount);
-    const crownLow = new THREE.InstancedMesh(new THREE.ConeGeometry(1.22, 1.85, 8), foliageMat, tCount);
-    const crownTop = new THREE.InstancedMesh(new THREE.ConeGeometry(0.86, 1.55, 8), foliageMat, tCount);
+    const trunkMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.22, 2.1, 9), barkMat, tCount);
+    const crownLow = new THREE.InstancedMesh(crownGeo(300, 1.3, .95), foliageMat, tCount);
+    const crownTop = new THREE.InstancedMesh(crownGeo(170, .9, .75), foliageMat, tCount);
     const shadowRef = Gfx3D.contactShadow(1, 1, 0.44);
     const treeShadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.8, 2.8), shadowRef.material, tCount);
 
@@ -674,13 +708,13 @@ const World3D = (() => {
       const [tx, tz, sc] = trees[i];
       const ry = (i * 1.618) % (Math.PI * 2);
 
-      dummy.position.set(tx, 0.76 * sc, tz);
+      dummy.position.set(tx, 1.03 * sc, tz);
       dummy.rotation.set(0, ry, 0);
       dummy.scale.set(sc, sc, sc);
       dummy.updateMatrix();
       trunkMesh.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(tx, 2.08 * sc, tz);
+      dummy.position.set(tx, 2.3 * sc, tz);
       dummy.rotation.set(0, ry, 0);
       dummy.scale.set(sc, sc, sc);
       dummy.updateMatrix();
@@ -1184,6 +1218,16 @@ const World3D = (() => {
     scene.add(road);
 
     const sidewalkMat = Gfx3D.makePBRMaterial('concrete', { color: 0x94a3b8, repeatX: 10, repeatY: 1, aniso: 8, roughness: 0.88, metalness: 0.04 });
+    { // pola conblock
+      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const q = c.getContext('2d'); q.fillStyle = '#6b7280'; q.fillRect(0, 0, 256, 64);
+      for (let y = 0; y < 4; y++) for (let x = -1; x < 8; x++) {
+        const v = 196 + ((x * 37 + y * 53 + 97) % 44);
+        q.fillStyle = `rgb(${v},${v - 4},${v - 10})`; q.fillRect(x * 32 + (y % 2 ? 16 : 0) + 1, y * 16 + 1, 30, 14);
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(34, 1); t.anisotropy = 8;
+      sidewalkMat.map = t; sidewalkMat.bumpMap = t; sidewalkMat.bumpScale = 0.8; sidewalkMat.roughnessMap = null; sidewalkMat.color.set(0xb9c0cc);
+    }
     const walkNorth = box(68, 0.06, 1.6, sidewalkMat, 0, 0.03, 2.05, false, true);
     walkNorth.userData.ground = true;
     scene.add(walkNorth);

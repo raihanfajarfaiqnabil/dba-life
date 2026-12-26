@@ -65,7 +65,7 @@ window.Wardrobe = (() => {
   };
   const HIJAB = [['none', 'Tanpa hijab'], ['segiempat', 'Segi empat'], ['pashmina', 'Pashmina'], ['bergo', 'Bergo panjang']];
   const HIJAB_COLORS = ['#f4f1ea', '#1b1c22', '#c98b8b', '#8a9a7b', '#a9805a', '#1e3a6e', '#f7b6cf', '#6d1420', '#8b929c', '#b9975b'];
-  const ACC = [['kacamata', 'Kacamata'], ['kalung', 'Kalung'], ['peci', 'Peci hitam'], ['topi', 'Topi']];
+  const ACC = [['kacamata', 'Kacamata bulat'], ['kacamata_kotak', 'Kacamata kotak'], ['kacamata_hitam', 'Kacamata hitam'], ['kalung', 'Kalung'], ['peci', 'Peci hitam'], ['topi', 'Topi']];
   const SKINS = [['', 'Asli'], ['1.1,1.08,1.06', 'Cerah'], ['.94,.88,.82', 'Kuning langsat'], ['.82,.72,.64', 'Sawo matang'], ['.66,.55,.48', 'Gelap manis']];
   const SHOES = ['#f8fafc', '#0b0b0d', '#6b4a2f', '#c8102e', '#1d4ed8', '#f7b6cf'];
   const SOCKS = ['#f8fafc', '#0b0b0d', '#8b929c', '#c8102e', '#f2c230'];
@@ -153,7 +153,7 @@ window.Wardrobe = (() => {
     const top = [[.158, .002, .002, .002], [.152, .04, .05, .052], [.138, .07, .084, .086], [.115, .092, .108, .11], [.078, .108, .124, .128], [.032, .114, .13, .132], [-.02, .108, .126, .122], [-.07, .093, .114, .106], [-.112, .072, .093, .092]];
     const drop = type === 'bergo' ? [[-.15, .094, .115, .108], [-.2, .165, .14, .13], [-.28, .22, .158, .142], [-.38, .24, .166, .148], [-.48, .25, .172, .155]]
       : type === 'pashmina' ? [[-.15, .088, .11, .105], [-.19, .122, .134, .12], [-.235, .145, .146, .125]]
-      : [[-.15, .092, .112, .106], [-.2, .152, .138, .126], [-.26, .2, .154, .138], [-.31, .215, .158, .142]];
+      : [[-.15, .092, .112, .106], [-.2, .156, .152, .13], [-.26, .204, .17, .144], [-.31, .22, .176, .148]];
     const keys = top.concat(drop), at = y => {
       let i = 0; while (i < keys.length - 2 && keys[i + 1][0] > y) i++;
       const A = keys[i], B = keys[i + 1], u = Math.max(0, Math.min(1, (A[0] - y) / (A[0] - B[0])));
@@ -243,11 +243,16 @@ window.Wardrobe = (() => {
       put(new T.Mesh(new T.SphereGeometry(.118, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), capM), head, C.clone().add(new T.Vector3(0, .055, -.008)));
       put(new T.Mesh(new T.BoxGeometry(.11, .01, .09), capM), head, C.clone().add(new T.Vector3(0, .065, .135)));
     }
-    if (acc.includes('kacamata')) {
-      const fm = mat('#1b1f2a', { roughness: .25, metalness: .7 }), eye = C.clone().add(new T.Vector3(-.003, -.005, .108));
+    const frame = ['kacamata', 'kacamata_kotak', 'kacamata_hitam'].find(k => acc.includes(k));
+    if (frame) {
+      const fm = mat(frame === 'kacamata_kotak' ? '#3b2418' : '#1b1f2a', { roughness: .25, metalness: .7 }), eye = C.clone().add(new T.Vector3(-.003, -.005, .108));
+      const dark = frame === 'kacamata_hitam', seg = frame === 'kacamata_kotak' ? 4 : 32;
       for (const s of [-1, 1]) {
-        const lens = new T.Mesh(new T.TorusGeometry(.018, .0014, 8, 32), fm); lens.scale.set(1.2, .85, 1);
-        put(lens, head, eye.clone().add(new T.Vector3(s * .031, 0, 0)));
+        const at = eye.clone().add(new T.Vector3(s * .031, 0, 0));
+        const lens = new T.Mesh(new T.TorusGeometry(.019, .0015, 8, seg), fm);
+        if (seg === 4) lens.geometry.rotateZ(Math.PI / 4);
+        lens.scale.set(seg === 4 ? 1.3 : 1.2, seg === 4 ? .95 : .85, 1); put(lens, head, at);
+        if (dark) { const glass = new T.Mesh(new T.CircleGeometry(.019, 32), mat('#05070d', { roughness: .1, metalness: .5, transparent: true, opacity: .9 })); glass.scale.set(1.2, .85, 1); put(glass, head, at); }
         if (!hijab) put(new T.Mesh(new T.BoxGeometry(.0022, .0022, .085), fm), head, eye.clone().add(new T.Vector3(s * .056, .006, -.042)));
       }
       put(new T.Mesh(new T.BoxGeometry(.019, .002, .002), fm), head, eye.clone().add(new T.Vector3(0, .005, 0)));
@@ -256,6 +261,45 @@ window.Wardrobe = (() => {
       const m = new T.Mesh(new T.TorusGeometry(.078, .0045, 8, 40), mat('#f6c453', { roughness: .25, metalness: .9 }));
       m.rotation.x = 1.95; put(m, neck, rest.neck.clone().add(new T.Vector3(0, -.035, .045)));
     }
+  }
+
+  /* Rok panjang: tabung kain yang mengikuti pinggul, paha, dan betis */
+  function skirt(actor, style) {
+    const T = window.THREE, g = actor.group;
+    if (actor.skirt) { actor.skirt.parent?.remove(actor.skirt); actor.skirt.geometry.dispose(); actor.skirt = null; }
+    if (style.skirt !== 'panjang' || actor.id[0] !== 'f') return;
+    let body = null; g.traverse(o => { if (!body && o.isSkinnedMesh) body = o; });
+    const legs = actor.rest?.legs;
+    if (!body || !legs) return;
+    const sk = body.skeleton, idx = n => sk.bones.findIndex(b => b.name === 'Bip01_' + n);
+    const pelvis = idx('Pelvis'), hip = legs.lt, knee = legs.knee, foot = legs.foot;
+    const top = legs.pelvis.y + .085, bottom = foot.y + .06, mid = (hip.x + legs.rt.x) / 2, left = Math.sign(hip.x - mid) || 1;
+    const NY = 30, NA = 48, pos = [], uv = [], si = [], sw = [], index = [];
+    const smooth = v => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+    for (let j = 0; j <= NY; j++) {
+      const y = top + (bottom - top) * j / NY, down = smooth((top - y) / (top - hip.y + .06)), flare = smooth((hip.y - y) / (hip.y - bottom));
+      const rx = .128 + .047 * down + .035 * flare, rz = .097 + .045 * down + .05 * flare;
+      for (let i = 0; i <= NA; i++) {
+        const th = i / NA * Math.PI * 2, pleat = 1 + .035 * flare * Math.sin(th * 14), x = mid + rx * pleat * Math.sin(th), z = legs.pelvis.z + rz * pleat * Math.cos(th) + .004;
+        pos.push(x, y, z); uv.push(i / NA * 4, (top - y) * 4);
+        const toLeg = smooth((hip.y + .05 - y) / .22), isL = smooth(((x - mid) * left + .07) / .14), toCalf = smooth((knee.y + .1 - y) / .2);
+        const wl = toLeg * isL, wr = toLeg * (1 - isL);
+        // tiap titik mengikuti paling banyak empat tulang
+        si.push(pelvis, idx(toCalf > .5 ? 'L_Calf' : 'L_Thigh'), idx(toCalf > .5 ? 'R_Calf' : 'R_Thigh'), 0);
+        sw.push(1 - toLeg, wl, wr, 0);
+      }
+    }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1; index.push(a, c, b, b, c, d); }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4));
+    geo.setIndex(index); geo.applyMatrix4(legs.unbind); geo.computeVertexNormals();
+    const o = OUTFITS[style.outfit] || OUTFITS.asli, p = parts(style)[120] || o[2] || S('#2a3550');
+    const material = new T.MeshStandardMaterial({ color: p.p ? '#ffffff' : p.c, roughness: .9, side: T.DoubleSide, bumpMap: fabric(), bumpScale: .5 });
+    if (p.p) { material.map = new T.CanvasTexture(tile(p.p, p.c, p.c2, p.c3)); material.map.wrapS = material.map.wrapT = T.RepeatWrapping; material.map.colorSpace = T.SRGBColorSpace; }
+    const mesh = new T.SkinnedMesh(geo, material);
+    mesh.frustumCulled = false; mesh.castShadow = true; mesh.userData = { ...actor.userData };
+    g.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(sk, new T.Matrix4()); actor.skirt = mesh;
   }
 
   // catat posisi tulang saat pose diam, sebelum animasi berjalan
@@ -272,6 +316,13 @@ window.Wardrobe = (() => {
       for (let i = 0; i < at.count; i++) { v.fromBufferAttribute(at, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); out.push([v.y, v.z]); }
       rest.pts.set(o, out);
     });
+    // titik acuan rok, dan matriks dari ruang bind ke pose diam
+    let body = null; g.traverse(o => { if (!body && o.isSkinnedMesh) body = o; });
+    const pv = bone(g, 'Pelvis');
+    if (body && pv) {
+      const i = body.skeleton.bones.indexOf(pv), pos = n => bone(g, n).getWorldPosition(new T.Vector3());
+      rest.legs = { pelvis: pos('Pelvis'), lt: pos('L_Thigh'), rt: pos('R_Thigh'), knee: pos('L_Calf'), foot: pos('L_Foot'), unbind: pv.matrixWorld.clone().multiply(body.skeleton.boneInverses[i]).invert() };
+    }
     g.rotation.y = ry; actor.rest = rest;
   }
 
@@ -281,6 +332,7 @@ window.Wardrobe = (() => {
     actor.styleKey = key;
     shape(actor, style.body);
     extras(actor, style);
+    skirt(actor, style);
     const meshes = []; actor.group.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
     const p = parts(style), recolor = style.skin || Object.values(p).some(Boolean);
     for (const mesh of meshes) {
