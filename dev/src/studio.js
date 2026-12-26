@@ -69,11 +69,13 @@ window.Studio = (() => {
     if (el) return;
     el = document.createElement('div'); el.id = 'studio';
     el.innerHTML = `<div class="st-stage"><div class="st-note">Menyiapkan karakter 3D...</div>
-      <div class="st-tools"><button data-v="body"><i class="fa-solid fa-person"></i> Badan</button><button data-v="face"><i class="fa-solid fa-face-smile"></i> Wajah</button><button data-turn aria-label="Putar karakter"><i class="fa-solid fa-rotate"></i> Putar</button><button data-bg aria-label="Ganti latar"><i class="fa-solid fa-mountain-sun"></i> Latar</button></div></div>`;
+      <div class="st-tools"><button data-v="body"><i class="fa-solid fa-person"></i> Badan</button><button data-v="face"><i class="fa-solid fa-face-smile"></i> Wajah</button><button data-turn aria-label="Putar karakter"><i class="fa-solid fa-rotate"></i> Putar</button><button data-emo><i class="fa-solid fa-masks-theater"></i> Ekspresi</button><button data-bg aria-label="Ganti latar"><i class="fa-solid fa-mountain-sun"></i> Latar</button></div></div>`;
     document.body.append(el);
     el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
     el.querySelector('[data-turn]').onclick = () => { yaw += Math.PI / 4; };
     el.querySelector('[data-bg]').onclick = nextBackdrop;
+    let emo = 0;
+    el.querySelector('[data-emo]').onclick = () => { setView('face'); rig.actor?.emote(['senyum', 'kedip', 'kaget', 'cium', 'sedih'][emo++ % 5], 4); };
     view = 'body'; yaw = 0; zoom = 1;
     build().then(() => { if (!renderer) return; }).catch(() => fail());
   }

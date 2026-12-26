@@ -603,3 +603,19 @@ body:has(#lobby) #studio .st-stage{right:0}
 body:has(#lobby) :is(#hud,.room-dock,#stick,#actionHud,#camTools,#keyHint,#questHud,#hudHandle,#aiFab,#camKit,#say){visibility:hidden}
 body:has(#lobby[hidden]) #studio .st-stage{right:calc(min(300px,52vw) + 16px)}
 #studio .st-tools button{background:rgba(10,16,30,.82);color:#e2e8f0}
+/* Tanpa menu cepat: jelajahi langsung */
+.room-dock{display:none!important}
+#miniMap{position:fixed;z-index:30;top:48px;right:8px;width:150px;height:115px;pointer-events:none}
+body.hud-hide #miniMap{top:8px}
+#miniMap[hidden],#gerakBar[hidden],#gerakBar button[hidden]{display:none!important}
+#gerakBar{position:fixed;z-index:30;top:168px;right:8px;display:flex;gap:6px}
+body.hud-hide #gerakBar{top:128px}
+#gerakBar button{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:rgba(10,16,30,.75);color:#e2e8f0}
+#camKit{top:214px!important;transform:none!important}
+.world-top{right:170px}
+body:has(#creator) #miniMap,body:has(#studio) #miniMap,body:has(#tutCard) #miniMap{display:none}
+@media (max-height:520px){#miniMap{width:104px;height:80px}#gerakBar,body.hud-hide #gerakBar{top:94px}#camKit{top:136px!important}}
+body:has(#studio) #gerakBar{display:none}
+#studio .st-tools{max-width:96vw;flex-wrap:wrap;justify-content:center}
+#aiFab{top:360px!important}
+@media (max-height:520px){#aiFab{top:136px!important;right:140px!important}#say{right:124px!important;max-width:min(36vw,260px)!important}}

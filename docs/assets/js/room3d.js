@@ -72,6 +72,7 @@ const Room3D = (() => {
     sofa:     { stand: [4.25, 0.3], look: [4.25, -3.1], label: 'Sofa: duduk atau rebahan', act: 'sofa', need: 'sofa' },
     tvspot:   { stand: [3.1, -2.1], look: [4.25, -3.1], label: 'Nonton TV', act: 'watchTv', need: 'tv' },
     chairrest:{ stand: [1.25, -1.45], look: [0.25, -1.55], label: 'Duduk santai di kursi', act: 'chairRest' },
+    paket:    { stand: [-3.15, -2.45], look: [-4.45, -2.45], label: 'Ambil paket di depan pintu', act: 'paket', need: 'paket' },
     mie:      { stand: [0.9, 0.9], look: [0.9, 3.0], label: 'Makan mie ayam', act: 'food', dur: 6, need: '_never' }
   };
   const MOVABLE = ['fridge', 'plant', 'server', 'guitar', 'cat'];
@@ -727,6 +728,12 @@ const Room3D = (() => {
       const face = new THREE.Mesh(new THREE.CircleGeometry(0.205, 6), new THREE.MeshStandardMaterial({ color: 0x0b1530, emissive: color, emissiveIntensity: 0.28, roughness: 0.4 }));
       edge.position.set(x, y, -3.37); face.position.set(x, y, -3.39); scene.add(edge, face);
     });
+    // Paket kurir di depan pintu
+    const parcel = new THREE.Group(), kraft = mat(0xb9854f, { rough: 0.9 }), tape = mat(0xe8d9a8, { rough: 0.5 });
+    parcel.add(box(0.46, 0.34, 0.46, kraft, 0, 0.17, 0), box(0.47, 0.006, 0.09, tape, 0, 0.343, 0), box(0.09, 0.18, 0.006, tape, 0, 0.25, 0.232), box(0.16, 0.1, 0.004, mat(0xf8fafc), 0.12, 0.16, 0.234));
+    parcel.position.set(-3.9, 0, -2.5); parcel.rotation.y = 0.35; parcel.visible = false;
+    parcel.traverse(o => { if (o.isMesh) o.userData.act = 'paket'; });
+    scene.add(parcel); props.paket = parcel;
     const winFrameM = pbrMat('wood', 0xe2e8f0, { roughness: 0.55 });
     scene.add(box(2.1, 1.5, 0.08, winFrameM, -2.4, 2.25, -3.47));
     const winPane = box(1.92, 1.32, 0.1, winMat, -2.4, 2.25, -3.46);
@@ -1370,6 +1377,7 @@ const Room3D = (() => {
     if (!scene) return;
     const eq = P.equipped || {};
     Object.entries(props).forEach(([k, g]) => { g.visible = !!(P.items && P.items[k]) && eq[k] !== false; });
+    if (props.paket) props.paket.visible = !!window.Kirim?.ada();
     MOVABLE.forEach(k => {
       const g = props[k]; if (!g) return;
       const home = g.userData.home ||= { x: g.position.x, z: g.position.z, r: g.rotation.y };
@@ -2852,6 +2860,8 @@ const Room3D = (() => {
     charG.rotation.y = heading(-dx, -dz);
     turnObj(root, heading(dx, dz), 10, dt);
     const both = act === 'peluk' || act === 'kecup';
+    const mood = act === 'kecup' ? 'cium' : both || act === 'elus' || act === 'suapi' || act === 'disuapi' ? 'senyum' : null;
+    if (mood) { actor?.emote?.(mood, .5); if (act === 'kecup') playerRig.actor?.emote?.(mood, .5); }
     if (act === 'ngobrol') actor?.play(tamu.t < 1.5 ? 'wave' : 'talk');
     else {
       actor?.play('idle');
@@ -3067,7 +3077,7 @@ const Room3D = (() => {
         Human.attach(tutorRig.root, tutorRig, 'dini', { turn: Math.PI, userData: { act: 'tutor' } });
         if (typeof Gfx3D !== 'undefined') {
           pipeline = Gfx3D.createPipeline(renderer, scene, cam, {
-            exposure: 1.06, bloomStrength: 0.30, bloomRadius: 0.42, bloomThreshold: 1.08, ssaoRadius: 0.55
+            exposure: 1.06, bloomStrength: 0.14, bloomRadius: 0.25, bloomThreshold: 1.15, ssaoRadius: 0.55
           });
         }
         bindInput(renderer.domElement);
@@ -3086,6 +3096,7 @@ const Room3D = (() => {
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
   return {
+    actor: () => playerRig?.actor, stand: () => { if (seated || state === 'sit') { getUp(); state = 'stand'; job = null; walkTarget = null; } },
     mount, unmount, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
     stick(x, y) { input.x = x; input.y = y; },

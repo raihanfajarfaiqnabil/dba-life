@@ -530,7 +530,7 @@ const QuestSys = (() => {
     { id: 'q2_need',    title: 'Ambil Kopi atau Makanan',      hint: 'Dekati meja camilan / dapur mini di sisi kanan kamar lalu ambil kopi, makan roti, atau masak mi.', reward: 25000, xp: 40, roomSpot: 'coffee',   worldSpot: null,     go: () => ACT.coffee() },
     { id: 'q3_sql',     title: 'Selesaikan 1 Misi di Laptop',  hint: 'Buka Laptop -> Email Tugas, lalu selesaikan 1 misi SQL atau VS Code Web untuk gaji pertamamu!', reward: 50000, xp: 80, roomSpot: 'laptop',   worldSpot: null,     go: () => { showOS(true); launch('mail'); } },
     { id: 'q4_social',  title: 'Cek Medsos & Notif di HP',     hint: 'Tekan tombol HP lalu buka Instagram, WhatsApp, atau Threads untuk terhubung dengan rekan DBA.', reward: 30000, xp: 50, roomSpot: null,       worldSpot: null,     go: () => PhoneUI.show('instagram') },
-    { id: 'q5_outside', title: 'Jelajahi Perumahan 3D',        hint: 'Jalan ke pintu kiri kamar (atau klik Keluar) untuk berjalan-jalan di Perumahan DBA!', reward: 40000, xp: 60, roomSpot: 'outside',  worldSpot: null,     go: () => ACT.outside() },
+    { id: 'q5_outside', title: 'Jelajahi Perumahan 3D',        hint: 'Jalan ke pintu kiri kamar (lalu tekan E atau ketuk pintunya) untuk berjalan-jalan di Perumahan DBA!', reward: 40000, xp: 60, roomSpot: 'outside',  worldSpot: null,     go: () => ACT.outside() },
     { id: 'q6_cafe',    title: 'Mampir ke Kafe DBA',           hint: 'Di Perumahan 3D, jalan ke Kafe DBA di seberang selatan untuk ngopi, WFC, atau ajak teman.', reward: 40000, xp: 60, roomSpot: 'outside',  worldSpot: 'cafe',   go: () => { if (World3D.isActive()) World3D.openCafe(); else ACT.outside(); } },
     { id: 'q7_office',  title: 'Cek Kantor & Gedung Server',   hint: 'Kunjungi Kantor & Gedung Server di sisi timur perumahan dan klaim absen shift harian!', reward: 50000, xp: 75, roomSpot: 'outside',  worldSpot: 'office', go: () => { if (World3D.isActive()) World3D.openOffice(); else ACT.outside(); } },
     { id: 'q8_style',   title: 'Ganti Outfit / Dekor Kamar',   hint: 'Buka Lemari Pakaian 3D untuk ganti gaya karakter atau buka Kamar Gaming untuk pasang furnitur.', reward: 40000, xp: 60, roomSpot: 'wardrobe', worldSpot: 'home',   go: () => openWardrobe() },
@@ -634,7 +634,7 @@ function hud() {
   <span class="stat" title="Waktu WFH"><i class="fa-regular fa-clock"></i>H${P.day} ${fmtClock(P.minutes)}</span>
   <span class="stat" title="Waktu Bermain"><i class="fa-solid fa-stopwatch"></i><span id="playClock">${fmtPlay(P.playSec)}</span></span>`;
   $('#menuBtn').onclick = () => openMenu();
-  $('#toggle').onclick = () => { if (typeof World3D !== 'undefined' && World3D.isActive()) World3D.exit(); if ($('#os').style.display === 'block') showOS(false); else openLaptop(); };
+  $('#toggle').onclick = () => { if ($('#os').style.display === 'block') showOS(false); else openLaptop(); };
   $('#hpBtn').onclick = () => PhoneUI.toggle();
   $('#fsBtn').onclick = () => toggleFullscreen(true);
   $('#acctBtn').onclick = () => openAccount();
@@ -1069,9 +1069,8 @@ function openDecor() {
   $$('[data-dbuy]', m).forEach(b => b.onclick = () => {
     const s = SHOP.find(x => x[0] === b.dataset.dbuy);
     if (P.money < s[2]) return toast('Saldo RAIE belum cukup!', true);
-    P.money -= s[2]; P.items[s[0]] = 1; P.equipped[s[0]] = true; logRaie(-s[2], `Beli ${s[1]}`); beep('ok'); toast(`Membeli & memasang ${s[1]}!`);
-    Room3D.syncProps(); room(); save(); QuestSys.complete('q8_style');
-    if (Room3D.isActive()) { m.hidden = true; Room3D.focus(s[0]); } else openDecor();
+    if (Kirim.dipesan(s[0])) return toast('Sudah dipesan, tunggu kurirnya.');
+    P.money -= s[2]; logRaie(-s[2], `Beli online ${s[1]}`); beep('ok'); Kirim.order(s[0], s[1]); openDecor();
   });
 }
 
@@ -1122,6 +1121,7 @@ function syncWinFull() {
 // Buka komputer lewat adegan 3D: karakter duduk dan kamera masuk ke layar
 let laptopBusy = false;
 function openLaptop() {
+  if (typeof World3D !== 'undefined' && World3D.isActive()) return toast('Laptop ada di kamar. Pulang dulu lewat pintu rumah.', true);
   if ($('#os').style.display === 'block') return;
   if (typeof Room3D === 'undefined' || !Room3D.isActive()) return showOS(true);
   if (laptopBusy) return;
@@ -1169,6 +1169,7 @@ function taskbar() {
 function launch(k) {
   if (k === 'dane') k = 'raie';
   if (!APPS[k] || !RENDER[k]) return;
+  if (typeof World3D !== 'undefined' && World3D.isActive()) return toast('Laptop ada di kamar. Pulang dulu lewat pintu rumah.', true);
   if ($('#os').style.display !== 'block') showOS(true);
   let w = open[k];
   if (!w) {
@@ -2199,7 +2200,7 @@ const RENDER = {
       $$('[data-sbuy]', body).forEach(b => b.onclick = () => {
         const s = SHOP.find(x => x[0] === b.dataset.sbuy);
         if (P.money < s[2]) return toast('Saldo RAIE belum cukup. Top Up di RAIE atau selesaikan misi.', true);
-        P.money -= s[2]; P.items[s[0]] = 1; logRaie(-s[2], `Beli ${s[1]}`); beep('ok'); toast(`Membeli ${s[1]}!`);
+        if (Kirim.dipesan(s[0])) return toast('Sudah dipesan, tunggu kurirnya.'); P.money -= s[2]; logRaie(-s[2], `Beli online ${s[1]}`); beep('ok'); Kirim.order(s[0], s[1]);
         Room3D.syncProps(); save(); QuestSys.complete('q8_style'); RENDER.shop(el); refresh('raie');
       });
     }

@@ -1129,9 +1129,9 @@ const World3D = (() => {
     // Post-processing pipeline (ACESFilmic + SRGB + SSAOPass + UnrealBloomPass threshold 1.08)
     pipeline = Gfx3D.createPipeline(renderer, scene, cam, {
       exposure: 1.04,
-      bloomStrength: 0.34,
-      bloomRadius: 0.45,
-      bloomThreshold: 1.08,
+      bloomStrength: 0.16,
+      bloomRadius: 0.25,
+      bloomThreshold: 1.15,
       ssaoRadius: 0.75
     });
 
@@ -2098,5 +2098,5 @@ const World3D = (() => {
     }, 220);
   }
 
-  return { enter, exit, ctx, syncHome, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion, applyQuality, setBeacon };
+  return { spots: WORLD_SPOTS, enter, exit, ctx, syncHome, openCafe, openOffice, isActive: () => active, setWeather, getWeather, setCompanion, applyQuality, setBeacon };
 })();

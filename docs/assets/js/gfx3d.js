@@ -572,7 +572,7 @@ const Gfx3D = (() => {
     function buildComposer(w, h) {
       if (!addons.EffectComposer || !addons.RenderPass || !addons.OutputPass) return;
       try {
-        const rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType });
+        const rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 4 });
         composer = new addons.EffectComposer(renderer, rt);
         composer.addPass(new addons.RenderPass(scene, camera));
         if (addons.SSAOPass && opts.ssao !== false) {
@@ -599,7 +599,7 @@ const Gfx3D = (() => {
 
     function applyQuality(mode) {
       const high = mode === 'high';
-      const maxDpr = isMobile() ? 1.5 : (high ? 2 : 1.5);
+      const maxDpr = isMobile() ? (high ? 2 : 1.5) : (high ? 2 : 1.5);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       if (high && !composer) buildComposer(curW, curH);
       useComposer = high && !!composer;

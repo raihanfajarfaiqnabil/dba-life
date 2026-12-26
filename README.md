@@ -107,6 +107,15 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 37: Jelajah tanpa menu cepat
+
+- Tombol Menu cepat dihapus. Benda dipakai dengan mendekatinya; fitur lain ada di HP, laptop, dan tombol menu di header.
+- Laptop dan aplikasi desktop hanya bisa dibuka di kamar.
+- Peta mini kanan atas (kamar dan perumahan).
+- Ekspresi wajah (senyum, kedip, kaget, cium jauh, sedih), kedip otomatis, bibir bergerak saat bicara; jongkok (Z) dan ekspresi (X).
+- Belanja online diantar kurir: paket muncul di depan pintu, ambil untuk memasang. Beli di mall langsung terpasang.
+- Gambar lebih tajam (antialias, bloom dikurangi); grafis turun otomatis di perangkat lemah.
+
 ## Tahap 36: Lobi 3D, latar pemandangan, gerobak mie ayam
 
 - Lobi 3D saat membuka game (untuk karakter yang sudah dibuat) dan lewat Menu cepat > Lobi.

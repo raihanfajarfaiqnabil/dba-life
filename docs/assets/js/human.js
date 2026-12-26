@@ -45,8 +45,51 @@ window.Human = (() => {
     const base = { id, group, userData: opts.userData || {} };
     Wardrobe.prepare(base);
     let cur = null, last = performance.now(), lift = 0;
+    // tulang wajah: posisi asal + arah gerak (atas, keluar, depan) dalam ruang karakter
+    group.updateMatrixWorld(true);
+    const face = {}, wq = group.getWorldQuaternion(new T.Quaternion());
+    for (const n of ['LEyeBlinkTop', 'REyeBlinkTop', 'LEyeBlinkBottom', 'REyeBlinkBottom', 'LMouthCorner', 'RMouthCorner', 'LCheek', 'RCheek', 'LInnerEyebrow', 'RInnerEyebrow', 'LOuterEyebrow', 'ROuterEyebrow', 'MMiddleEyebrow', 'MUpperLip', 'MBottomLip', 'MJaw']) {
+      const b = group.getObjectByName('Bip01_' + n); if (!b) continue;
+      const at = b.getWorldPosition(new T.Vector3()), zero = b.parent.worldToLocal(at.clone());
+      const dir = v => b.parent.worldToLocal(at.clone().add(v.applyQuaternion(wq))).sub(zero);
+      face[n] = { b, base: b.position.clone(), x: dir(new T.Vector3(n[0] === 'R' ? -1 : 1, 0, 0)), y: dir(new T.Vector3(0, 1, 0)), z: dir(new T.Vector3(0, 0, 1)) };
+    }
+    let mood = null, until = 0, clock = Math.random() * 4, crouched = 0;
+    const move = (n, out, up, fwd) => { const f = face[n]; if (f) f.b.position.addScaledVector(f.x, out).addScaledVector(f.y, up).addScaledVector(f.z, fwd); };
+    function express(dt) {
+      clock += dt;
+      for (const f of Object.values(face)) f.b.position.copy(f.base);
+      const m = performance.now() < until ? mood : null;
+      let shutL = m !== 'kaget' && clock % 4.2 < .13 ? 1 : 0, shutR = shutL;
+      if (m === 'kedip') { shutL = 0; shutR = 1; } if (m === 'cium') shutL = shutR = 1;
+      for (const [s, v] of [['L', shutL], ['R', shutR]]) { move(s + 'EyeBlinkTop', 0, -.0088 * v, .0012 * v); move(s + 'EyeBlinkBottom', 0, .0018 * v, 0); }
+      for (const s of ['L', 'R']) {
+        if (m === 'senyum' || m === 'kedip') { move(s + 'MouthCorner', .0045, .0065, -.001); move(s + 'Cheek', .001, .0035, .001); }
+        if (m === 'kaget') { move(s + 'InnerEyebrow', 0, .007, 0); move(s + 'OuterEyebrow', 0, .0065, 0); }
+        if (m === 'cium') move(s + 'MouthCorner', -.007, 0, .003);
+        if (m === 'sedih') { move(s + 'InnerEyebrow', 0, .0055, 0); move(s + 'MouthCorner', 0, -.0045, 0); }
+      }
+      if (m === 'cium') { move('MUpperLip', 0, 0, .005); move('MBottomLip', 0, .001, .005); }
+      const open = m === 'kaget' ? .011 : actor.anim === 'talk' && window.speechSynthesis?.speaking ? .005 * Math.abs(Math.sin(clock * 11)) : 0;
+      if (open) { move('MJaw', 0, -open * .6, 0); move('MBottomLip', 0, -open, 0); }
+    }
+    function squat(dt) {
+      const want = actor.crouch && actor.anim !== 'sit' ? 1 : 0;
+      if (actor.anim === 'walk' || actor.anim === 'run') actor.crouch = false;
+      crouched += (want - crouched) * Math.min(1, dt * 8);
+      if (crouched < .01) return;
+      const fwd = new T.Vector3(0, 0, 1).applyQuaternion(group.getWorldQuaternion(new T.Quaternion())), at = n => group.getObjectByName('Bip01_' + n).getWorldPosition(new T.Vector3());
+      group.updateMatrixWorld(true);
+      for (const s of ['L_', 'R_']) {
+        aim(actor, s + 'Thigh', s + 'Calf', at(s + 'Thigh').addScaledVector(fwd, 1).add(new T.Vector3(0, -.12, 0)), crouched);
+        aim(actor, s + 'Calf', s + 'Foot', at(s + 'Calf').addScaledVector(fwd, -.42).add(new T.Vector3(0, -1, 0)), crouched);
+        aim(actor, s + 'Foot', s + 'Toe0', at(s + 'Foot').addScaledVector(fwd, 1).add(new T.Vector3(0, -.55, 0)), crouched);
+      }
+      aim(actor, 'Spine', 'Neck', at('Spine').addScaledVector(fwd, .35).add(new T.Vector3(0, 1, 0)), crouched);
+    }
     const actor = Object.assign(base, {
       hand: group.getObjectByName('Bip01_R_Hand'),
+      emote(name, secs = 2) { mood = name; until = performance.now() + secs * 1000; },
       play(name, speed = 1) {
         const a = actions[name] || actions.idle;
         a.timeScale = name === 'walk' ? Math.max(0.6, Math.min(2.2, speed / 1.4)) : name === 'run' ? Math.max(0.7, Math.min(1.7, speed / 3.6)) : speed || 1;
@@ -61,7 +104,8 @@ window.Human = (() => {
     first.onBeforeRender = () => {   // animasi jalan sendiri selama karakter digambar
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
       if (dt < 0.008) return;
-      last = now; mixer.update(dt); group.position.y += (lift - group.position.y) * Math.min(1, dt * 10);
+      last = now; mixer.update(dt); group.position.y += ((actor.crouch && actor.anim !== 'sit' ? -.43 : lift) - group.position.y) * Math.min(1, dt * 10);
+      squat(dt); express(dt);
       actor.pose?.(dt);
     };
     if (rig.hipsG) rig.hipsG.visible = false;

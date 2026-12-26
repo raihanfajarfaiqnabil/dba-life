@@ -132,3 +132,9 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - KEPUTUSAN: foto orang tidak dipakai sama sekali (orang asli, ada pelajar berseragam tercampur foto sensual). Foto lain hanya inspirasi; tidak disalin ke repo (hak cipta tidak jelas).
 - Selesai: dev/src/scenery.js (latar + window.Lobby + gerobak), neon kamar, 5 outfit.
 - Belum dikerjakan dari referensi: rumah mewah dengan kolam, interior mobil & mobil sport, air terjun/pantai, mesin minuman, kamar gaming lengkap, pilihan warna HP.
+
+## Tahap 37 (26 Des 2026)
+- Permintaan: foto semua orang jadi referensi model (versi anime dll), ekspresi, gerakan, peta, tanpa menu cepat, laut, masuk rumah, kunci, air, pacar via HP/laptop, rumah mewah, daun & tanah realistis, antar paket, 120fps.
+- Tetap: foto orang asli TIDAK dipakai sebagai acuan karakter; adegan 18+ tetap sopan.
+- Selesai: dev/src/dunia.js (peta, jongkok/ekspresi, kurir), ekspresi di human.js, menu cepat disembunyikan, laptop hanya di kamar.
+- Belum: laut/pantai, masuk rumah tetangga, animasi kunci, tekstur daun/tanah/rumput dan rumah mewah, cari pacar sebagai aplikasi di HP/laptop, jongkok di luar rumah. 120fps tergantung layar & perangkat (belum diukur di HP asli).

@@ -137,7 +137,7 @@
   const layout = () => {
     const on = roomVisible();
     for (const n of [stick, actionHud, $('#camTools')]) n.hidden = !on;
-    const dock = $('.room-dock'), top = dock ? $('#room').getBoundingClientRect().bottom - dock.getBoundingClientRect().top : 64;
+    const dock = $('.room-dock'), top = dock?.offsetParent ? $('#room').getBoundingClientRect().bottom - dock.getBoundingClientRect().top : 8;
     stick.style.bottom = (top + 22) + 'px';
     actionHud.style.bottom = (top + 22) + 'px';
     near = on ? Room3D.nearby() : null;
@@ -330,7 +330,7 @@
     ] : [
       { s: '#keyHint', t: 'Kendali keyboard', d: 'WASD untuk berjalan, Shift untuk lari, tombol panah untuk memutar kamera. Dekati benda lalu tekan E atau T, atau klik bendanya.' }
     ]),
-    { s: '[data-room=laptop]', t: 'Mulai bekerja di Laptop', d: 'Tekan Laptop untuk membuka komputer kerjamu.', click: true },
+    { t: 'Mulai bekerja di Laptop', d: 'Jalan ke meja, lalu tekan E. Di HP, ketuk laptopnya.', until: () => $('#os').style.display === 'block' },
     { s: '.dico[data-app=mail]', t: 'Kotak tugas klien', d: 'Semua proyek masuk lewat Email Tugas. Buka sekarang.', click: true },
     { s: '.win [data-m]', t: 'Ambil tugas pertama', d: 'Tekan Kerjakan pada tugas paling atas.', click: true },
     { s: '.win textarea[aria-label="Editor SQL"]', t: 'Tulis SQL di sini', d: 'Baca instruksi di atas editor. Contoh: SELECT * FROM produk;' },
@@ -341,6 +341,7 @@
   let i = -1, ring, card, timer, advancing = false;
   const target = () => STEPS[i]?.s && [...$$(STEPS[i].s)].find(n => n.getClientRects().length);
   function place() {
+    if (STEPS[i]?.until?.()) return show(i + 1);
     const t = target();
     if (t && i !== place.seen) { place.seen = i; t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     const r = t?.getBoundingClientRect();
