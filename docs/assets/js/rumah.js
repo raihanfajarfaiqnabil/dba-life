@@ -27,7 +27,13 @@ window.Rumah = (() => {
     for (let i = 0; i < 9; i++) { const n = new T.Mesh(new T.TorusGeometry(.035, .007, 6, 14), m('#fde68a')); n.position.set(Math.cos(i * 2.4) * .055, .1, Math.sin(i * 2.4) * .055); n.rotation.x = Math.PI / 2 + .2; isi.add(n); }
     for (let i = 0; i < 3; i++) { const d = new T.Mesh(new T.SphereGeometry(.018, 8, 6), m('#16a34a')); d.position.set(Math.cos(i * 2) * .04, .11, Math.sin(i * 2) * .04); isi.add(d); }
     bowl.visible = false;
-    meja.traverse(o => { if (o.isMesh) o.userData.act = 'makan'; }); scene.add(meja); clickables.push(meja); props.makan = meja;
+    meja.traverse(o => { if (o.isMesh) o.userData.act = 'makan'; });
+    // mangkuk buah yang selalu tersedia
+    const buah = new T.Group(); buah.position.set(.2, .75, -.2); meja.add(buah);
+    const wadah = new T.Mesh(new T.CylinderGeometry(.13, .08, .06, 24, 1, true), m('#a16207', { side: T.DoubleSide })); wadah.position.y = .03; buah.add(wadah);
+    [['#dc2626', -.05, .02], ['#f97316', .045, .03], ['#84cc16', 0, -.05]].forEach(([c, x, z]) => { const b = new T.Mesh(new T.SphereGeometry(.045, 16, 12), m(c, { roughness: .35 })); b.position.set(x, .07, z); b.castShadow = true; buah.add(b); });
+    for (let i = 0; i < 2; i++) { const p = new T.Mesh(new T.TorusGeometry(.07, .016, 8, 16, 1.9), m('#facc15')); p.rotation.set(Math.PI / 2 - .3, 0, i * .5 + .4); p.position.set(0, .085 + i * .012, -.02); buah.add(p); }
+    buah.traverse(o => { if (o.isMesh) o.userData.act = 'buah'; }); ACT.buah = () => window.Dapur.buah(); scene.add(meja); clickables.push(meja); props.makan = meja;
 
     const tong = new T.Group(); tong.position.set(-3.9, 0, -1.9);
     const badan = new T.Mesh(new T.CylinderGeometry(.21, .17, .52, 24, 1, true), m('#94a3b8', { metalness: .8, roughness: .3, side: T.DoubleSide })); badan.position.y = .28; badan.castShadow = true; tong.add(badan);

@@ -1575,8 +1575,16 @@ const Room3D = (() => {
   }
   // duduk di meja makan, kamera menyorot meja
   const mejaPos = () => props.makan?.position || { x: 1, z: 2.95 };
-  let sorotCam = null;
-  const sorot = (p, l) => { sorotCam = p ? { p: new THREE.Vector3(...p), l: new THREE.Vector3(...l) } : null; };
+  let sorotCam = null, condongMeja = 0;
+  const condong = v => { condongMeja = v; };
+  // kamera adegan: fokus ke satu titik, tetapi masih bisa diputar dan diperbesar pemain
+  const posSorot = () => { const s = sorotCam, c = Math.cos(s.pitch); s.p.set(s.l.x + Math.sin(s.yaw) * c * s.r, s.l.y + Math.sin(s.pitch) * s.r, s.l.z + Math.cos(s.yaw) * c * s.r); };
+  const sorot = (p, l) => {
+    if (!p) { sorotCam = null; return; }
+    const lihat = new THREE.Vector3(...l), o = new THREE.Vector3(...p).sub(lihat), r = o.length();
+    sorotCam = { p: new THREE.Vector3(...p), l: lihat, r, yaw: Math.atan2(o.x, o.z), pitch: Math.asin(o.y / r) };
+  };
+  const putarSorot = (dy, dp, skala = 1) => { const s = sorotCam; s.yaw += dy; s.pitch = Math.max(.08, Math.min(1.35, s.pitch + dp)); s.r = Math.max(.9, Math.min(6, s.r * skala)); posSorot(); };
   function meja(on) { if (!charG) return; if (on) { getUp(); job = null; walkTarget = null; seated = false; state = 'meja'; } else if (state === 'meja') getUp(); }
   function kakakMeja(on) { if (!tutorRig) return; if (on) { if (bareng?.act === 'meja') return; selesaiBareng(); dini = null; antar = null; bareng = { act: 'meja', t: 0 }; } else if (bareng?.act === 'meja') { selesaiBareng(); tutorRig.duduk = false; tutorRig.root.position.set(mejaPos().x + 1.5, 0, mejaPos().z); } }
   function kakakPaket(done) { if (!tutorRig) return done?.(); selesaiBareng(); dini = null; antar = null; bareng = { act: 'paket', t: 0, tahap: 0, done }; }
@@ -2500,7 +2508,7 @@ const Room3D = (() => {
       armL.rotation.set(0, 0, -1.6); armR.rotation.set(0, 0, 1.6);
       if (stateT > 3) { state = 'sit'; charG.rotation.y = 0; if (props.gamingchair) props.gamingchair.rotation.y = 0; }
     } else if (state === 'meja') {
-      const m = mejaPos(); relax(dt); charG.position.set(m.x - .8, -.09, m.z); charG.rotation.set(0, -Math.PI / 2, 0);
+      const m = mejaPos(); relax(dt); charG.position.set(m.x - .8 + .2 * condongMeja, -.09, m.z); charG.rotation.set(0, -Math.PI / 2, 0);
     } else if (state === 'bangku') {
       charG.position.set(bangkuAt.x, bangkuAt.y, bangkuAt.z); charG.rotation.set(0, bangkuAt.yaw, 0);
     } else if (state === 'lie' || state === 'watch') {
@@ -2987,7 +2995,7 @@ const Room3D = (() => {
     if (bareng.act === 'meja') {
       const root = tutorRig.root, m = mejaPos(), gx = m.x + .8, d = Math.hypot(gx - root.position.x, m.z - root.position.z); if (tutorRig.remote) tutorRig.remote.visible = false;
       if (d > .75) { root.position.y = 0; dekati(root, actor, gx, m.z, dt, 2.4); return; }
-      root.position.set(gx, -.09, m.z); turnObj(root, Math.PI / 2, 14, dt); actor?.play('sit'); tutorRig.duduk = true; return;
+      root.position.set(gx - .2 * condongMeja, -.09, m.z); turnObj(root, Math.PI / 2, 14, dt); actor?.play('sit'); tutorRig.duduk = true; return;
     }
     if (bareng.act === 'paket') {
       const root = tutorRig.root; tutorRig.duduk = false; root.position.y = 0;
@@ -3371,13 +3379,14 @@ const Room3D = (() => {
       if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 2) {
         const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (gap) zoom(dist * gap / g); gap = g; dragMoved = true; return;
+        if (gap) { if (sorotCam) putarSorot(0, 0, gap / g); else zoom(dist * gap / g); } gap = g; dragMoved = true; return;
       }
       const dx = e.clientX - px, dy = e.clientY - py;
       if (Math.hypot(dx, dy) > 4) dragMoved = true;
       camSentuh = performance.now();
       const sx = dx * camK(), sy = dy * camK() * (P.camInv ? -1 : 1);
-      if (flyCam) turnFly(sx * 0.005, -sy * 0.004);
+      if (sorotCam) putarSorot(-sx * 0.007, sy * 0.006);
+      else if (flyCam) turnFly(sx * 0.005, -sy * 0.004);
       else if (camMode === 'bebas') { yaw -= sx * 0.007; pitch = Math.max(-0.12, Math.min(1.35, pitch + sy * 0.006)); }
       else if (camMode === 'atas') { sway.yaw -= sx * 0.007; sway.pitch = Math.max(-0.25, Math.min(0.85, sway.pitch + sy * 0.005)); }
       px = e.clientX; py = e.clientY;
@@ -3440,7 +3449,7 @@ const Room3D = (() => {
         }
       }
     };
-    dom.addEventListener('wheel', e => { e.preventDefault(); zoom(dist + e.deltaY * 0.005); }, { passive: false });
+    dom.addEventListener('wheel', e => { e.preventDefault(); if (sorotCam) return putarSorot(0, 0, 1 + e.deltaY * 0.0008); zoom(dist + e.deltaY * 0.005); }, { passive: false });
   }
   const zoom = v => { camSentuh = performance.now(); dist = Math.max(2.4, Math.min(18, v)); };
 
@@ -3489,7 +3498,7 @@ const Room3D = (() => {
 
   function bicara(detik = 3) { tutorRig?.actor?.bicara?.(detik); }
   return {
-    kakakPaket, kakakKerja, bicara, meja, kakakMeja, mejaPos, sorot,
+    kakakPaket, kakakKerja, bicara, meja, kakakMeja, mejaPos, sorot, condong,
     duo: () => ({ scene, player: charG, actor: playerRig?.actor, tutor: tutorRig?.root, tutorActor: tutorRig?.actor }),
     scene: () => scene, actor: () => playerRig?.actor, stand: () => { if (seated || state === 'sit') { getUp(); state = 'stand'; job = null; walkTarget = null; } },
     mount, unmount, berdiri, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, adeganKakak, antarKakak, kakakKe, bangun, tidurBareng, pakai, jalanKe, gaya, gayaKakak, hadap, bangku, pindah, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,

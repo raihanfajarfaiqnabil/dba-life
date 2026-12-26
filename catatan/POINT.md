@@ -280,3 +280,8 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Tong sampah pindah ke dekat dapur. Kasur dan lemari digeser, sakelar tidak menempel kusen pintu.
 - Tembok depan diberi lukisan dan rak tanaman.
 - Gantungan baju kamar mandi pindah ke dinding kanan, bebek ke pojok.
+
+## Tahap 59 (27 Des 2026) — meja makan dan kamera
+- Sumpit digenggam, mie terulur dari mangkuk, suapan ke mulut (diri sendiri dan Kakak).
+- Setelah mie ada es teh dan buah penutup. Mangkuk buah di meja bisa dimakan kapan saja.
+- Kamera adegan (makan, kopi, mandi) tidak terkunci: geser untuk memutar, cubit atau scroll untuk zoom.

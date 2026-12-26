@@ -1,7 +1,7 @@
 /* Langkah demi langkah yang nyata: seduh kopi dan makan mie ayam di meja makan.
    Setiap ketukan menjalankan satu gerakan; Kakak bisa diajak duduk dan makan bareng. */
 window.Dapur = (() => {
-  let T, grup = null, aktif = null, panel = null, raf = 0, jaga = 0;
+  let T, grup = null, aktif = null, panel = null, raf = 0, jaga = 0, pencuciKakak = null;
   const nama = () => window.Kakak?.pilih().nama || 'Kak Dini';
   const kata = t => window.say?.(t);
   const halus = u => u * u * (3 - 2 * u), lerp = (a, b, u) => a + (b - a) * u, puncak = u => Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
@@ -75,6 +75,7 @@ window.Dapur = (() => {
     cancelAnimationFrame(raf); raf = 0; clearInterval(jaga); if (aktif && panel?.dataset.meja) { aktif = null; tutupPanel(); } aktif = null;
     grup?.parent?.remove(grup); grup = null;
     const { actor, tutorActor } = Room3D.duo(); if (actor) actor.pose = null; if (tutorActor) tutorActor.pose = null;
+    Room3D.condong?.(0);
     Room3D.sorot(null); Room3D.kakakMeja(false); Room3D.meja(false);
   }
   function siapkan() {
@@ -147,7 +148,7 @@ window.Dapur = (() => {
       let dari;
       langkah.push({ t, ikon: 'fa-mug-hot', detik: 2.6, mulai() { dari = isi; }, gerak(u) {
         const v = puncak(u), m = mulut(d.actor), asal = new T.Vector3(-.3, .75, -.08);
-        const ke = m ? lokal(m).add(new T.Vector3(0, -.09, 0)) : asal; cup.position.lerpVectors(asal, ke, halus(Math.min(1, v * 1.4))); cup.rotation.z = -v * .5;
+        const ke = m ? lokal(m).add(new T.Vector3(0, -.09, 0)) : asal; cup.position.lerpVectors(asal, ke, halus(Math.min(1, v * 1.4))); cup.rotation.z = v * .45;
         raih(d.actor, () => grup?.localToWorld(cup.position.clone().add(new T.Vector3(.07, .06, 0))));
         if (u > .45) { isi = lerp(dari, sisa, Math.min(1, (u - .45) * 3)); cup.userData.tinggi(isi); }
       }, mulaiSuara: true, akhir() { window.Suara?.seruput(); P.energy = Math.min(100, P.energy + 5); P.focus = Math.min(100, P.focus + 3); save(); window.hud?.(); kata(pesan); d.actor?.emote?.('senyum', 2); cup.position.set(-.3, .75, -.08); cup.rotation.z = 0; if (!sisa) panas = false; } });
@@ -169,27 +170,111 @@ window.Dapur = (() => {
     g.userData.sisa = v => { isi.visible = v > .02; isi.scale.set(.55 + v * .45, Math.max(.15, v), .55 + v * .45); isi.position.y = .03 * (1 - v); };
     return g;
   }
+  const ATAS = () => new T.Vector3(0, 1, 0);
+  // batang kecil yang direntangkan dari titik a ke b
+  function rentang(o, a, b) { const v = b.clone().sub(a), p = v.length(); o.position.copy(a).addScaledVector(v, .5); o.scale.y = Math.max(.001, p); o.quaternion.setFromUnitVectors(ATAS(), v.divideScalar(p || 1)); }
   function sumpit(mieMat) {
     const g = new T.Group(); grup.add(g); const kayu = mat(0x92400e, { roughness: .6 });
-    for (const s of [-1, 1]) { const b = sil(.0075, .0045, .22, kayu, s * .012, .095, 0, g); b.rotation.z = -s * .05; }
-    const mie = new T.Group(); g.add(mie); for (let i = 0; i < 7; i++) { const n = sil(.0055, .0055, .1 - (i % 3) * .014, mieMat, (i - 3) * .007, -.042, Math.sin(i * 2) * .01, mie); n.rotation.z = Math.sin(i * 3) * .12; }
-    g.userData.mie = mie; g.visible = false; return g;
+    const batang = new T.Group(); g.add(batang); for (const s of [-1, 1]) { const b = sil(.0085, .0045, .235, kayu, s * .011, .11, 0, batang); b.rotation.z = -s * .05; }
+    const mie = new T.Group(); g.add(mie);
+    for (let i = 0; i < 9; i++) { const c = new T.CatmullRomCurve3([0, 1, 2, 3].map(j => new T.Vector3((i % 3 - 1) * .012 + Math.sin(i * 2 + j * 2.2) * .009, -j * (.026 - (i % 4) * .002), (Math.floor(i / 3) - 1) * .01 + Math.cos(i + j * 1.9) * .008))); const n = new T.Mesh(new T.TubeGeometry(c, 14, .0042, 5), mieMat); mie.add(n); }
+    const tali = []; for (let i = 0; i < 6; i++) tali.push(sil(.0038, .0038, 1, mieMat, 0, 0, 0, g));
+    g.userData = { batang, mie, tali }; g.visible = false; return g;
   }
-  function suapan(d, sdp, dari, ke, pemakai, penerima, u) {
-    // angkat mie dari mangkuk, bawa ke mulut, lalu seruput
-    const m = grup && mulut(penerima); if (!m) return;
-    const atas = dari.position.clone().add(new T.Vector3(0, .09, 0)), bibir = lokal(m);
+  // badan dicondongkan sedikit ke tengah meja supaya tangan sampai
+  function condongkan(actor, v) {
+    if (!actor || v <= 0) return;
+    actor.group.updateMatrixWorld(true);
+    const s = actor.group.getObjectByName('Bip01_Spine'); if (!s) return;
+    const p = s.getWorldPosition(new T.Vector3()), arah = Math.sign(meja().x - p.x) || 1;
+    Human.aim(actor, 'Spine', 'Neck', p.add(new T.Vector3(arah * .5 * v, 1, 0)));
+    actor.group.updateMatrixWorld(true);
+  }
+  // lengan kanan memegang benda di titik dunia; jarak = panjang dari pergelangan ke benda
+  function lengan(actor, titik, jarak) {
+    const b = actor.group.getObjectByName('Bip01_R_UpperArm'); if (!b) return;
+    actor.group.updateMatrixWorld(true);
+    const o = b.getWorldPosition(new T.Vector3()), balik = o.clone().sub(titik).setY(0).normalize();
+    const w = titik.clone().addScaledVector(balik, jarak).add(new T.Vector3(0, jarak * .25, 0));
+    Human.aim(actor, 'R_UpperArm', 'R_Forearm', o.clone().lerp(w, .4).setY(Math.min(o.y - .13, (o.y + w.y) / 2 - .11)));
+    actor.group.updateMatrixWorld(true);
+    Human.aim(actor, 'R_Forearm', 'R_Hand', w);
+    actor.group.updateMatrixWorld(true);
+    Human.aim(actor, 'R_Hand', 'R_Finger2', titik);
+    for (const f of ['1', '2', '3', '4']) { const a = actor.group.getObjectByName(`Bip01_R_Finger${f}1`); if (a) Human.aim(actor, `R_Finger${f}1`, `R_Finger${f}2`, a.getWorldPosition(new T.Vector3()).lerp(titik, .5).add(new T.Vector3(0, -.03, 0))); }
+  }
+  function suapan(d, sdp, dari, pemakai, penerima, u, suapi = false) {
+    // celup sumpit, angkat mie sampai terulur, bawa ke mulut, lalu seruput
+    if (!grup || !mulut(penerima)) return;
+    const c = v => suapi ? puncak(u * .9 + .05) * v : halus(Math.min(1, Math.max(0, (u - .3) / .3))) * (1 - halus(Math.max(0, (u - .82) / .18))) * v;
+    Room3D.condong?.(suapi ? c(1) : 0);
+    const mangkok = dari.position.clone().add(new T.Vector3(0, .085, 0)), angkat = mangkok.clone().add(new T.Vector3(0, .17, 0)), bibir = lokal(mulut(penerima));
     let p;
-    if (u < .25) p = dari.position.clone().add(new T.Vector3(0, .09 + .03 * halus(u / .25), 0));
-    else if (u < .62) p = atas.clone().add(new T.Vector3(0, .03, 0)).lerp(bibir.clone().add(new T.Vector3(0, .045, 0)), halus((u - .25) / .37));
-    else if (u < .82) p = bibir.clone().add(new T.Vector3(0, .045 - .03 * ((u - .62) / .2), 0));
-    else p = bibir.clone().lerp(atas, halus((u - .82) / .18));
-    sdp.visible = true; sdp.position.copy(p);
-    const arah = ke < 0 ? 1 : -1; sdp.rotation.z = arah * .55;   // pangkal sumpit mengarah ke pemegangnya
-    sdp.userData.mie.visible = u > .12 && u < .8; sdp.userData.mie.scale.y = u > .62 ? Math.max(.05, 1 - (u - .62) / .18) : 1;
-    raih(pemakai, () => grup?.localToWorld(sdp.position.clone().add(new T.Vector3(-arah * .08, .13, -.01))));
-    if (u > .6 && u < .85) penerima?.mangap?.(.2);
+    if (u < .14) p = angkat.clone().lerp(mangkok.clone().add(new T.Vector3(0, -.015, 0)), halus(u / .14));
+    else if (u < .36) p = mangkok.clone().lerp(angkat, halus((u - .14) / .22));
+    else if (u < .62) p = angkat.clone().lerp(bibir.clone().add(new T.Vector3(0, .02, 0)), halus((u - .36) / .26));
+    else if (u < .82) p = bibir.clone().add(new T.Vector3(0, .02 - .035 * ((u - .62) / .2), 0));
+    else p = bibir.clone().lerp(angkat, halus((u - .82) / .18));
+    sdp.visible = true;
+    const { batang, mie, tali } = sdp.userData;
+    mie.visible = u > .14 && u < .8; mie.position.copy(p); mie.scale.y = u > .62 ? Math.max(.05, 1 - (u - .62) / .18) : 1;
+    tali.forEach((t, i) => { t.visible = u > .16 && u < .3 + i * .03; if (t.visible) rentang(t, dari.position.clone().add(new T.Vector3(Math.cos(i * 2.1) * .04, .06, Math.sin(i * 2.1) * .04)), p.clone().add(new T.Vector3((i - 2.5) * .004, -.03, 0))); });
+    const pasang = () => {
+      if (!grup) return;
+      const dunia = grup.localToWorld(p.clone());
+      if (suapi && penerima !== pemakai) condongkan(penerima, c(1));
+      condongkan(pemakai, c(suapi ? 1 : .35));
+      lengan(pemakai, dunia, .2);
+      const g = genggam(pemakai); if (!g) return;
+      const arah = lokal(g).sub(p), panjang = arah.length();
+      batang.position.copy(p); batang.quaternion.setFromUnitVectors(ATAS(), arah.divideScalar(panjang || 1)); batang.scale.y = Math.max(.7, Math.min(2.2, (panjang + .035) / .225));
+    };
+    if (penerima !== pemakai) penerima.pose = () => condongkan(penerima, c(1));
+    pemakai.pose = pasang;
+    if (u > .58 && u < .84) penerima.mangap?.(.2);
   }
+  // benda dipegang lalu didekatkan ke mulut (gelas, potongan buah)
+  function santap(d, actor, benda, asal, u, turun) {
+    if (!grup || !actor) return;
+    const v = halus(Math.min(1, puncak(u) * 1.35)), m = mulut(actor); if (!m) return;
+    const ke = lokal(m).add(new T.Vector3((meja().x > actor.group.getWorldPosition(new T.Vector3()).x ? 1 : -1) * .045, -turun, 0));
+    benda.position.lerpVectors(asal, ke, v);
+    actor.pose = () => { if (!grup) return; condongkan(actor, .3 * v); lengan(actor, grup.localToWorld(benda.position.clone().add(new T.Vector3(0, turun * .55, .02))), .11); };
+  }
+  function gelas(x, z, warna = '#b45309') {
+    const g = cangkir(x, z); g.userData.warna(warna); g.userData.tinggi(.09);
+    const es = mat(0xe0f2fe, { transparent: true, opacity: .7, roughness: .05 }); for (let i = 0; i < 3; i++) { const b = new T.Mesh(new T.BoxGeometry(.028, .028, .028), es); b.position.set(Math.cos(i * 2) * .018, .085 + i * .006, Math.sin(i * 2) * .018); b.rotation.set(i, i * 2, 0); g.add(b); }
+    const sedotan = sil(.004, .004, .13, mat(0xef4444), .015, .11, -.01, g); sedotan.rotation.z = -.2;
+    return g;
+  }
+  function buahMeja(jenis, x, z) {
+    const g = new T.Group(); g.position.set(x, .79, z); grup.add(g);
+    if (jenis === 'pisang') { const c = new T.CatmullRomCurve3([[-.06, .02, 0], [-.02, -.005, 0], [.03, -.002, 0], [.07, .028, 0]].map(a => new T.Vector3(...a))); g.add(new T.Mesh(new T.TubeGeometry(c, 16, .017, 8), mat(0xfacc15))); sil(.006, .006, .02, mat(0x5b3a22), .074, .034, 0, g).rotation.z = -.9; }
+    else if (jenis === 'semangka') { const s = new T.Mesh(new T.CylinderGeometry(.065, .065, .028, 20, 1, false, -Math.PI / 2, Math.PI), mat(0xef4444)); s.rotation.x = Math.PI / 2; const kulit = new T.Mesh(new T.TorusGeometry(.066, .009, 8, 20, Math.PI), mat(0x15803d)); kulit.rotation.z = Math.PI; g.add(s, kulit); s.rotation.z = Math.PI; for (let i = 0; i < 4; i++) bola(.005, mat(0x111111), g).position.set((i - 1.5) * .022, -.022 - (i % 2) * .012, .016); }
+    else { const warna = jenis === 'jeruk' ? 0xf97316 : 0xdc2626; const b = bola(.042, mat(warna, { roughness: .35 }), g); b.scale.y = .92; sil(.004, .004, .022, mat(0x5b3a22), 0, .046, 0, g); const daun = bola(.014, mat(0x15803d), g); daun.scale.set(1.6, .3, 1); daun.position.set(.018, .048, 0); }
+    return g;
+  }
+  const BUAH = [['apel', 'apel'], ['pisang', 'pisang'], ['jeruk', 'jeruk'], ['semangka', 'semangka']];
+  const langkahMakanBuah = (d, b, jenis) => { const asal = b.position.clone(); return { t: `Makan ${jenis}`, ikon: 'fa-apple-whole', detik: 3.4,
+    gerak(u) { santap(d, d.actor, b, asal, u, .02); if (u > .42 && u < .62) { d.actor?.mangap?.(.25); b.scale.setScalar(1 - (u - .42) * 3.2); } if (u >= .62) b.scale.setScalar(.36 * Math.max(0, 1 - (u - .62) * 3)); },
+    akhir() { b.visible = false; if (d.actor) d.actor.pose = null; P.hunger = Math.min(100, P.hunger + 4); P.energy = Math.min(100, P.energy + 2); save(); window.hud?.(); window.Suara?.baik(); d.actor?.emote?.('senyum', 2); } }; };
+  const langkahMinum = (d, g, teks, pesan) => { const asal = g.position.clone(); let dari; return { t: teks, ikon: 'fa-glass-water', detik: 3,
+    mulai() { dari = g.userData.isi ?? .09; },
+    gerak(u) { santap(d, d.actor, g, asal, u, .12); g.rotation.z = (meja().x > (d.actor?.group.getWorldPosition(new T.Vector3()).x ?? 0) ? 1 : -1) * puncak(u) * .45; if (u > .42) { g.userData.isi = lerp(dari, Math.max(.004, dari - .045), Math.min(1, (u - .42) * 3)); g.userData.tinggi(g.userData.isi); } },
+    akhir() { g.position.copy(asal); g.rotation.z = 0; if (d.actor) d.actor.pose = null; window.Suara?.seruput(); P.energy = Math.min(100, P.energy + 3); save(); window.hud?.(); if (pesan) kata(pesan); } }; };
+
+  /* ----- buah: bisa diambil kapan saja dari meja makan ----- */
+  async function buah() {
+    if (aktif) return;
+    const d = siapkan(), sesi = grup; await duduk(false);
+    if (!grup || grup !== sesi) return;
+    const acak = BUAH.slice().sort(() => Math.random() - .5).slice(0, 3);
+    const piring = sil(.14, .11, .015, mat(0xf8fafc, { roughness: .2 }), -.3, .755, 0); void piring;
+    const langkah = acak.map(([j], i) => langkahMakanBuah(d, buahMeja(j, -.3 + (i - 1) * .02, (i - 1) * .085), j));
+    const ok = await panelLangkah('Buah di meja makan', langkah, { batal: beres });
+    if (ok) setTimeout(beres, 700); else beres();
+  }
+
   async function mie({ porsiKakak = false, auto = false } = {}) {
     if (aktif) return;
     const d = siapkan(); window.Rumah && (document.body.classList.remove('atur'));
@@ -201,16 +286,22 @@ window.Dapur = (() => {
     for (let n = 1; n <= 6; n++) langkah.push({ t: n === 1 ? 'Ambil suapan pertama' : n === 6 ? 'Suapan terakhir' : `Suap lagi (${n}/6)`, ikon: 'fa-bowl-food', detik: 2.6,
       mulai() { giliran = n; },
       gerak(u) {
-        suapan(d, sp, mb, -.3, d.actor, d.actor, u);
+        suapan(d, sp, mb, d.actor, d.actor, u);
         if (u > .3) mb.userData.sisa((6 - n) / 6);
-        if (kakak && sisaK > 0 && d.tutorActor) { suapan(d, sk, mk, .3, d.tutorActor, d.tutorActor, Math.max(0, (u - .12) / .88)); if (u > .45) mk.userData.sisa((sisaK - 1) / 6); }
+        if (kakak && sisaK > 0 && d.tutorActor) { suapan(d, sk, mk, d.tutorActor, d.tutorActor, Math.max(0, (u - .12) / .88)); if (u > .45) mk.userData.sisa((sisaK - 1) / 6); }
       },
       akhir() { sp.visible = sk.visible = false; if (d.actor) d.actor.pose = null; if (d.tutorActor) d.tutorActor.pose = null; sisa--; if (kakak && sisaK > 0) sisaK--; window.Suara?.seruput(); d.actor?.emote?.('senyum', 1.5); P.hunger = Math.min(100, P.hunger + 7); save(); window.hud?.();
         if (kakak && n === 3) kata(`${nama()}: Enak, ya, makan bareng begini.`); }
     });
     const tambahan = [
-      { t: `Belikan ${nama()} juga (Rp15.000)`, ikon: 'fa-user-plus', sembunyi: () => kakak, jalan: () => { if ((P.money || 0) < 15000) return window.toast?.('Saldo RAIE belum cukup.', true); P.money -= 15000; save(); window.hud?.(); kakak = true; mk.visible = true; Room3D.kakakMeja(true); kata(`${nama()}: Wah, buat aku juga? Makasih.`); } },
-      { t: `Suapi ${nama()}`, ikon: 'fa-hand-holding-heart', sembunyi: () => !kakak, jalan: () => { const mulai = performance.now(); (function f() { if (!grup) return; const u = Math.min(1, (performance.now() - mulai) / 2600); suapan(d, sp, mb, -.3, d.actor, d.tutorActor, u); if (u < 1) return setTimeout(f, 30); sp.visible = false; if (d.actor) d.actor.pose = null; d.tutorActor?.emote?.('senyum', 3); P.akrab = Math.min(100, (P.akrab || 0) + 2); save(); kata(`${nama()}: Aaa... hehe, enak. Sekarang giliranmu makan.`); })(); } }];
+      { t: `Belikan ${nama()} juga (Rp15.000)`, ikon: 'fa-user-plus', sembunyi: () => kakak, jalan: () => { if ((P.money || 0) < 15000) return window.toast?.('Saldo RAIE belum cukup.', true); P.money -= 15000; save(); window.hud?.(); kakak = true; mk.visible = true; pencuciKakak?.(); Room3D.kakakMeja(true); kata(`${nama()}: Wah, buat aku juga? Makasih.`); } },
+      { t: `Suapi ${nama()}`, ikon: 'fa-hand-holding-heart', sembunyi: () => !kakak, jalan: () => { const mulai = performance.now(); (function f() { if (!grup) return; const u = Math.min(1, (performance.now() - mulai) / 2600); suapan(d, sp, mb, d.actor, d.tutorActor, u, true); if (u < 1) return setTimeout(f, 30); sp.visible = false; Room3D.condong?.(0); if (d.actor) d.actor.pose = null; if (d.tutorActor) d.tutorActor.pose = null; d.tutorActor?.emote?.('senyum', 3); P.akrab = Math.min(100, (P.akrab || 0) + 2); save(); kata(`${nama()}: Aaa... hehe, enak. Sekarang giliranmu makan.`); })(); } }];
+    // setelah makan: minum es teh, lalu buah penutup
+    const teh = gelas(-.33, -.24), tehK = gelas(.33, .24); tehK.visible = kakak;
+    const piring = sil(.1, .08, .012, mat(0xf8fafc, { roughness: .2 }), -.08, .756, .22); void piring;
+    const pencuci = BUAH[Math.floor(Math.random() * BUAH.length)][0];
+    langkah.push(langkahMinum(d, teh, 'Minum es teh', 'Segar.'), langkahMakanBuah(d, buahMeja(pencuci, -.08, .22), pencuci));
+    pencuciKakak = () => { tehK.visible = true; };
     const ok = await panelLangkah('Mie ayam di meja makan', langkah, { auto, batal: beres, tambahan });
     if (ok) { window.Suara?.lega(); kata('Kenyang. Terima kasih makanannya.'); setTimeout(beres, 900); } else beres();
     void sisa; void giliran;
@@ -227,5 +318,5 @@ window.Dapur = (() => {
     return mie({ porsiKakak: true });
   }
 
-  return { panelLangkah, kopi, mie, masakBareng, beres, sibuk: () => !!aktif, maju: () => panel?.maju?.() };
+  return { panelLangkah, kopi, mie, buah, masakBareng, beres, sibuk: () => !!aktif, maju: () => panel?.maju?.() };
 })();
