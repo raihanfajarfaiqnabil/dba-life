@@ -120,3 +120,9 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - File baru: dev/src/kasih.js (naskah per sifat, adegan pasangan, ikut, kunci pintu, header ringkas, kamera terbang, geser barang). api/chat.js: persona warga dewasa untuk curhat.
 - ATURAN TETAP: adegan pasangan hanya 18+ dengan karakter 18+, sopan; "tidur bareng" berpakaian lengkap dan hanya tidur.
 - Belum: gandengan tangan, adegan pasangan di luar rumah (di luar hanya mengikuti), suara asli dan AI curhat belum diuji di server.
+
+## Tahap 35 (26 Des 2026)
+- Permintaan: pemilihan baju dll harus 3D realistis, karakter berdiri dan sesuai pilihan.
+- dev/src/studio.js (window.Studio) dipakai Creator, panel Baju & badan, dan kartu warga dari daftar. Jalankan build setelah ubah.
+- Sebab tampil kartun: canWebGL() menolak 3D jika prefers-reduced-motion; syarat itu dihapus.
+- Belum: hijab masih model sederhana (Nisa punya hijab bawaan yang paling nyata); pemilih rumah dan barang belum punya pratinjau 3D.

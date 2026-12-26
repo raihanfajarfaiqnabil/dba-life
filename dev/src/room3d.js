@@ -145,7 +145,6 @@ const Room3D = (() => {
 
   const canWebGL = () => {
     try {
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
       const c = document.createElement('canvas');
       return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')));
     } catch { return false; }
@@ -2202,7 +2201,7 @@ const Room3D = (() => {
 
   function animate(now) {
     raf = requestAnimationFrame(animate);
-    if (!active || !renderer || !container?.isConnected || document.hidden || document.body.classList.contains('cine-on')) { last = now; return; }   // tidak dirender saat film
+    if (!active || !renderer || !container?.isConnected || document.hidden || document.body.classList.contains('cine-on') || window.Studio?.isOpen()) { last = now; return; }   // tidak dirender saat film
     const t = now * 0.001, dt = Math.min(0.05, Math.max(0.001, (now - (last || now)) / 1000)); last = now; stateT += dt;
     const dev = ensureDev();
     if (typeof P !== 'undefined' && P && WEATHERS.includes(P.weather) && P.weather !== curWeather) setWeather(P.weather);

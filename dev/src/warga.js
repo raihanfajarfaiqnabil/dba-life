@@ -54,6 +54,7 @@ window.Warga = (() => {
     if (dateable(w) && !pacar) acts.push(['tembak', 'fa-heart', 'Ajak pacaran']);
     if (pacar) acts.push(['datang', 'fa-door-open', 'Ajak ke rumah'], ['peluk', 'fa-people-pulling', 'Peluk'], ['kecup', 'fa-kiss-wink-heart', 'Cium'], ['putus', 'fa-heart-crack', 'Putus']);
     card = document.createElement('div'); card.id = 'wargaCard';
+    if (window.Studio?.isOpen()) card.className = 'studio';
     card.innerHTML = `<div class="row"><b style="flex:1">${esc(w.name)}${pacar ? ' <i class="fa-solid fa-heart" style="color:#fb7185"></i>' : ''}</b><button data-x aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
       <small>${esc(w.who)} · ${w.age} th · ${w.sifat} · akrab ${m.aff}</small><p aria-live="polite"></p>
       <div class="wacts">${Date.now() < m.marah ? '<button data-a="maaf"><i class="fa-solid fa-hands-praying"></i> Minta maaf</button>' : acts.map(a => `<button data-a="${a[0]}"><i class="fa-solid ${a[1]}"></i> ${a[2]}</button>`).join('')}</div>`;
@@ -106,7 +107,11 @@ window.Warga = (() => {
       m.hidden = false;
       m.querySelector('[data-x]').onclick = () => m.hidden = true;
       m.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
-      m.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { m.hidden = true; talk(b.dataset.w); });
+      m.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
+        m.hidden = true; talk(b.dataset.w);
+        const w = get(b.dataset.w), c = document.getElementById('wargaCard');
+        if (w && c && window.Studio) { c.classList.add('studio'); Studio.set(w.look, () => w.style); }
+      });
     };
     draw();
   }
@@ -131,17 +136,19 @@ window.Warga = (() => {
       d.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', (st[b.dataset.k] || (b.dataset.k === 'outfit' ? 'asli' : b.dataset.k === 'hijab' ? 'none' : '')) === b.dataset.v));
       d.querySelectorAll('[data-acc]').forEach(b => b.classList.toggle('on', !!st.acc?.includes(b.dataset.acc)));
     };
-    const apply = () => { Room3D.skinPlayer(); save(); mark(); };
+    const show = changed => window.Studio?.set(Human.myLook(), () => myStyle(), changed);
+    const apply = changed => { Room3D.skinPlayer(); save(); mark(); show(changed); };
     d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       st[b.dataset.k] = b.dataset.v;
       if (b.dataset.k === 'outfit') st.top = st.bottom = st.shoes = st.sock = '';
-      apply(); typeof QuestSys !== 'undefined' && QuestSys.complete('q8_style');
+      apply(b.dataset.k); typeof QuestSys !== 'undefined' && QuestSys.complete('q8_style');
     });
-    d.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { const a = st.acc ||= [], i = a.indexOf(b.dataset.acc); i < 0 ? a.push(b.dataset.acc) : a.splice(i, 1); apply(); });
-    d.querySelectorAll('[data-body]').forEach(r => r.oninput = () => { (st.body ||= {})[r.dataset.body] = +r.value; apply(); });
+    d.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { const a = st.acc ||= [], i = a.indexOf(b.dataset.acc); i < 0 ? a.push(b.dataset.acc) : a.splice(i, 1); apply('acc'); });
+    d.querySelectorAll('[data-body]').forEach(r => r.oninput = () => { (st.body ||= {})[r.dataset.body] = +r.value; apply('body'); });
     d.querySelector('[data-x]').onclick = () => { d.remove(); if (onClose) onClose(); else Room3D.unfocus(); };
     mark();
     Room3D.stage?.(); Room3D.focus('me', 9999);
+    show();
   }
 
   return { R, age, adult, get, talk, openPeople, openStyle, myStyle, lookOf, dateable, hearts, has: id => !!R.find(w => w.id === id) };

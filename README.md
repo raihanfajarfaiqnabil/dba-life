@@ -107,6 +107,12 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 35: Studio karakter 3D
+
+- Saat membuat karakter, mengganti baju/hijab/aksesori/badan, atau melihat warga, karakter berdiri 3D dan langsung berubah. Bisa diputar, lihat badan atau wajah.
+- 3D tidak lagi mati hanya karena perangkat disetel "kurangi animasi" (pilihan 2D Ringan tetap ada).
+- Hijab: bentuk lebih bulat, ada lipatan, serat kain, lis wajah; kuncir rambut tidak menembus lagi. Kacamata dirapikan.
+
 ## Tahap 34: Pasangan, kamera terbang, header ringkas
 
 - Header transparan, sembunyi sendiri; muncul lewat tombol kecil di atas atau ketuk dua kali di layar 3D.

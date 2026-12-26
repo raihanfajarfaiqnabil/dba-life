@@ -581,3 +581,17 @@ body:not(.hud-hide) .world-top{top:48px!important}
 #questHud .qh-head{display:flex;align-items:center;gap:4px;white-space:nowrap}
 @media (pointer:coarse){#camKit{top:44px;right:8px;transform:none;flex-direction:row}#camKit button{width:28px;height:28px;min-height:28px}}
 body:not(.hud-hide) #camKit{margin-top:4px}
+/* Studio 3D karakter */
+#studio{position:fixed;inset:0;z-index:55;background:radial-gradient(ellipse at 35% 35%,#2b3f68,#0a1020 75%)}
+#studio .st-stage{position:absolute;inset:0 354px 0 0}
+#studio canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#studio .st-note{position:absolute;left:12px;right:12px;top:45%;text-align:center;color:#cbd5e1;font-size:14px;pointer-events:none}
+#studio .st-tools{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
+#studio .st-tools button{min-height:32px;padding:4px 12px;font-size:12px;border-radius:999px}
+#studio .st-tools button.on{outline:2px solid #facc15}
+body:has(#stylePanel) #studio .st-stage{right:calc(min(300px,52vw) + 16px)}
+body:has(#wargaCard.studio) #studio .st-stage{right:0;bottom:200px}
+#wargaCard.studio{z-index:60}
+@media (max-width:760px){body:has(#creator:not([hidden])) #studio .st-stage{right:0;bottom:calc(50vh + 8px)}}
+body:has(#studio) #aiFab,body:has(#studio) #camKit,body:has(#studio) #coupleBar,body:has(#studio) #say{visibility:hidden}
+body:has(#studio) #toast,body:has(#studio) #alarmBanner,body:has(#studio) #phoneBanner,body:has(#studio) #aiMonitorPill,body:has(#studio) #questHud{display:none!important}

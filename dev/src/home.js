@@ -167,7 +167,8 @@
     const look = () => { if (!$('#creator')) return; if (Room3D.isActive() && Room3D.position()) { Room3D.stage(); Room3D.syncProps(); Room3D.focus('me'); } else if (tries++ < 60) setTimeout(look, 500); };
     look();
     const mark = () => $$('[data-hs],[data-hc],[data-av],[data-g],[data-look]', d).forEach(b => b.classList.toggle('on', !!(b.dataset.look === (P.look || (P.gender === 'f' ? 'f1' : 'm1')) || b.dataset.hs === (P.hairStyle || 'short') || b.dataset.hc === (P.hairColor || '#231712') || b.dataset.av === (P.avatar || 'sky') || (b.dataset.g && b.dataset.g === P.gender))));
-    const apply = () => { Room3D.syncProps(); save(); mark(); };
+    const show = changed => window.Studio?.set(Human.myLook(), () => Warga.myStyle(), changed);
+    const apply = () => { Room3D.syncProps(); save(); mark(); show(); };
     $$('[data-look]', d).forEach(b => b.onclick = () => { P.look = b.dataset.look; if (P.look !== 'klasik') P.gender = P.look[0]; apply(); });
     $$('[data-g]', d).forEach(b => b.onclick = () => { P.gender = b.dataset.g; P.hairStyle = P.gender === 'f' ? 'ponytail' : 'short'; apply(); });
     $$('[data-hs]', d).forEach(b => b.onclick = () => { P.hairStyle = b.dataset.hs; apply(); });
@@ -180,7 +181,7 @@
       P.age = n; P.birthYear = new Date().getFullYear() - n; if (n < 18) { P.mode18 = false; P.pacar = null; P.style && (P.style.body = { h: P.style.body?.h || 1 }); }
       return true;
     };
-    $('[data-style]', d).onclick = () => { if (!takeAge()) return; save(); d.hidden = true; Warga.openStyle(() => { d.hidden = false; Room3D.focus('me', 9999); }); };
+    $('[data-style]', d).onclick = () => { if (!takeAge()) return; save(); d.hidden = true; Warga.openStyle(() => { d.hidden = false; show(); Studio.view('body'); }); };
     $('[data-ok]', d).onclick = () => {
       const name = $('input', d).value.replace(/[<>&"']/g, '').trim();
       if (!name) { $('input', d).focus(); return toast('Isi namamu dulu ya.', true); }
@@ -188,7 +189,7 @@
       P.name = name; P.named = 1; save(); d.remove(); Room3D.unfocus(); Room3D.setState('sit'); room(); hud();
       done?.();
     };
-    mark();
+    mark(); show();
   };
   window.Creator = { open };
 
