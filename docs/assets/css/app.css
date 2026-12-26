@@ -763,3 +763,13 @@ body.laptop #tutupLaptop.muncul{opacity:1;pointer-events:auto}
 /* di dalam laptop, bilah tugas tetap ada juga saat layar penuh */
 body.laptop.penuh #task{opacity:1!important;pointer-events:auto!important;translate:none!important;transform:none!important}
 body.laptop.penuh #desk{bottom:var(--task-h,48px)!important}
+/* kamera dan AI pindah ke bilah atas */
+#hudCamToggle,#aiFab{display:none!important}
+#camTools{position:fixed!important;z-index:48;max-height:86vh;overflow:auto}
+#aiHelp{z-index:48;max-height:80vh;overflow:auto}
+.kepalaGeser{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#e2e8f0;padding:2px 2px 4px;user-select:none}
+#camTools .kepalaGeser button{min-width:30px;min-height:28px;padding:0}
+body:has(#lobby) :is(#camTools,#aiHelp),body.laptop :is(#camTools,#aiHelp){visibility:hidden}
+@media (max-width:480px){#gerakBar{gap:4px!important;right:4px!important}#gerakBar button{width:40px!important;height:40px!important;min-height:40px!important;font-size:15px!important}}
+#camTools button span{display:inline!important}
+#camTools button{white-space:nowrap;justify-content:center}

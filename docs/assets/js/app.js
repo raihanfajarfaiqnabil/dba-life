@@ -531,7 +531,7 @@ const QuestSys = (() => {
     { id: 'q3_sql',     title: 'Selesaikan 1 Misi di Laptop',  hint: 'Buka Laptop -> Email Tugas, lalu selesaikan 1 misi SQL atau VS Code Web untuk gaji pertamamu!', reward: 50000, xp: 80, roomSpot: 'laptop',   worldSpot: null,     go: () => { showOS(true); launch('mail'); } },
     { id: 'q4_social',  title: 'Cek Pesan Rekan di HP',     hint: 'Tekan tombol HP lalu buka WhatsApp untuk terhubung dengan rekan DBA.', reward: 30000, xp: 50, roomSpot: null,       worldSpot: null,     go: () => PhoneUI.show('instagram') },
     { id: 'q8_style',   title: 'Ganti Outfit / Dekor Kamar',   hint: 'Buka Lemari Pakaian 3D untuk ganti gaya karakter atau buka Kamar Gaming untuk pasang furnitur.', reward: 40000, xp: 60, roomSpot: 'wardrobe', worldSpot: 'home',   go: () => openWardrobe() },
-    { id: 'q10_room',  title: 'Eksplorasi: 5 Kristal Data di Kamar', hint: 'Jalan keliling kamar  dan dekati kristal bercahaya. Kristal baru muncul setiap hari.', reward: 30000, xp: 60, roomSpot: null, worldSpot: null, go: () => toast('Cari kristal hijau bercahaya di lantai kamar.') },
+    { id: 'q10_room',  title: 'Santai di teras depan', hint: 'Buka pintu depan lalu pilih Keluar ke teras.', reward: 30000, xp: 60, roomSpot: null, worldSpot: null, go: () => window.Kamar3?.keTeras() },
     { id: 'q9_ig',      title: 'Klaim Bonus IG @raihanevermore', hint: 'Follow Instagram @raihanevermore untuk hadiah GRATIS Rp1.000.000 Saldo RAIE!', reward: 0, xp: 100, roomSpot: null, worldSpot: null, go: () => window.claimInstagramPromo?.() }
   ];
   let box = null, openPanel = innerWidth > 760;
@@ -666,7 +666,7 @@ function tired() {
   if (P.energy > 0) return false;
   toast('Kamu terlalu lelah. Kembali ke kamar lalu tidur atau minum kopi.', true); beep('err'); return true;
 }
-function say(t) { $('#say').textContent = t; }
+function say(t) { $('#say').textContent = t; const n = window.Kakak?.pilih().nama; if (n && typeof Room3D !== 'undefined' && String(t).startsWith(n + ':')) Room3D.bicara?.(Math.min(8, 1 + String(t).length / 16)); }
 function typing() {
   const r = $('#scene'); r.classList.add('typing');
   clearTimeout(typing.t); typing.t = setTimeout(() => r.classList.remove('typing'), 1500);

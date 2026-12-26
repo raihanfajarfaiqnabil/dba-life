@@ -33,19 +33,21 @@ window.Alam = (() => {
     ganti, badai: () => badai,
     kilat: () => performance.now() - kilat < 260,
     // dua lembar gorden; tiap lembar berporos di sisi luar supaya melebar ke tengah saat ditutup
-    gorden(T, scene, clickables, m, tie) {
-      gorden = [-1, 1].map(side => {
-        const g = new T.Group(); g.position.set(-2.4 + side * 1.72, 2.15, -3.31);
+    gorden(T, induk, clickables, m, tie, di) {
+      if (!di) gorden = [];
+      const { x = -2.4, y = 2.15, z = -3.31, lebar = 1.72 } = di || {};
+      gorden.push(...[-1, 1].map(side => {
+        const g = new T.Group(); g.position.set(x + side * lebar, y, z); g.userData.pol = di ? lebar / 1.72 : 1;
         for (let f = 0; f < 3; f++) { const lipat = new T.Mesh(new T.BoxGeometry(.14, 1.88, .09), m); lipat.position.set(-side * (.07 + f * .13), 0, f % 2 ? .03 : -.02); lipat.castShadow = true; g.add(lipat); }
         const ikat = new T.Mesh(new T.BoxGeometry(.4, .06, .14), tie); ikat.position.set(-side * .2, -.33, 0); g.add(ikat);
-        g.userData.ikat = ikat; g.traverse(o => { if (o.isMesh) o.userData.act = 'gorden'; }); scene.add(g); clickables.push(g); return g;
-      });
+        g.userData.ikat = ikat; g.traverse(o => { if (o.isMesh) o.userData.act = 'gorden'; }); induk.add(g); clickables.push(g); return g;
+      }));
       tutup = P.gorden ? 1 : 0;
     },
     tarik() { P.gorden = !P.gorden; save(); window.say?.(P.gorden ? 'Gorden ditutup.' : 'Gorden dibuka.'); window.beep?.('click'); },
     tick(dt) {
       tutup += ((P.gorden ? 1 : 0) - tutup) * Math.min(1, dt * 5);
-      for (const g of gorden) { g.scale.x = 1 + tutup * 3.35; g.userData.ikat.visible = tutup < .1; }
+      for (const g of gorden) { g.scale.x = 1 + tutup * 3.35 * g.userData.pol; g.userData.ikat.visible = tutup < .1; }
     }
   };
 })();

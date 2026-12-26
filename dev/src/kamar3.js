@@ -146,7 +146,7 @@ window.Kamar3 = (() => {
   const BATAS_TERAS = { minX: -33.9, maxX: -26.1, minZ: -3.1, maxZ: 3.55 };
   function keTeras() {
     if (asal || !teras) return;
-    layarGelap(() => { teras.visible = true; document.body.classList.add('teras'); asal = Room3D.pindah(BATAS_TERAS, { x: -30, z: -2.0 }, Math.PI); window.say?.('Di teras. Udara desa, sawah, dan sapi di kejauhan.'); });
+    layarGelap(() => { teras.visible = true; document.body.classList.add('teras'); asal = Room3D.pindah(BATAS_TERAS, { x: -30, z: -2.0 }, Math.PI); if (typeof QuestSys !== 'undefined') QuestSys.complete('q10_room'); window.say?.('Di teras. Udara desa, sawah, dan sapi di kejauhan.'); });
   }
   function masuk() { if (!asal) return; layarGelap(() => { Room3D.pindah(asal, { x: -3.25, z: -1.85 }, -Math.PI / 2); asal = null; teras.visible = false; document.body.classList.remove('teras'); }); }
   function layarGelap(f) { const d = document.createElement('div'); d.id = 'gelapPindah'; document.body.append(d); window.beep?.('door'); setTimeout(() => { f(); setTimeout(() => d.remove(), 450); }, 350); }

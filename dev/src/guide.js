@@ -19,7 +19,7 @@
     </div>
     <button data-cam="sensor" title="Sensor gerak HP" aria-pressed="false"><i class="fa-solid fa-compass"></i> <span>Sensor</span></button>
     <button data-cam="gfx" title="Kualitas Grafis 3D (Low 60fps / High Bloom+AO)"><i class="fa-solid fa-wand-magic-sparkles"></i> <span>${typeof Gfx3D !== 'undefined' && Gfx3D.quality() === 'high' ? 'High' : 'Low'}</span></button>
-    <button data-cam="autovoice" title="AI Pemantau Layar (Auto-Voice)" aria-pressed="${P.autoVoice !== false}"><i class="fa-solid fa-headset"></i> <span>AI Voice</span></button>
+    <button data-cam="auto" title="Kamera kembali otomatis" aria-pressed="${P.camAuto !== false}"><i class="fa-solid fa-film"></i> <span>Otomatis</span></button>
     <button data-cam="help" title="Tutorial"><i class="fa-solid fa-circle-question"></i> <span>Bantuan</span></button>
   </div>`, roomEl);
 
@@ -79,13 +79,7 @@
     toast(m === 'high' ? 'Grafis 3D: HIGH (Shadow 2048, SSAO, Bloom HDR & Refleksi)' : 'Grafis 3D: LOW (Prioritas 60 FPS)');
   };
   addEventListener('gfx-quality-change', e => syncGfxBtn(e.detail));
-  $('[data-cam=autovoice]').onclick = e => {
-    P.autoVoice = P.autoVoice === false;
-    e.currentTarget.setAttribute('aria-pressed', P.autoVoice);
-    if (!P.autoVoice && monitorPill) { hush(); monitorPill.hidden = true; }
-    save();
-    toast(P.autoVoice ? 'AI Pemantau Layar (Auto-Voice) aktif' : 'AI Pemantau Layar dimatikan');
-  };
+  $('[data-cam=auto]').onclick = e => { P.camAuto = P.camAuto === false; save(); e.currentTarget.setAttribute('aria-pressed', P.camAuto); toast(P.camAuto ? 'Kamera otomatis menyala.' : 'Kamera diam di posisi pilihanmu.'); };
   $('[data-cam=sensor]').onclick = async e => {
     const b = e.currentTarget, want = !sensorOn;
     sensorOn = await Room3D.sensor(want);
@@ -253,6 +247,7 @@
     if (monitorPill) monitorPill.hidden = true;
   }
   function aiObserve(key, customText, force) {
+    if ($('#os').style.display !== 'block') return;   // AI pemantau layar hanya saat laptop dibuka
     if (!force && (P.autoVoice === false || P.mute || $('#storyOverlay') || card || teacher)) return;
     if (!force && typeof callState !== 'undefined' && callState) return;
     const msg = customText || TIPS[key];

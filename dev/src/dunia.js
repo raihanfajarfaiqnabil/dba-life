@@ -109,10 +109,12 @@
   const EMO = [['senyum', 'Senyum'], ['kedip', 'Kedip'], ['kaget', 'Kaget'], ['cium', 'Cium jauh'], ['sedih', 'Sedih']];
   let e = 0, back = 0;
   const bar = Object.assign(document.createElement('div'), { id: 'gerakBar' });
-  bar.innerHTML = '<button data-g="hp" title="HP"><i class="fa-solid fa-mobile-screen-button"></i></button><button data-g="jongkok" title="Jongkok (Z)"><i class="fa-solid fa-person-praying"></i></button><button data-g="wajah" title="Ekspresi (X)"><i class="fa-solid fa-face-smile"></i></button><button data-g="waktu" title="Ganti pagi/siang/sore/malam"><i class="fa-solid fa-cloud-sun"></i></button><button data-g="bantal" title="Lempar bantal ke Kakak (B)"><i class="fa-solid fa-cloud"></i></button><button data-g="tepok" title="Tepok jidat (J)"><i class="fa-solid fa-hand-back-fist"></i></button>';
+  bar.innerHTML = '<button data-g="kamera" title="Kamera"><i class="fa-solid fa-video"></i></button><button data-g="ai" title="Asisten AI"><i class="fa-solid fa-robot"></i></button><button data-g="hp" title="HP"><i class="fa-solid fa-mobile-screen-button"></i></button><button data-g="jongkok" title="Jongkok (Z)"><i class="fa-solid fa-person-praying"></i></button><button data-g="wajah" title="Ekspresi (X)"><i class="fa-solid fa-face-smile"></i></button><button data-g="waktu" title="Ganti pagi/siang/sore/malam"><i class="fa-solid fa-cloud-sun"></i></button><button data-g="bantal" title="Lempar bantal ke Kakak (B)"><i class="fa-solid fa-cloud"></i></button><button data-g="tepok" title="Tepok jidat (J)"><i class="fa-solid fa-hand-back-fist"></i></button>';
   document.body.append(bar);
   const me = () => Room3D.actor?.();
   const act = k => {
+    if (k === 'kamera') return window.Jendelan?.kamera();
+    if (k === 'ai') return window.Jendelan?.ai();
     if (k === 'hp') return PhoneUI.toggle();
     if (k === 'waktu') { P.jamAsli = false; return Jendela.next(); }
     if (k === 'bantal') return Usil.throwPillow();

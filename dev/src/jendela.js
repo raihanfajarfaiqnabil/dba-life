@@ -79,9 +79,9 @@ window.Jendela = (() => {
     if (window.Alam?.kilat()) { g.fillStyle = 'rgba(220,230,255,.45)'; g.fillRect(0, 0, W, H); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); let x = 120 + (t * 977) % 400, y = 0; g.moveTo(x, y); while (y < 260) { x += Math.random() * 50 - 25; y += 34; g.lineTo(x, y); } g.stroke(); }
   }
   return {
-    material(T) {
-      cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d');
-      tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; lastKey = ''; last = -1;
+    material(T, baru) {   // satu kanvas dipakai semua kaca
+      if (!cv) { cv = document.createElement('canvas'); cv.width = W; cv.height = H; g = cv.getContext('2d'); }
+      if (baru || !tex) tex = new T.CanvasTexture(cv), tex.colorSpace = T.SRGBColorSpace; lastKey = ''; last = -1;
       return new T.MeshBasicMaterial({ map: tex, toneMapped: false, fog: false });
     },
     draw(t, minutes = 480, weather = 'cerah') {

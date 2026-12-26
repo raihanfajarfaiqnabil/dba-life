@@ -653,7 +653,8 @@ const Room3D = (() => {
     const gypM = mat(0xf1f5f9, { rough: 0.8 });
     for (const z of [-3.44, 4.44]) shellG.add(box(11.0, 0.1, 0.12, gypM, ROOM.cx, 3.85, z));
     for (const x of [-4.44, 6.44]) shellG.add(box(0.12, 0.1, 8.0, gypM, x, 3.85, ROOM.cz));
-    shellG.add(box(2.4, 1.5, 0.05, hdrGlow(0x93c5fd, 0.55), -1.2, 2.2, 4.48), box(0.07, 1.5, 0.08, gypM, -1.2, 2.2, 4.46), box(2.5, 0.09, 0.1, gypM, -1.2, 1.42, 4.46));
+    shellG.add(box(0.07, 1.5, 0.08, gypM, -1.2, 2.2, 4.44), box(2.5, 0.09, 0.18, gypM, -1.2, 1.42, 4.42), box(2.5, 0.07, 0.08, gypM, -1.2, 2.98, 4.44), box(0.07, 1.62, 0.08, gypM, -2.43, 2.2, 4.44), box(0.07, 1.62, 0.08, gypM, 0.03, 2.2, 4.44));
+    const kaca = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.5), window.Jendela ? Jendela.material(THREE) : hdrGlow(0x93c5fd, 0.55)); kaca.position.set(-1.2, 2.2, 4.47); kaca.rotation.y = Math.PI; kaca.userData.act = 'gorden'; shellG.add(kaca); clickables.push(kaca);
     shellG.traverse(o => { if (o.isMesh) { o.castShadow = false; o.userData.shell = true; } });
     scene.add(shellG);
     // Nat ubin keramik
@@ -724,7 +725,7 @@ const Room3D = (() => {
     scene.add(doorG); clickables.push(doorG);
 
     // Jendela (HDR daylight glow) + Gorden PBR dengan Subsurface Translucency & Wind Sway halus
-    winMat = window.Jendela ? Jendela.material(THREE) : new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+    winMat = window.Jendela ? Jendela.material(THREE, true) : new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
     // Panel neon heksagon di dinding belakang
     [[3.45, 3.05], [3.84, 2.83], [3.84, 3.27], [4.23, 3.05], [4.62, 2.83], [4.62, 3.27], [5.01, 3.05]].forEach(([x, y], i) => {
       const color = [0x38bdf8, 0x818cf8, 0x22d3ee][i % 3];
@@ -772,6 +773,7 @@ const Room3D = (() => {
     });
     const curtTieM = pbrMat('fabric', 0xfbbf24, { roughness: 0.65 });
     Alam.gorden(THREE, scene, clickables, curtM, curtTieM);
+    Alam.gorden(THREE, shellG, clickables, curtM, curtTieM, { x: -1.2, z: 4.3, y: 2.2, lebar: 1.6 });
 
     // Poster dinding "KEEP CALM & BACKUP"
     scene.add(box(1.26, 0.90, 0.05, pbrMat('wood', 0x0f172a, { roughness: 0.5 }), -0.15, 2.40, -3.47));
@@ -782,8 +784,8 @@ const Room3D = (() => {
     scene.add(posterArt);
 
     // Rak buku dinding (kayu PBR)
-    scene.add(box(1.35, 0.08, 0.32, pbrMat('wood', 0x8b5e3c, { repeatX: 2 }), 1.25, 2.32, -3.33));
-    [[0xf87171, 0.14, 0.38, 0.76], [0x38bdf8, 0.12, 0.44, 0.92], [0xfbbf24, 0.16, 0.34, 1.09], [0x34d399, 0.13, 0.41, 1.26], [0xa78bfa, 0.15, 0.36, 1.44]]
+    scene.add(box(0.86, 0.08, 0.32, pbrMat('wood', 0x8b5e3c, { repeatX: 2 }), 0.98, 2.32, -3.33));
+    [[0xf87171, 0.12, 0.38, 0.67], [0x38bdf8, 0.11, 0.44, 0.82], [0xfbbf24, 0.13, 0.34, 0.97], [0x34d399, 0.11, 0.41, 1.12], [0xa78bfa, 0.12, 0.36, 1.27]]
       .forEach(([c, w, h, x]) => scene.add(box(w, h, 0.24, pbrMat('fabric', c, { roughness: 0.8 }), x, 2.36 + h / 2, -3.33)));
 
     // Jam dinding analog live (jarum mengikuti P.minutes)
@@ -1664,8 +1666,17 @@ const Room3D = (() => {
     flyCam.p.set(Math.max(-4.1, Math.min(8, flyCam.p.x)), Math.max(0.25, Math.min(6, flyCam.p.y)), Math.max(-3.1, Math.min(10, flyCam.p.z)));
   }
   const turnFly = (dy, dp) => { flyCam.yaw += dy; flyCam.pitch = Math.max(-1.35, Math.min(1.35, flyCam.pitch + dp)); };
+  // kamera sinematik: setelah tidak disentuh, perlahan kembali ke belakang karakter
+  let camSentuh = 0, majuKamera = false;
+  function kameraOtomatis(dt) {
+    if (P.camAuto === false || camMode !== 'bebas' || flyCam || dragging || sensorOn || performance.now() - camSentuh < 4500) return;
+    if (!(state === 'stand' || (state === 'move' && majuKamera))) return;
+    const k = 1 - Math.exp(-dt * (state === 'move' ? 1.1 : .7)), beda = Math.atan2(Math.sin(charG.rotation.y - yaw), Math.cos(charG.rotation.y - yaw));
+    yaw += beda * k; pitch += (.38 - pitch) * k; dist += (8.8 - dist) * k;
+  }
   function orbit(dYaw = 0, dPitch = 0) {
     if (!scene) return;
+    camSentuh = performance.now();
     if (flyCam) return turnFly(-dYaw, -dPitch);
     const dy = (Number(dYaw) || 0) * camK(), dp = (Number(dPitch) || 0) * camK() * (P.camInv ? -1 : 1);
     if (camMode === 'bebas') {
@@ -1986,7 +1997,7 @@ const Room3D = (() => {
       charG.rotation.y -= x * 2.5 * dt;
       dx = -Math.sin(charG.rotation.y) * y; dz = -Math.cos(charG.rotation.y) * y;
     } else {
-      const a = camMode === 'depan' ? 0 : camMode === 'atas' ? sway.yaw : yaw;
+      const a = camMode === 'depan' ? 0 : camMode === 'atas' ? sway.yaw : yaw + sway.yaw; majuKamera = y > .5 && Math.abs(x) < .45;
       dx = Math.cos(a) * x - Math.sin(a) * y; dz = -Math.sin(a) * x - Math.cos(a) * y;
       if (Math.hypot(dx, dz) > 0.05) turn(heading(dx, dz), 14, dt);
     }
@@ -2544,6 +2555,7 @@ const Room3D = (() => {
 
     itemFx(dt, t);
     driveHumans(dt, t);
+    kameraOtomatis(dt);
     placeCamera(dt, t);
     focusCamera(dt, t);
     window.Incident3D?.tick(THREE, scene, 'r', charG.position, t);
@@ -2745,7 +2757,7 @@ const Room3D = (() => {
   }
   function gaya(nama, detik = 4) { if (!charG) return; if (nama !== 'cuci' && nama !== 'sikat' && resting()) getUp(); gayaAktif = { nama, sampai: performance.now() + detik * 1000 }; }
   // Kakak meniru gerakanmu
-  function gayaKakak(nama, detik = 4) { if (!tutorRig?.actor) return; const a = tutorRig.actor; job = null; bareng = { act: 'gaya', t: 0, detik, nama }; }
+  function gayaKakak(nama, detik = 4) { if (!tutorRig?.actor) return; const a = tutorRig.actor; job = null; selesaiBareng(); bareng = { act: 'gaya', t: 0, detik, nama }; }
   function hadap(x, z) { if (charG) charG.rotation.y = heading(x - charG.position.x, z - charG.position.z); }
   function bangku(x, y, z, yaw) { if (!charG) return; getUp(); job = null; walkTarget = null; seated = false; bangkuAt = { x, y, z, yaw }; state = 'bangku'; }
   // pindah ke area lain (teras) beserta batas jalannya; mengembalikan batas lama
@@ -2821,9 +2833,9 @@ const Room3D = (() => {
     if (!tutorRig || !charG) return;
     if (seated) getUp();
     job = null; walkTarget = null; antar = null; if (!resting()) state = 'stand';
-    dini = null; bareng = { act, t: 0, detik };
+    selesaiBareng(); tutorRig.duduk = false; dini = null; bareng = { act, t: 0, detik };
   }
-  function kakakKe(x, z, done) { bareng = null; dini = null; antar = { x, z, done }; }
+  function kakakKe(x, z, done) { selesaiBareng(); dini = null; antar = { x, z, done }; }
   function antarKakak(nama, done) { const p = props[nama]?.position; if (!p) return done?.(); bareng = null; dini = null; antar = { x: p.x - .75, z: p.z, done, balik: false }; }
   let lelap = null;
   // tidur berdampingan: berpakaian lengkap, lampu mati, bangun pagi
@@ -2868,6 +2880,17 @@ const Room3D = (() => {
     const w = lewat(root, x, z), ax = w.x - root.position.x, az = w.z - root.position.z, ad = Math.hypot(ax, az) || 1, s = Math.min(d > .7 ? ad : d, v * dt);
     root.position.x += ax / ad * s; root.position.z += az / ad * s; turnObj(root, heading(ax, az), 12, dt); actor?.play('walk', v); return false;
   }
+  // kepala saling menyesuaikan: yang tinggi menunduk, yang pendek mendongak
+  function selaraskan(a, b) {
+    for (const [ini, itu] of [[a, b], [b, a]]) {
+      const h = ini?.group.getObjectByName('Bip01_Head'), o = itu?.group.getObjectByName('Bip01_Head'), n = ini?.group.getObjectByName('Bip01_Neck'); if (!h || !o || !n) continue;
+      ini.group.updateMatrixWorld(true);
+      const leher = n.getWorldPosition(new THREE.Vector3()), tuju = o.getWorldPosition(new THREE.Vector3()), datar = tuju.clone().sub(leher).setY(0).normalize();
+      const beda = Math.max(-.22, Math.min(.22, tuju.y - h.getWorldPosition(new THREE.Vector3()).y));
+      Human.aim(ini, 'Neck', 'Head', leher.add(new THREE.Vector3(datar.x * (.05 - beda * .12), .11 + beda * .2, datar.z * (.05 - beda * .12))), .7);
+    }
+  }
+  const denganKepala = (a, b) => { if (!a) return; const asal = a.pose; a.pose = dt => { asal?.(dt); selaraskan(a, b); }; };
   const JARAK = { balasElus: .55, peluk: .34, kecup: .3, elus: .55, pukul: .5, suapi: .62, ngobrol: .95, pijat: .72 };
   // kalau kamu sedang duduk atau rebahan, Kakak ikut duduk/rebah di sampingmu
   function diTempat(dt, actor) {
@@ -2903,6 +2926,7 @@ const Room3D = (() => {
       else if (mesra) { lengan(actor, ke < 0 ? 'R_' : 'L_', tulang(playerRig.actor, 'Spine1')); lengan(playerRig.actor, ke < 0 ? 'L_' : 'R_', tulang(actor, 'Spine1')); }
       else if (a === 'ngobrol') actor?.play('sit');
     }
+    if (mesra && !kasur) { if (!actor.pose?.kepala) { denganKepala(actor, playerRig.actor); if (actor.pose) actor.pose.kepala = true; } }
     if (bareng.t > bareng.detik) { if (kasur) root.position.set(charG.position.x + 1.55, 0, charG.position.z - .7); else if (!sofaRebah) root.position.set(tx, 0, tz - .3); else root.position.x -= .3; root.rotation.set(0, 0, 0); root.position.y = 0; tutorRig.duduk = false; selesaiBareng(); }
   }
   function mainkanBareng(dt, actor) {
@@ -2936,7 +2960,7 @@ const Room3D = (() => {
       const duaArah = a === 'peluk' || a === 'kecup', mood = a === 'kecup' ? 'cium' : 'senyum';
       actor?.emote?.(mood, .4); if (a === 'kecup') playerRig.actor?.emote?.(mood, .4);
       gesture(actor, charG.position, duaArah || a === 'suapi' || a === 'elus' ? a : null);
-      if (duaArah) gesture(playerRig.actor, root.position, a);
+      if (duaArah) { gesture(playerRig.actor, root.position, a); denganKepala(actor, playerRig.actor); denganKepala(playerRig.actor, actor); }
     } else actor?.emote?.('senyum', .4);
     if (bareng.t > bareng.detik) { root.position.addScaledVector(new THREE.Vector3(-dx, 0, -dz).normalize(), .4); selesaiBareng(); }
   }
@@ -3265,6 +3289,7 @@ const Room3D = (() => {
       }
       const dx = e.clientX - px, dy = e.clientY - py;
       if (Math.hypot(dx, dy) > 4) dragMoved = true;
+      camSentuh = performance.now();
       const sx = dx * camK(), sy = dy * camK() * (P.camInv ? -1 : 1);
       if (flyCam) turnFly(sx * 0.005, -sy * 0.004);
       else if (camMode === 'bebas') { yaw -= sx * 0.007; pitch = Math.max(-0.12, Math.min(1.35, pitch + sy * 0.006)); }
@@ -3331,7 +3356,7 @@ const Room3D = (() => {
     };
     dom.addEventListener('wheel', e => { e.preventDefault(); zoom(dist + e.deltaY * 0.005); }, { passive: false });
   }
-  const zoom = v => { dist = Math.max(2.4, Math.min(18, v)); };
+  const zoom = v => { camSentuh = performance.now(); dist = Math.max(2.4, Math.min(18, v)); };
 
   async function mount(el) {
     container = el;
@@ -3376,7 +3401,9 @@ const Room3D = (() => {
 
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
+  function bicara(detik = 3) { tutorRig?.actor?.bicara?.(detik); }
   return {
+    bicara,
     duo: () => ({ scene, player: charG, actor: playerRig?.actor, tutor: tutorRig?.root, tutorActor: tutorRig?.actor }),
     scene: () => scene, actor: () => playerRig?.actor, stand: () => { if (seated || state === 'sit') { getUp(); state = 'stand'; job = null; walkTarget = null; } },
     mount, unmount, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, adeganKakak, antarKakak, kakakKe, bangun, tidurBareng, pakai, jalanKe, gaya, gayaKakak, hadap, bangku, pindah, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
