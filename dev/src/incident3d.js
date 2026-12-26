@@ -87,7 +87,7 @@ const Incident3D = (() => {
   }
 
   setInterval(() => {
-    if (!active && typeof engine !== 'undefined' && engine && Date.now() >= nextAt && quiet()) raise();
+    // alarm merah di ruangan dimatikan (sisa dunia luar); insiden ada di aplikasi Insiden pada laptop
     banner.hidden = !active || !quiet();
     document.body.classList.toggle('alarm', !banner.hidden);   // sembunyikan balon sapaan supaya tidak bertumpuk
     if (active) banner.innerHTML = `<i class="fa-solid fa-bell"></i> Alarm: ${esc(active.title)}. Datangi tanda merah.`;

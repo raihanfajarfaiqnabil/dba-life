@@ -741,6 +741,7 @@ const ACT = {
   laptop: () => openLaptop(),
   takePhone: () => PhoneUI.toggle(),
   tutor: () => window.openMapTutor?.(),
+  bareng: () => window.Bareng?.buka(),
   menu: () => openMenu(),
   decor: () => openDecor(),
   wardrobe: () => openWardrobe(),
@@ -2772,7 +2773,8 @@ async function boot() {
     }
     // Cek insiden server darurat otomatis sesekali setelah pemain aktif > 3 menit
     if (secTick >= 180 && secTick % 180 === 0 && typeof CareerSys !== 'undefined' && !CareerSys.hasActiveIncident?.()) {
-      if (Object.keys(P.done).length >= 1 && Math.random() < 0.35) CareerSys.triggerIncident?.(false);
+      // insiden hanya muncul saat kamu sedang di depan laptop dan tidak off duty
+      if (!P.offDuty && $('#os').style.display === 'block' && Object.keys(P.done).length >= 1 && Math.random() < 0.35) CareerSys.triggerIncident?.(false);
     }
     if (secTick % 60 === 0 && engine) save();
   }, 1000);

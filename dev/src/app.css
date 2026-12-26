@@ -710,3 +710,22 @@ body:has(#lobby) #bujukBox,body:has(#studio) #bujukBox,body:has(#creator) #bujuk
 #aturPanel p{margin:0 0 8px;font-size:13px}#aturPanel .row{justify-content:center}
 body.atur .room-dock,body.atur #actionHud,body.atur #stick{visibility:hidden}
 body.atur #guideSkip{display:none}
+#barengPanel{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:35;width:min(94vw,460px);max-height:48vh;overflow:auto;background:rgba(9,14,28,.94);color:#f8fafc;border:1px solid #f472b655;border-radius:16px;padding:10px}
+#barengPanel .kepala{display:flex;align-items:center;gap:10px;margin-bottom:8px}#barengPanel .kepala b{flex:1;font-size:14px}#barengPanel .kepala span{color:#f472b6;font-weight:700;font-size:12px}#barengPanel .kepala button{padding:4px 9px}
+#barengPanel .pilihan{display:grid;grid-template-columns:1fr 1fr;gap:6px}#barengPanel .pilihan button{font-size:12.5px;text-align:left;padding:9px 10px}
+body:has(#barengPanel) :is(.room-dock,#stick,#actionHud,#keyHint,#guideSkip,#aiFab,#camTools,#camKit,#aturBtn){visibility:hidden}
+/* HUD lebih rapi: tanpa peta mini; spanduk notifikasi hanya saat HP atau laptop dibuka */
+#miniMap,#bigMap{display:none!important}
+body:not(:has(#phoneWrap:not([hidden]),#os[style*="block"])) #phoneBanner{display:none!important}
+body.offduty :is(#phoneBanner,#aiMonitorPill,#alarmBanner,.inc-banner,#questHud){display:none!important}
+#offBtn{position:fixed;left:12px;top:calc(42% + 50px);z-index:7;width:42px;height:42px;border-radius:50%;padding:0}
+#offBtn[hidden]{display:none}body.offduty #offBtn{background:#f59e0b;color:#111827}
+#tvView{top:0!important;left:0!important;transform:none!important;width:100vw!important;height:100vh!important;height:100dvh!important;border:0!important;border-radius:0!important;z-index:120!important}
+#tvView.min{height:auto!important;top:auto!important;bottom:0!important}
+#tvView .tv-app iframe{min-height:56vh}
+/* Tanpa peta mini: baris tombol naik ke atas, kolom zoom di bawahnya, tombol kiri sejajar */
+#gerakBar{top:56px!important;right:8px!important}body.hud-hide #gerakBar{top:10px!important}
+#camKit,body.hud-hide #camKit{top:112px!important;right:8px!important;flex-direction:column!important;transform:none!important;margin-top:0!important}
+#aturBtn{top:112px;left:8px}#offBtn{top:166px;left:8px}
+@media (max-height:520px){#gerakBar{top:48px!important}body.hud-hide #gerakBar{top:6px!important}#camKit,body.hud-hide #camKit{top:96px!important;flex-direction:row!important;right:8px!important}#aturBtn{top:96px}#offBtn{top:146px}#aiFab{top:142px!important;right:8px!important}}
+@media (orientation:portrait) and (max-width:640px){#gerakBar,body.hud-hide #gerakBar{top:104px!important}#camKit,body.hud-hide #camKit{top:160px!important}#aturBtn{top:160px}#offBtn{top:214px}}

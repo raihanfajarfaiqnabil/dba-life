@@ -107,6 +107,13 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 50: bareng Kakak
+
+- Masuk kamar: bangun tidur, lalu Kakak menyapa dengan suara dan kamu memilih jawaban.
+- Ketuk Kakak: menu pilihan (ngobrol, sayang, bercanda, dilayani, nonton, tanya database). Peluk dan cium untuk 18+ setelah jadian.
+- Tombol off duty (ikon daya): HP dan laptop mati, tanpa notifikasi dan insiden.
+- HP 3D di tangan, TV layar penuh, peta mini dan kristal XP dihapus, alarm sisa dunia luar dimatikan.
+
 ## Tahap 49: prolog yang dimainkan
 
 - Prolog 3D bersama Kakak: kamu menekan sendiri aksinya (matikan alarm, terima teh, makan mie ayam, angkat telepon, backup database). Bisa dilewati dengan "Langsung main".

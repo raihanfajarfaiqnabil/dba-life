@@ -2,7 +2,7 @@
 window.Rumah = (() => {
   const MEJA = { x: 1.0, z: 2.95 };
   const NAMA = { bed: 'Kasur', sofa: 'Sofa', tv: 'TV', fridge: 'Kulkas', kitchen: 'Dapur', snack: 'Meja camilan', plant: 'Tanaman', server: 'Server', guitar: 'Gitar', cat: 'Kucing', makan: 'Meja makan', sampah: 'Tong sampah' };
-  let T, bowl, garpu, kotor = false, jarak = 0, lari = 0, napas = 6, lx = 0, lz = 0, makan = false, btn, panel, pilihan = null;
+  let off, T, bowl, garpu, kotor = false, jarak = 0, lari = 0, napas = 6, lx = 0, lz = 0, makan = false, btn, panel, pilihan = null;
 
   function build(three, scene, clickables, props) {
     T = three;
@@ -44,7 +44,6 @@ window.Rumah = (() => {
   function tick(dt, t, s) {
     const c = s.charG, gerak = Math.hypot(c.position.x - lx, c.position.z - lz); lx = c.position.x; lz = c.position.z;
     if ((s.state === 'walk' || s.state === 'move') && gerak < .5) {
-      jarak += gerak; if (jarak > .52) { jarak = 0; window.Suara?.langkah(gerak / Math.max(dt, .001) > 2.8 ? 1.2 : .65); }
       if (gerak / Math.max(dt, .001) > 2.8) lari += dt;
     } else lari = Math.max(0, lari - dt * .2);
     if ((napas -= dt) <= 0) { const capek = lari > 2.5 || P.energy < 25; napas = capek ? 2.6 : 5; if (capek) window.Suara?.napas(1); }
@@ -77,6 +76,9 @@ window.Rumah = (() => {
       window.Suara?.lega(); window.say?.('Kenyang. Mangkuk kosongnya bisa dibuang lewat tong sampah.');
     }
     if (btn) btn.hidden = !(typeof Room3D !== 'undefined' && Room3D.isActive()) || !!document.querySelector('#storyOverlay,#creator,#lobby,#tutCard') || document.querySelector('#os')?.style.display === 'block';
+    if (off) off.hidden = btn ? btn.hidden : true;
+    // membuka laptop atau HP berarti kembali bekerja
+    if (P.offDuty && (document.querySelector('#os')?.style.display === 'block' || document.querySelector('#phoneWrap:not([hidden])'))) santai(false);
     if (btn?.hidden && panel) tutup();
   }
   function buang() {
@@ -109,9 +111,19 @@ window.Rumah = (() => {
     if (pilihan && hit.lantai) { const g = hit.props[pilihan]; geser(pilihan, hit.lantai.x - g.position.x, hit.lantai.z - g.position.z); window.Suara?.langkah(1.4); tulis(`${NAMA[pilihan]} dipindah. Bisa dipindah lagi, diputar, atau pilih barang lain.`); }
     return true;
   }
+  // off duty: HP dan laptop mati, tidak ada notifikasi atau insiden
+  function santai(mati) {
+    const tadi = P.offDuty; P.offDuty = !!mati;
+    document.body.classList.toggle('offduty', !!mati);
+    if (off) { off.innerHTML = `<i class="fa-solid ${mati ? 'fa-mug-hot' : 'fa-power-off'}"></i>`; off.title = mati ? 'Sedang off duty, ketuk untuk bekerja lagi' : 'Off duty: matikan HP dan laptop'; off.setAttribute('aria-label', off.title); }
+    if (!!tadi === !!mati) return;
+    if (mati) { window.PhoneUI_tutup?.(); if (typeof PhoneUI !== 'undefined') PhoneUI.hide?.(); if (typeof showOS === 'function') showOS(false); }
+    save(); window.Suara?.klik(); window.toast?.(mati ? 'Off duty. HP dan laptop dimatikan, selamat bersantai.' : 'Kembali bekerja. HP dan laptop menyala.');
+  }
   addEventListener('DOMContentLoaded', () => {
     btn = Object.assign(document.createElement('button'), { id: 'aturBtn', innerHTML: '<i class="fa-solid fa-up-down-left-right"></i>', title: 'Atur kamar', hidden: true });
     btn.setAttribute('aria-label', 'Atur kamar'); btn.onclick = buka; document.body.append(btn);
+    off = Object.assign(document.createElement('button'), { id: 'offBtn', hidden: true }); off.onclick = () => santai(!P.offDuty); document.body.append(off); santai(P.offDuty);
   });
 
   /* ----- perintah asisten: lampu, AC, TV, gorden ----- */

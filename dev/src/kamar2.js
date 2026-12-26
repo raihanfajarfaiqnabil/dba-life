@@ -97,8 +97,8 @@ window.Kamar2 = (() => {
       if (sinar) { const u = (t % 3.4) / 1.1; sinar.visible = u < 1; sinar.position.x = -.42 + u * .84; }
       fans.forEach((f, i) => f.rotation.z = -t * (7 + i));
       if (t - last < .18 && t >= last) return; last = t;
-      if (lap) { desktop(lapG2, t); lap.tex.needsUpdate = true; }
-      if (mon) { monitoring(monG2, t); mon.tex.needsUpdate = true; }
+      if (lap) { desktop(lapG2, t); if (P.offDuty) { lapG2.fillStyle = '#04060a'; lapG2.fillRect(0, 0, 2048, 2048); } lap.tex.needsUpdate = true; }
+      if (mon) { monitoring(monG2, t); if (P.offDuty) { monG2.fillStyle = '#04060a'; monG2.fillRect(0, 0, 2048, 2048); } mon.tex.needsUpdate = true; }
     },
     // kursi kerja ramping: sandaran tidak menutupi kepala
     kursi(THREE_, g) {

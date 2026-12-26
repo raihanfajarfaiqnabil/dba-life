@@ -9,6 +9,9 @@ window.Balon = (() => {
       const nama = window.Kakak?.pilih().nama || 'Kak Dini';
       if (typeof t === 'string' && t.startsWith(nama + ':') && typeof Room3D !== 'undefined' && Room3D.isActive()) {
         teks = t.slice(nama.length + 1).trim(); gambar = null; sampai = performance.now() + Math.min(9000, 2500 + teks.length * 55);
+        // Kakak bersuara; tunggu sebentar supaya tidak dobel dengan suara dari bagian lain
+        const ucapan = teks;
+        setTimeout(() => { if (P.mute || !window.speechSynthesis || speechSynthesis.speaking) return; const u = new SpeechSynthesisUtterance(ucapan); u.lang = 'id-ID'; u.pitch = P.kakak === 'raka' ? .9 : 1.15; u.rate = .98; u.volume = Math.min(1, P.vol?.voice ?? 1); const v = window.pickVoice?.(); if (v) u.voice = v; speechSynthesis.speak(u); }, 250);
         return asli('');
       }
       asli(t);

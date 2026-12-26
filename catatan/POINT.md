@@ -213,3 +213,11 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Suara: langkah, napas saat capek, aduh saat kena bantal. Asisten AI bisa menyalakan/mematikan lampu, AC, TV, gorden.
 - Belum: makan di sofa, memasak di panci sampai jadi makanan, pasangan Kakak 18+, shop gabungan, tutor menunjuk komponen, ganti baju Kakak, emote, warna kamar, mabar PC dan obrolan suara.
 
+## Tahap 50 (26 Des 2026) — permintaan: hapus insiden luar ruangan, cari bug, bangun tidur disapa Kakak, rapikan HUD, hapus peta, interaksi penuh berbasis pilihan, HP nyata, off duty, TV layar penuh
+- Bug diperbaiki: alarm merah sisa dunia luar (dimatikan; insiden tetap ada di aplikasi Insiden), suara langkah dobel, posisi bangun dari sofa/kasur yang sudah dipindah, rebahan di sofa dan kasur.
+- Kristal XP di kamar dan peta mini dihapus sesuai permintaan.
+- Bangun tidur lalu disapa Kakak (bersuara) dengan pilihan jawaban.
+- Menu Kakak: ngobrol, sayang, pukul pelan, minta dilayani (kopi, masak, pijat kaki 18+), nonton, tanya database. Peluk dan cium hanya 18+ setelah jadian (akrab minimal 25). Tidak ada adegan 21+.
+- HP 3D dipegang di depan dada, off duty, TV layar penuh, spanduk notifikasi hanya saat HP/laptop dibuka.
+- Belum: tempel tautan YouTube sendiri ke TV, masak sampai jadi hidangan, shop gabungan, tutor menunjuk komponen, ganti baju Kakak, warna kamar, mabar PC dan obrolan suara.
+

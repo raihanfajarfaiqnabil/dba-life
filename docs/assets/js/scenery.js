@@ -188,7 +188,7 @@ window.Lobby = (() => {
       <button data-cerita><i class="fa-solid fa-gamepad"></i> Main prolog</button>`;
     document.body.append(d);
     const name = () => { d.querySelector('[data-bg] span').textContent = Scenery.LIST.find(l => l[0] === (P.backdrop || 'senja'))?.[1] || 'Latar'; };
-    d.querySelector('[data-go]').onclick = () => { d.remove(); Studio.close(); beep('ok'); };
+    d.querySelector('[data-go]').onclick = () => { d.remove(); Studio.close(); beep('ok'); window.Bareng?.pagi(); };
     d.querySelector('[data-st]').onclick = () => { d.hidden = true; Warga.openStyle(() => { d.hidden = false; show(); Studio.view('body'); }); };
     d.querySelector('[data-bg]').onclick = () => { Studio.nextBackdrop(); name(); };
     d.querySelector('[data-cerita]').onclick = () => window.StoryIntro?.start(() => {});
