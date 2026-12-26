@@ -372,7 +372,7 @@ window.Pergi = (() => {
     if (tempat) return window.toast?.('Kamu sedang di luar. Pilih Pulang dulu.');
     if (sibuk) return;
     const pilih = (j, d) => window.Bareng.menu(j, d);
-    pilih('Mau ke mana?', [['fa-umbrella-beach', 'Pantai', () => naik('pantai')], ['fa-mug-saucer', 'Kafe', () => naik('kafe')], ['fa-road-barrier', 'Buka / tutup gerbang', () => window.Rumahku?.gerbang()]]);
+    pilih('Mau ke mana?', [['fa-person-running', 'Joging / jalan komplek', () => pilih('Olahraga sama siapa?', [['fa-people-arrows', `Ajak ${nama()}`, () => window.Komplek.pergi(true)], ['fa-person', 'Sendiri', () => window.Komplek.pergi(false)]])], ['fa-umbrella-beach', 'Pantai', () => naik('pantai')], ['fa-mug-saucer', 'Kafe', () => naik('kafe')], ['fa-road-barrier', 'Buka / tutup gerbang', () => window.Rumahku?.gerbang()]]);
     function naik(t) { pilih('Naik apa?', [['fa-motorcycle', 'Motor sendiri', () => teman(t, 'motor')], ['fa-car', 'Mobil sendiri', () => teman(t, 'mobil')], ['fa-helmet-safety', 'Rajek (Rp12.000)', () => teman(t, 'rajek')], ['fa-user-group', 'Dijemput teman', () => teman(t, 'jemput')]]); }
     function teman(t, j) { if (j === 'rajek') return void berangkat(t, j, false); pilih('Pergi sama siapa?', [['fa-people-arrows', `Ajak ${nama()}`, () => berangkat(t, j, true)], ['fa-person', 'Sendiri', () => berangkat(t, j, false)]]); }
   }

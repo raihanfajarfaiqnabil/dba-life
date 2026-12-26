@@ -324,3 +324,11 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Air mancur, kebun sayur, 4 lubang pohon buah (tanam, siram, petik), 3 kursi santai, es kelapa, musik.
 - Lampu pagar dengan sakelar di gerbang, awan bergerak, burung, daun tertiup angin. Halaman hanya dirender saat di luar.
 - Belum: pemain lain bergabung (baru tersedia 3 tempat santai), tempat simpan buah (kulkas, tahap 67).
+
+## Tahap 65: komplek dan joging (27 Des 2026)
+- Gerbang → "Joging / jalan komplek", sendiri atau ajak Kakak.
+- Rumah tetangga 2 lantai bergerbang, taman, selokan, trotoar, warung, tiang dan kabel listrik, lampu jalan menyala malam, lampu merah.
+- Kendaraan lewat: moge, bebek (astrea), matic, mobil dengan roda berputar; berhenti saat lampu merah atau ada kamu. Pejalan dan pelari.
+- Joging/jalan otomatis keliling, atau jalan bebas pakai analog; jarak dan kalori; minum di warung; sapa tetangga.
+- Panah petunjuk misi tidak ikut tampil di luar rumah.
+- Komplek hanya dibuat dan dirender saat dikunjungi.

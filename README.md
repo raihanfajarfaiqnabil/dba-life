@@ -454,3 +454,6 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 
 ## Halaman rumah
 Keluar lewat pintu kamar. Ada kolam renang dan pelampung, air mancur, kebun dan pohon buah, WC bilas, jemuran, kursi santai, dan lampu pagar. Dekati bendanya lalu tekan tombol biru.
+
+## Komplek
+Ke gerbang, pilih "Joging / jalan komplek". Bisa joging otomatis, jalan bebas, mampir warung, dan sapa tetangga.

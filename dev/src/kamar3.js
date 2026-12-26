@@ -249,7 +249,7 @@ window.Kamar3 = (() => {
   function layarGelap(f) { const d = document.createElement('div'); d.id = 'gelapPindah'; document.body.append(d); window.beep?.('door'); setTimeout(() => { f(); setTimeout(() => d.remove(), 450); }, 350); }
 
   return {
-    build(t, s, k, bed) { T = t; scene = s; clickables = k; dinding = []; privat = null; asal = null; document.body.classList.remove('teras'); isi = { atas: -.4, gemuk: 0, gulung: 0 }; kamarMandi(); buatTeras(); window.Halaman?.build(T, teras, clickables); window.Pergi?.build(T, scene); proyektor(); siapkanSelimut(bed); },
+    build(t, s, k, bed) { T = t; scene = s; clickables = k; dinding = []; privat = null; asal = null; document.body.classList.remove('teras'); isi = { atas: -.4, gemuk: 0, gulung: 0 }; kamarMandi(); buatTeras(); window.Halaman?.build(T, teras, clickables); window.Pergi?.build(T, scene); window.Komplek?.build(T, scene); proyektor(); siapkanSelimut(bed); },
     tick(t, dt, ctx) {
       if (!pintu) return;
       const w = wc(), ch = ctx.charG?.position;
@@ -276,7 +276,7 @@ window.Kamar3 = (() => {
       bentukSelimut(dt, ctx);
     },
     dekat(pos) {
-      if (window.Pergi?.aktif() || window.Pergi?.sibuk()) return null;
+      if (window.Pergi?.aktif() || window.Pergi?.sibuk() || window.Komplek?.aktif()) return null;
       const titik = asal ? [['Masuk rumah', 'teras', -30, -2.6], ['Duduk di teras', 'terasDuduk', -31.9, -1.45], ['Ngopi', 'terasKopi', -31.3, -.8], ['Siram bunga', 'terasSiram', -27.6, -2.1], ['Lihat sapi', 'terasSapi', -39.8, 5.6], ['Kotak paket', 'terasPaket', -29.0, -2.15], ['Gerbang: pergi ke pantai atau kafe', 'terasGerbang', -30, 5.9], ...(window.Halaman?.titik() || [])]
         : [['Kloset', 'wcKloset', 5.65, 3.95], ['Mandi', 'wcShower', 5.9, 3.0], ['Kran & ember', 'wcKran', 5.2, 3.8], ['Wastafel', 'wcWastafel', 4.85, 3.05]];
       let best = null, bd = .75; for (const [label, act, x, z] of titik) { const d = Math.hypot(pos.x - x, pos.z - z); if (d < bd) { bd = d; best = { key: act, label, act }; } }

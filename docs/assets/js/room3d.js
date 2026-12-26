@@ -2865,7 +2865,7 @@ const Room3D = (() => {
       speedNow += ((v > 12 ? 0 : v) - speedNow) * Math.min(1, dt * 12);
       lastAt.x = charG.position.x; lastAt.z = charG.position.z;
       let anim = 'idle', rate = 1;
-      if (state === 'renang') { anim = renangAt?.tilt < -.5 ? 'walk' : 'idle'; rate = anim === 'walk' ? 1.6 : 1; } else
+      if (state === 'renang') { anim = renangAt?.anim || (renangAt?.tilt < -.5 ? 'walk' : 'idle'); rate = renangAt?.rate || (anim === 'walk' ? 1.6 : 1); } else
       if ((state === 'walk' || state === 'move') && speedNow > 0.15) { anim = speedNow > 2.8 ? 'run' : 'walk'; rate = speedNow; }
       else if (state === 'use' && job) anim = ['coffee', 'eat', 'water', 'fridge', 'mie'].includes(job.kind) ? 'drink' : job.kind === 'stretch' ? 'stretch' : job.kind === 'sleep' ? 'yawn' : 'talk';
       else if (state === 'watch' || state === 'bangku' || state === 'meja' || state === 'spin' || (seated && state !== 'stretch' && state !== 'wave' && state !== 'dance')) anim = 'sit';
@@ -3368,7 +3368,7 @@ const Room3D = (() => {
 
   function nearby() {
     if (!active || !charG || state === 'sleep' || state === 'use' || state === 'walk') return null;
-    if (window.Pergi?.aktif() || window.Pergi?.sibuk()) return null;
+    if (window.Pergi?.aktif() || window.Pergi?.sibuk() || window.Komplek?.aktif()) return null;
     if (resting()) return { key: 'up', label: 'Bangun / berdiri', act: 'standUp' };
     if (seated) return null;
     const lain = window.Kamar3?.dekat(charG.position); if (lain || window.Kamar3?.diTeras()) return lain;

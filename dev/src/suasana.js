@@ -69,7 +69,7 @@
   document.body.append(door, skip);
   setInterval(() => {
     const busy = $('#creator') || $('#tutCard') || $('#storyOverlay') || $('#stylePanel') || !$('#modal').hidden || window.Kasih?.quiet();
-    const r = room() && !busy, p = r && Room3D.position();
+    const r = room() && !busy && !window.Kamar3?.diTeras(), p = r && Room3D.position();
     door.hidden = !(p && p.x < -2.4 && p.z < -.4 && p.z > -3.4);
     if (!door.hidden) paint();
     const q = r && !P.guideOff && P.named ? QuestSys.current?.() : null;
