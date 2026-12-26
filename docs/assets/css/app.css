@@ -704,3 +704,9 @@ body:has(#lobby) #bujukBox,body:has(#studio) #bujukBox,body:has(#creator) #bujuk
 .cine.ganti canvas{animation:terang .7s ease-out}
 @keyframes terang{from{filter:brightness(0)}}
 #storyOverlay .cine-start{background:radial-gradient(circle at 50% 35%,#1e3a5f,#04070d 70%);z-index:5}
+#aturBtn{position:fixed;left:12px;top:42%;z-index:7;width:42px;height:42px;border-radius:50%;padding:0}
+#aturBtn[hidden]{display:none}
+#aturPanel{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;width:min(94vw,420px);background:rgba(9,14,28,.94);color:#f8fafc;border:1px solid #38bdf866;border-radius:14px;padding:10px 12px;text-align:center}
+#aturPanel p{margin:0 0 8px;font-size:13px}#aturPanel .row{justify-content:center}
+body.atur .room-dock,body.atur #actionHud,body.atur #stick{visibility:hidden}
+body.atur #guideSkip{display:none}

@@ -40,7 +40,7 @@ const Room3D = (() => {
   const TUTOR_POS = { x: 2.15, z: -0.35, r: 0.36 };
   // [xMin, xMax, zMin, zMax, optionalPropNeed]
   const BLOCKS = [
-    [-4.45, -2.35, 0.05, 3.20],           // kasur
+    [-4.45, -2.35, 0.05, 3.20, 'bed'],    // kasur
     [-4.45, -3.55, -1.10, 0.02],          // lemari pakaian
     [-1.45, 1.90, -3.35, -1.60],          // meja kerja
     [-0.25, 0.75, -1.95, -1.14],          // kursi kerja
@@ -49,33 +49,37 @@ const Room3D = (() => {
     [1.70, 2.75, -3.40, -2.40, 'server'],
     [2.90, 5.58, -3.45, -2.50],           // kabinet TV
     [5.35, 6.45, -3.45, -2.35, 'fridge'],
-    [5.30, 6.40, -1.30, 0.05],            // meja camilan
-    [5.40, 6.42, -0.05, 0.86],            // dapur mini
+    [5.30, 6.40, -1.30, 0.05, 'snack'],
+    [5.40, 6.42, -0.05, 0.86, 'kitchen'],
+    [-0.15, 2.15, 2.58, 3.32, 'makan'],
+    [-4.15, -3.65, -2.15, -1.65, 'sampah'],
     [2.88, 5.62, 0.62, 2.08, 'sofa']
   ];
   // stand = tempat karakter berdiri, look = arah hadap, dur = lama animasi
   const SPOTS = {
     laptop:   { stand: [0.25, -0.78], look: [0.25, -2.45], label: 'Duduk & buka laptop', act: 'laptop' },
     tutor:    { stand: [1.45, -0.35], look: [2.15, -0.35], label: 'Ngobrol dengan Kakak', act: 'tutor' },
-    coffee:   { stand: [4.95, -0.65], look: [5.85, -0.65], label: 'Ambil kopi', act: 'coffee', dur: 4.2 },
-    eat:      { stand: [4.95, -0.25], look: [5.85, -0.45], label: 'Makan roti', act: 'eat', dur: 4.6 },
-    water:    { stand: [4.95, -1.05], look: [5.85, -0.95], label: 'Minum air', act: 'water', dur: 3.8 },
-    cook:     { stand: [4.95, 0.30], look: [5.96, 0.40], label: 'Masak di dapur mini', act: 'cook', dur: 4.2 },
+    coffee:   { stand: [4.95, -0.65], look: [5.85, -0.65], label: 'Ambil kopi', act: 'coffee', dur: 4.2, need: 'snack' },
+    eat:      { stand: [4.95, -0.25], look: [5.85, -0.45], label: 'Makan roti', act: 'eat', dur: 4.6, need: 'snack' },
+    water:    { stand: [4.95, -1.05], look: [5.85, -0.95], label: 'Minum air', act: 'water', dur: 3.8, need: 'snack' },
+    cook:     { stand: [4.95, 0.30], look: [5.96, 0.40], label: 'Masak di dapur mini', act: 'cook', dur: 4.2, need: 'kitchen' },
     fridge:   { stand: [5.65, -1.96], look: [5.95, -2.95], label: 'Ambil makanan di kulkas', act: 'eat', dur: 4.6, need: 'fridge' },
     read:     { stand: [-2.35, -1.96], look: [-2.35, -2.85], label: 'Ambil buku', act: 'read', dur: 5 },
     petCat:   { stand: [0.45, 2.15], look: [0.45, 1.55], label: 'Elus kucing', act: 'petCat', dur: 2.6, need: 'cat' },
     feedCat:  { stand: [1.15, 2.20], look: [1.15, 1.55], label: 'Beri makan kucing', act: 'feedCat', dur: 3.0, need: 'cat' },
     plant:    { stand: [-1.62, -2.20], look: [-1.62, -2.95], label: 'Siram tanaman', act: 'plant', dur: 3, need: 'plant' },
-    sleep:    { stand: [-1.96, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep' },
+    sleep:    { stand: [-1.96, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep', need: 'bed' },
     wardrobe: { stand: [-3.10, -0.54], look: [-4.08, -0.54], label: 'Buka lemari & ganti outfit', act: 'wardrobe' },
     outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Pintu terkunci', act: 'outside' },
     sofa:     { stand: [4.25, 0.3], look: [4.25, -3.1], label: 'Sofa: duduk atau rebahan', act: 'sofa', need: 'sofa' },
     tvspot:   { stand: [3.1, -2.1], look: [4.25, -3.1], label: 'Nonton TV', act: 'watchTv', need: 'tv' },
     chairrest:{ stand: [1.25, -1.45], look: [0.25, -1.55], label: 'Duduk santai di kursi', act: 'chairRest' },
     paket:    { stand: [-3.15, -2.45], look: [-4.45, -2.45], label: 'Ambil paket di depan pintu', act: 'paket', need: 'paket' },
-    mie:      { stand: [0.9, 0.9], look: [0.9, 3.0], label: 'Makan mie ayam', act: 'food', dur: 6, need: '_never' }
+    mie:      { stand: [-.45, 2.95], look: [1, 2.95], label: 'Makan mie ayam di meja makan', act: 'food', dur: 8, need: 'makan' }
   };
-  const MOVABLE = ['fridge', 'plant', 'server', 'guitar', 'cat'];
+  const MOVABLE = ['fridge', 'plant', 'server', 'guitar', 'cat', 'bed', 'sofa', 'tv', 'kitchen', 'snack', 'makan', 'sampah'];
+  // letak awal yang lebih lega dibanding susunan lama
+  const LEGA = { sofa: { z: 1.5 }, kitchen: { z: .9 }, snack: { z: -.25 }, guitar: { z: 1.3 } };
   const BLOCK_HOME = BLOCKS.map(b => b.slice()), SPOT_HOME = JSON.parse(JSON.stringify(SPOTS));
   let yaw = 0.48, pitch = 0.38, dist = 8.8, dragging = false, dragMoved = false, px = 0, py = 0;
 
@@ -817,7 +821,7 @@ const Room3D = (() => {
     const bedG = new THREE.Group();
     Perabot.bed(THREE, bedG);
     addCS(bedG, 2.15, 3.05, 0, 0, 0.64);
-    bedG.position.set(-3.45, 0, 1.65);
+    bedG.position.set(-3.45, 0, 1.65); props.bed = bedG;
     bedG.traverse(o => { if (o.isMesh && !o.userData.isCS) o.userData.act = 'sleep'; });
     scene.add(bedG); clickables.push(bedG);
 
@@ -931,7 +935,7 @@ const Room3D = (() => {
       g.add(box(0.012, 0.22, 0.012, mat(0xa16207), 0.05, 0.14, 0), box(0.012, 0.22, 0.012, mat(0xa16207), 0.085, 0.13, 0), box(0.06, 0.02, 0.05, mat(0x22c55e), -0.04, 0.065, 0.02));
       return g;
     };
-    handItem = { eat: bread(), water: glass(), read: book(), plant: can(), cook: spatula(), feedCat: catFoodPouch(), mie: noodleBowl() };
+    handItem = { eat: bread(), water: glass(), read: book(), plant: can(), cook: spatula(), feedCat: catFoodPouch() };   // mie ayam dimakan di meja (rumah.js)
     for (const m of Object.values(handItem)) { m.position.set(0, -0.28, -0.09); m.visible = false; elbR.add(m); }
 
     charG.position.set(CHAIR.x, -0.02, CHAIR.z);
@@ -945,7 +949,7 @@ const Room3D = (() => {
     tableItems.eat = bread(); tableItems.eat.position.set(0, 0.9, 0.2);
     snack.add(box(0.34, 0.02, 0.3, mugMat, 0, 0.87, 0.2), tableItems.water, tableItems.eat, cyl(0.08, 0.07, 0.17, new THREE.MeshPhysicalMaterial({ color: 0xf87171, roughness: 0.2, clearcoat: 0.85 }), 0, 0.95, 0));
     addCS(snack, 0.95, 1.15, 0, 0, 0.52);
-    snack.position.set(5.85, 0, -0.65); scene.add(snack);
+    snack.position.set(5.85, 0, -0.65); scene.add(snack); props.snack = snack;
 
     // Dapur Mini dengan kompor induksi Physical glass + panci stainless + ketel di sebelah meja camilan
     const kitchenG = new THREE.Group();
@@ -984,7 +988,8 @@ const Room3D = (() => {
     Kamar2.build(THREE, scene, clickables);
     kitchenG.position.set(5.96, 0, 0.40);
     kitchenG.traverse(o => { if (o.isMesh) o.userData.act = 'cook'; });
-    scene.add(kitchenG); clickables.push(kitchenG);
+    scene.add(kitchenG); clickables.push(kitchenG); props.kitchen = kitchenG;
+    Rumah.build(THREE, scene, clickables, props);
 
     const stand = new THREE.Group();
     stand.add(box(0.75, 0.08, 0.5, pbrMat('wood', 0x8b5e3c), 0, 0.75, 0), box(0.1, 0.72, 0.1, metalDark, 0, 0.37, 0));
@@ -1359,17 +1364,21 @@ const Room3D = (() => {
     if (playerRig && window.Human) skinPlayer();
     if (!scene) return;
     const eq = P.equipped || {};
-    P.items ||= {}; P.items.sofa = P.items.tv = P.items.ac = true;
+    P.items ||= {}; for (const k of ['sofa', 'tv', 'ac', 'bed', 'kitchen', 'snack', 'makan', 'sampah']) P.items[k] = true;
     Object.entries(props).forEach(([k, g]) => { g.visible = !!(P.items && P.items[k]) && eq[k] !== false; });
     if (props.paket) props.paket.visible = !!window.Kirim?.ada();
     MOVABLE.forEach(k => {
       const g = props[k]; if (!g) return;
       const home = g.userData.home ||= { x: g.position.x, z: g.position.z, r: g.rotation.y };
-      const at = P.pos?.[k] || { x: 0, z: 0, r: 0 };
-      const x = Math.max(-4.1, Math.min(6.1, home.x + at.x)), z = Math.max(-2.95, Math.min(3.9, home.z + at.z)), mx = x - home.x, mz = z - home.z;
+      const at = P.pos?.[k] || { x: 0, z: 0, r: 0 }, lega = LEGA[k] || {};
+      const x = Math.max(-4.1, Math.min(6.1, home.x + (lega.x || 0) + at.x)), z = Math.max(-2.95, Math.min(3.9, home.z + (lega.z || 0) + at.z)), mx = x - home.x, mz = z - home.z;
       g.position.x = x; g.position.z = z; g.rotation.y = home.r + at.r * Math.PI / 4;
       // tabrakan dan titik berdiri ikut pindah
-      BLOCKS.forEach((bl, i) => { if (bl[4] !== k) return; const o = BLOCK_HOME[i]; bl[0] = o[0] + mx; bl[1] = o[1] + mx; bl[2] = o[2] + mz; bl[3] = o[3] + mz; });
+      BLOCKS.forEach((bl, i) => {
+        if (bl[4] !== k) return; const o = BLOCK_HOME[i];
+        let w = (o[1] - o[0]) / 2, d = (o[3] - o[2]) / 2; if (at.r % 4) [w, d] = [d, w];
+        const cx = (o[0] + o[1]) / 2 + mx, cz = (o[2] + o[3]) / 2 + mz; bl[0] = cx - w; bl[1] = cx + w; bl[2] = cz - d; bl[3] = cz + d;
+      });
       Object.entries(SPOTS).forEach(([n, sp]) => { if (sp.need !== k) return; const o = SPOT_HOME[n]; sp.stand = [o.stand[0] + mx, o.stand[1] + mz]; sp.look = [o.look[0] + mx, o.look[1] + mz]; });
     });
     if (catBowlG) catBowlG.visible = !!props.cat?.visible;
@@ -2437,8 +2446,8 @@ const Room3D = (() => {
     } else if (state === 'lie' || state === 'watch') {
       relax(dt); upperG.rotation.set(0, 0, 0); headG.rotation.set(0, 0, 0); upperG.rotation.x = 0;
       if (state === 'lie') {
-        if (restSpot === 'sofa') { charG.position.set(3.45, 0.68, 1.35); charG.rotation.set(Math.PI / 2, -Math.PI / 2, 0); }
-        else { charG.position.set(-3.45, 0.82, 2.25); charG.rotation.set(Math.PI / 2, Math.PI, 0); }
+        if (restSpot === 'sofa') { charG.position.set((props.sofa?.position.x ?? 4.25) - .8, 0.68, props.sofa?.position.z ?? 1.35); charG.rotation.set(Math.PI / 2, -Math.PI / 2, 0); }
+        else { charG.position.set(props.bed?.position.x ?? -3.45, 0.82, (props.bed?.position.z ?? 1.65) + .6); charG.rotation.set(Math.PI / 2, Math.PI, 0); }
         armL.rotation.set(-0.5, 0, -0.25); armR.rotation.set(-0.5, 0, 0.25); elbL.rotation.x = elbR.rotation.x = 1.5;
         for (const l of [legL, legR, kneeL, kneeR]) l.rotation.x = 0;
         kneeL.rotation.x = -0.6; legL.rotation.x = 0.35;
@@ -2450,7 +2459,7 @@ const Room3D = (() => {
         headG.rotation.y = Math.sin(t * 0.5) * 0.12;
       }
     } else if (state === 'sleep') {
-      charG.position.set(-3.45, 0.82, 2.25); charG.rotation.set(Math.PI / 2, Math.PI, 0);
+      charG.position.set(props.bed?.position.x ?? -3.45, 0.82, (props.bed?.position.z ?? 1.65) + .6); charG.rotation.set(Math.PI / 2, Math.PI, 0);
       hipsG.position.y = 0; hipsG.rotation.set(0, 0, 0); upperG.rotation.set(0, 0, 0); headG.rotation.set(0, 0, 0);
       armL.rotation.set(0, 0, -0.15); armR.rotation.set(0, 0, 0.15); elbL.rotation.x = elbR.rotation.x = 0;
       for (const l of [legL, legR, kneeL, kneeR]) l.rotation.x = 0;
@@ -2648,6 +2657,7 @@ const Room3D = (() => {
       a.group.position.x = 0; a.group.position.z = 0;
     }
     driveDini(dt); driveGuest(dt); feet(dt);
+    window.Rumah?.tick(dt, t, { charG, state, kind: job?.kind, jobT: job?.t || 0, actor: a, props });
   }
   // Kak Dini berjalan dari pintu, mendatangi pemain, lalu bicara
   function diniVisit(done, { stay = false } = {}) {
@@ -2662,6 +2672,12 @@ const Room3D = (() => {
   // tidak dipanggil: Kakak duduk di sofa menonton TV sambil memegang remote
   function santai(dt, actor, sofa) {
     const root = tutorRig.root;
+    if (window.Rumah?.sedangMakan() && props.makan) {
+      const ry = props.makan.rotation.y, gx = props.makan.position.x + .8 * Math.cos(ry), gz = props.makan.position.z - .8 * Math.sin(ry), dx = gx - root.position.x, dz = gz - root.position.z, d = Math.hypot(dx, dz);
+      tutorRig.duduk = false; if (tutorRig.remote) tutorRig.remote.visible = false;
+      if (d > .1) { const step = Math.min(d, 2.4 * dt); root.position.set(root.position.x + dx / d * step, 0, root.position.z + dz / d * step); turnObj(root, heading(dx, dz), 12, dt); actor?.play('walk', 2.4); return; }
+      root.position.set(gx, -.09, gz); turnObj(root, Math.PI / 2 + ry, 10, dt); actor?.play('sit'); tutorRig.duduk = true; return;
+    }
     if (!sofa) { tutorRig.duduk = false; actor?.play('idle'); return; }
     const gx = sofa.x + .48, gz = sofa.z - .2, dx = gx - root.position.x, dz = gz - root.position.z, d = Math.hypot(dx, dz);
     if (d > .1) { tutorRig.duduk = false; root.position.y = 0; const step = Math.min(d, 1.3 * dt); root.position.x += dx / d * step; root.position.z += dz / d * step; turnObj(root, heading(dx, dz), 12, dt); actor?.play('walk', 1.3); return; }
@@ -3002,6 +3018,12 @@ const Room3D = (() => {
       mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
       mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
       ray.setFromCamera(mouse, cam);
+      if (window.Rumah?.atur()) {   // mode atur kamar: pilih barang lalu lantai tujuan
+        let key = null;
+        for (const h of ray.intersectObjects(MOVABLE.map(k => props[k]).filter(g => g?.visible), true)) { let o = h.object; while (o && !key) { key = MOVABLE.find(k => props[k] === o) || null; o = o.parent; } if (key) break; }
+        const lantai = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+        Rumah.ketuk({ key, lantai, props }); return;
+      }
       for (const h of ray.intersectObjects(scene.children, true)) {
         let o = h.object, shown = true; while (o) { shown &&= o.visible; o = o.parent; }
         if (!shown) continue;
@@ -3015,6 +3037,8 @@ const Room3D = (() => {
         if (d.act) {
           if (d.act === 'foto') { if (typeof say === 'function') say('Foto Raihan Evermore, pembuat DBA Life.'); return; }
           if (d.act === 'gorden') { Alam.tarik(); return; }
+          if (d.act === 'sampah') { Rumah.buang(); return; }
+          if (d.act === 'makan') { say('Pesan mie ayam lewat HP, nanti dimakan di sini.'); return; }
           if (d.act === 'waktu') { window.Jendela?.next(); return; }
           if (d.act === 'tutor') {
             if (typeof ACT !== 'undefined' && typeof ACT.tutor === 'function') ACT.tutor();

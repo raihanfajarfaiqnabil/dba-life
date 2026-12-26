@@ -30,7 +30,7 @@ window.Balon = (() => {
       if (!asli) pasang();
       const T = window.THREE, hidup = teks && performance.now() < sampai;
       if (!hidup) { if (sprite) sprite.visible = false; return; }
-      if (!sprite) { sprite = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); sprite.scale.set(1.55, .452, 1); sprite.renderOrder = 9; }
+      if (!sprite) { sprite = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false, sizeAttenuation: false })); sprite.scale.set(.27, .079, 1); sprite.renderOrder = 9; }
       if (sprite.parent !== rig.root) rig.root.add(sprite);
       if (!gambar) { sprite.material.map?.dispose(); gambar = lukis(T); sprite.material.map = gambar; sprite.material.needsUpdate = true; }
       sprite.visible = true; sprite.position.y = (rig.badge?.position.y ?? 2.08) + .3;

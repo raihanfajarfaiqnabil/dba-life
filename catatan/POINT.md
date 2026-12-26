@@ -208,4 +208,8 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 ## Tahap 49 (26 Des 2026) — permintaan: story bareng Kakak, jelas sebagai game, kamar lega, barang bisa dipindah, dapur dan makan, suara badan, asisten AI
 - Story: prolog baru 3D yang dimainkan (bukan film), Kakak (kakak tingkat, tetangga kos) menggantikan Ibu, layar judul "Play Game".
 - Buka baju / bukain baju: tidak dibuat. Yang tersedia ganti baju dengan pakaian sopan.
+- Kamar: susunan lebih lega (sofa, dapur, gitar, meja camilan digeser); tombol "Atur kamar" untuk memindah dan memutar barang (meja kerja dan lemari belum bisa).
+- Meja makan dan tong sampah; mie ayam dimakan di meja dengan sumpit dan suara seruput, Kakak ikut duduk.
+- Suara: langkah, napas saat capek, aduh saat kena bantal. Asisten AI bisa menyalakan/mematikan lampu, AC, TV, gorden.
+- Belum: makan di sofa, memasak di panci sampai jadi makanan, pasangan Kakak 18+, shop gabungan, tutor menunjuk komponen, ganti baju Kakak, emote, warna kamar, mabar PC dan obrolan suara.
 

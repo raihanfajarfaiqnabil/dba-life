@@ -111,6 +111,10 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 
 - Prolog 3D bersama Kakak: kamu menekan sendiri aksinya (matikan alarm, terima teh, makan mie ayam, angkat telepon, backup database). Bisa dilewati dengan "Langsung main".
 
+- Tombol "Atur kamar" (ikon panah empat arah): ketuk barang, lalu ketuk lantai; bisa diputar dan dikembalikan.
+- Meja makan, tong sampah, makan mie ayam beranimasi bersama Kakak, suara langkah dan napas.
+- Asisten AI mengerti "matikan lampu", "nyalakan AC", "tutup gorden", dan sejenisnya.
+
 ## Tahap 48: kamar lebih hidup
 
 - Tekstur kain pada baju, pinggang tidak lagi tembus celana.

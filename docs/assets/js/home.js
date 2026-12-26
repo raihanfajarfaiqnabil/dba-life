@@ -95,6 +95,8 @@
     document.body.append(d);
     const out = $('p', d), inp = $('input', d), answer = t => { out.textContent = t; voice(t); };
     const ask = async q => {
+      const cmd = window.Rumah?.perintah(q);
+      if (cmd) return answer(cmd);
       const s = situation(); out.textContent = 'Sebentar, aku cek situasimu...';
       try {
         const r = await AI.call('chat', { npc: 'tutor', call: true, history: [], message: `Situasi pemain: ${s.place}, energi ${s.energi}, kenyang ${s.lapar}, fokus ${s.fokus}, misi "${s.misi}". Pertanyaan: ${q}`.slice(0, 480), ctx: { name: P.name, rank: rank(), mission: s.misi } }, 20000);
@@ -103,6 +105,9 @@
       } catch { answer(localHint(s) + ' (Jawaban offline: AI belum terhubung.)'); }
     };
     $('[data-x]', d).onclick = () => { window.speechSynthesis?.cancel(); d.remove(); };
+    const cepat = document.createElement('div'); cepat.className = 'row'; cepat.style.flexWrap = 'wrap';
+    cepat.innerHTML = ['Matikan lampu', 'Nyalakan lampu', 'Nyalakan AC', 'Matikan AC', 'Matikan TV', 'Tutup gorden', 'Buka gorden'].map(t => `<button type="button">${t}</button>`).join('');
+    d.append(cepat); [...cepat.children].forEach(b => b.onclick = () => ask(b.textContent));
     $('form', d).onsubmit = e => { e.preventDefault(); const q = inp.value.trim(); if (q) { inp.value = ''; ask(q); } };
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('[data-mic]', d);
     if (!SR) mic.hidden = true;

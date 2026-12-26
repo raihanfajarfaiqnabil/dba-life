@@ -66,7 +66,7 @@ window.Usil = (() => {
   }
 
   function hit(d) {
-    hits++; thud(false); flinch = .5; d.tutorActor?.emote?.('kaget', 1.6); icons('fa-burst', '#fbbf24', 4);
+    hits++; thud(false); window.Suara?.aduh(P.kakak !== 'raka'); flinch = .5; d.tutorActor?.emote?.('kaget', 1.6); icons('fa-burst', '#fbbf24', 4);
     closePanel();
     if (hits === 1 && !sulk) tutorSay(pick(['Aduh! Hei, kaget tahu!', 'Aww! Bantalnya kena muka!', 'Eh! Kok aku yang dilempar?']));
     else if (hits === 2) { tutorSay(pick(['Aduh, sakit! Jangan diulang, ya!', 'Ih, kamu ini! Aku lagi serius!'])); setTimeout(() => icons('fa-face-angry', '#f87171'), 300); }
