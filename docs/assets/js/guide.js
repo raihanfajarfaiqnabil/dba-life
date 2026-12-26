@@ -385,7 +385,9 @@
     if (typeof engine === 'undefined' || !engine || !$('#modal').hidden) return boot2();
     const sp = $('#bootSplash');
     if (sp && !sp.classList.contains('done')) return boot2();
-    if ($('#os').style.display === 'block' || Object.keys(P.done).length) return;
+    if ($('#os').style.display === 'block') return;
+    if (P.named && P.age && (P.tut || Object.keys(P.done).length)) return window.Lobby?.open();
+    if (Object.keys(P.done).length) return;
     if (!P.storySeen) {
       window.StoryIntro.start(() => window.Creator ? Creator.open(() => { if (!P.tut) Tutorial.start(); }) : Tutorial.start());
     }

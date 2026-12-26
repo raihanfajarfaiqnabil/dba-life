@@ -91,8 +91,8 @@
     salon.add(box(0.7, 0.45, 0.7, mat(0xbe185d), p.ox + 5.9, 0.25, p.oz - 5.2), box(0.7, 0.8, 0.14, mat(0xbe185d), p.ox + 5.9, 0.85, p.oz - 5.55), box(0.9, 1.2, 0.05, mat(0xbae6fd, 0.05, 0.9), p.ox + 7.0, 1.5, p.oz - 6.45, false), sign('SALON', p.ox + 6.2, 2.25, p.oz - 6.44, 1.8, '#be185d'));
     station(p, 5.9, -4.3, 'Salon: ganti warna rambut', () => { P.hairColor = colors[(colors.indexOf(P.hairColor) + 1) % colors.length]; save(); W.meAv.hm.color.set(P.hairColor); beep('click'); }, salon, [5.5, 6.3, -5.7, -4.8]);
     // Food court
-    const stall = new THREE.Group();
-    stall.add(box(2.6, 1.0, 0.7, mat(0xf97316, 0.7), p.ox + 8.8, 0.5, p.oz - 2.6), box(2.9, 0.12, 1.1, mat(0xdc2626), p.ox + 8.8, 2.3, p.oz - 2.6), sign('MIE AYAM', p.ox + 8.8, 2.65, p.oz - 2.05, 2.4, '#dc2626'), tube(0.22, 0.2, 0.3, mat(0x94a3b8, 0.2, 0.8), p.ox + 8.2, 1.15, p.oz - 2.6));
+    const stall = Scenery.gerobak(THREE); stall.position.set(p.ox + 8.8, 0, p.oz - 2.6); stall.scale.setScalar(1.15);
+    stall.add(sign('MIE AYAM', 0, 2.3, 0.45, 1.8, '#dc2626'));
     station(p, 8.8, -1.6, 'Pesan mie ayam (Rp15.000)', () => { if (money(15000, 'Mie ayam food court')) sit(p.ox + 6.65, p.oz + 0.8, Math.PI / 2, 6, 'mie', () => { tick(12, 10, 6, 45); save(); toast('Kenyang!'); }); }, stall, [7.5, 10.1, -3.2, -2.1]);
     person(p, 8.8, -3.3, '#f59e0b', 'Pak Kumis', 'Mie ayam', 'male');
     p.g.add(table(p, 7.5, 0.8), table(p, 9.3, 2.6));

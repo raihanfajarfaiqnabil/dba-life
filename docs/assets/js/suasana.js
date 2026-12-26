@@ -114,6 +114,9 @@
     box.firstElementChild.after(row);
     const m = $('#modal');
     row.querySelector('#mWarga').onclick = () => Warga.openPeople();
+    const lob = Object.assign(document.createElement('button'), { id: 'mLobby', innerHTML: '<i class="fa-solid fa-mountain-sun"></i> Lobi' });
+    lob.onclick = () => { m.hidden = true; if (World3D.isActive()) World3D.exit(); setTimeout(() => window.Lobby?.open(), 300); };
+    row.append(lob);
     row.querySelector('#mStyle').onclick = () => { m.hidden = true; if (World3D.isActive()) World3D.exit(); setTimeout(() => Warga.openStyle(), 400); };
     row.querySelector('#mHouse').onclick = () => openHouses();
   }).observe($('#modal'), { childList: true, subtree: true });

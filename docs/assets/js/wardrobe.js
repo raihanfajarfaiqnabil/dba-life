@@ -19,6 +19,9 @@ window.Wardrobe = (() => {
     else if (name === 'songket') { for (let x = 0; x < 128; x += 16) for (let y = 0; y < 128; y += 16) { const d = Math.abs(((x + 64) % 64) - 32) + Math.abs(((y + 64) % 64) - 32); g.save(); g.translate(x + 8, y + 8); g.rotate(Math.PI / 4); g.fillStyle = d % 32 ? c2 : c3; g.fillRect(-3, -3, 6, 6); g.restore(); } }
     else if (name === 'sasirangan') { for (let y = 8; y < 128; y += 24) { g.strokeStyle = y % 48 > 8 ? c2 : c3; g.lineWidth = 6; g.setLineDash([7, 5]); g.beginPath(); for (let x = 0; x <= 128; x += 4) g.lineTo(x, y + Math.sin(x / 128 * Math.PI * 4) * 8); g.stroke(); } g.setLineDash([]); }
     else if (name === 'flanel') { for (let i = 0; i < 128; i += 32) { g.globalAlpha = .6; g.fillStyle = c2; g.fillRect(i, 0, 12, 128); g.fillRect(0, i, 128, 12); g.globalAlpha = 1; g.fillStyle = c3; g.fillRect(i + 22, 0, 2, 128); g.fillRect(0, i + 22, 128, 2); } }
+    else if (name === 'gingham') { g.globalAlpha = .5; g.fillStyle = c2; for (let i = 0; i < 128; i += 16) { g.fillRect(i, 0, 8, 128); g.fillRect(0, i, 128, 8); } g.globalAlpha = 1; }
+    else if (name === 'brokat') { g.strokeStyle = c2; g.lineWidth = 1; g.globalAlpha = .35; for (let i = -128; i < 256; i += 10) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 128, 128); g.moveTo(i + 128, 0); g.lineTo(i, 128); g.stroke(); } g.globalAlpha = 1; for (let x = 0; x <= 128; x += 42.67) for (let y = 0; y <= 128; y += 42.67) { for (let k = 0; k < 6; k++) { const a = k * 1.047; oval(x + Math.cos(a) * 10, y + Math.sin(a) * 10, 7, 4, a, c2); } dot(x, y, 4, c3); for (let k = 0; k < 8; k++) dot(x + 21 + Math.cos(k * .785) * 6, y + 21 + Math.sin(k * .785) * 6, 1.6, c3); } }
+    else if (name === 'rajut') { for (let x = 0; x < 128; x += 8) { g.fillStyle = c2; g.fillRect(x, 0, 3, 128); for (let y = 0; y < 128; y += 6) { g.strokeStyle = c3; g.lineWidth = 1; g.beginPath(); g.moveTo(x + 3, y); g.lineTo(x + 5.5, y + 3); g.lineTo(x + 8, y); g.stroke(); } } }
     else if (name === 'garis') { for (let y = 0; y < 128; y += 16) { g.fillStyle = c2; g.fillRect(0, y, 128, 7); } }
     else if (name === 'denim') { for (let i = 0; i < 2600; i++) { g.fillStyle = i % 2 ? c2 : c3; g.globalAlpha = .35; g.fillRect((i * 53) % 128, (i * 97) % 127, 1, 3); } g.globalAlpha = 1; }
     else if (name === 'bunga') { for (let i = 0; i < 16; i++) { const x = (i % 4) * 32 + (Math.floor(i / 4) % 2 ? 24 : 8), y = Math.floor(i / 4) * 32 + 14; for (let k = 0; k < 5; k++) { const a = k * 1.256; dot(x + Math.cos(a) * 6, y + Math.sin(a) * 6, 4); } dot(x, y, 3, c3); } }
@@ -53,6 +56,11 @@ window.Wardrobe = (() => {
     bunga:    ['Floral', 'Santai', M('bunga', '#2f5d62', '#f6e3c5', '#e76f51'), S('#e8ddcb'), S('#f1ede4')],
     timnas:   ['Jersey Timnas', 'Santai', S('#c8102e'), S('#f4f4f5'), S('#111111'), S('#c8102e')],
     ojol:     ['Jaket ojol', 'Santai', S('#12a150'), S('#23272f'), S('#161616')],
+    gingham:  ['Gingham hitam krem', 'Kekinian', M('gingham', '#efe6d2', '#17171b', '#17171b'), M('denim', '#4a6fa5', '#9ab6db', '#27456e'), S('#efe9df')],
+    brokat:   ['Kebaya brokat marun', 'Kekinian', M('brokat', '#5c1426', '#b23a55', '#f0c9a0'), M('parang', '#2b1a10', '#b8863a', '#e9d5a8'), S('#3b2314')],
+    brokatp:  ['Kebaya brokat putih', 'Kekinian', M('brokat', '#eee9e0', '#ffffff', '#cbb89a'), M('songket', '#4b2e1e', '#b98d4a', '#e3c58a'), S('#d9c6a5')],
+    rajut:    ['Rajut marun & jeans', 'Kekinian', M('rajut', '#6d1f2f', '#5a1825', '#8a3446'), M('denim', '#3b5b8c', '#8aa6cf', '#22385e'), S('#f8fafc')],
+    sage:     ['Set sage lembut', 'Kekinian', M('rajut', '#9aab8f', '#879a7d', '#b3c2a8'), S('#efe7d6'), S('#efe7d6')],
     kantor:   ['Kemeja kantor', 'Santai', S('#bfdbfe'), S('#1f2937'), S('#1c1410')]
   };
   const HIJAB = [['none', 'Tanpa hijab'], ['segiempat', 'Segi empat'], ['pashmina', 'Pashmina'], ['bergo', 'Bergo panjang']];

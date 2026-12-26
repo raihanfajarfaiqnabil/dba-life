@@ -595,3 +595,11 @@ body:has(#wargaCard.studio) #studio .st-stage{right:0;bottom:200px}
 @media (max-width:760px){body:has(#creator:not([hidden])) #studio .st-stage{right:0;bottom:calc(50vh + 8px)}}
 body:has(#studio) #aiFab,body:has(#studio) #camKit,body:has(#studio) #coupleBar,body:has(#studio) #say{visibility:hidden}
 body:has(#studio) #toast,body:has(#studio) #alarmBanner,body:has(#studio) #phoneBanner,body:has(#studio) #aiMonitorPill,body:has(#studio) #questHud{display:none!important}
+/* Lobi */
+#lobby{position:fixed;z-index:58;right:14px;top:50%;transform:translateY(-50%);width:min(240px,40vw);max-height:96vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:18px;background:rgba(8,14,28,.72);backdrop-filter:blur(8px);border:1px solid rgba(125,211,252,.45);color:#e2e8f0}
+#lobby h2{margin:0;letter-spacing:.14em;font-size:20px}
+#lobby[hidden]{display:none}
+body:has(#lobby) #studio .st-stage{right:0}
+body:has(#lobby) :is(#hud,.room-dock,#stick,#actionHud,#camTools,#keyHint,#questHud,#hudHandle,#aiFab,#camKit,#say){visibility:hidden}
+body:has(#lobby[hidden]) #studio .st-stage{right:calc(min(300px,52vw) + 16px)}
+#studio .st-tools button{background:rgba(10,16,30,.82);color:#e2e8f0}

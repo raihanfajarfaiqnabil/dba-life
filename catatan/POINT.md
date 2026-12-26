@@ -126,3 +126,9 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - dev/src/studio.js (window.Studio) dipakai Creator, panel Baju & badan, dan kartu warga dari daftar. Jalankan build setelah ubah.
 - Sebab tampil kartun: canWebGL() menolak 3D jika prefers-reduced-motion; syarat itu dihapus.
 - Belum: hijab masih model sederhana (Nisa punya hijab bawaan yang paling nyata); pemilih rumah dan barang belum punya pratinjau 3D.
+
+## Tahap 36 (26 Des 2026)
+- Permintaan: referensi.zip (124 gambar) dijadikan 3D: karakter, pakaian, pemandangan, jalan, rumah, kamar, properti, latar lobi.
+- KEPUTUSAN: foto orang tidak dipakai sama sekali (orang asli, ada pelajar berseragam tercampur foto sensual). Foto lain hanya inspirasi; tidak disalin ke repo (hak cipta tidak jelas).
+- Selesai: dev/src/scenery.js (latar + window.Lobby + gerobak), neon kamar, 5 outfit.
+- Belum dikerjakan dari referensi: rumah mewah dengan kolam, interior mobil & mobil sport, air terjun/pantai, mesin minuman, kamar gaming lengkap, pilihan warna HP.

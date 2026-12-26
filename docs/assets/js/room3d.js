@@ -720,6 +720,13 @@ const Room3D = (() => {
 
     // Jendela (HDR daylight glow) + Gorden PBR dengan Subsurface Translucency & Wind Sway halus
     winMat = hdrGlow(0x7dd3fc, 1.18, { roughness: 0.15, metalness: 0.1 });
+    // Panel neon heksagon di dinding belakang
+    [[3.45, 3.05], [3.84, 2.83], [3.84, 3.27], [4.23, 3.05], [4.62, 2.83], [4.62, 3.27], [5.01, 3.05]].forEach(([x, y], i) => {
+      const color = [0x38bdf8, 0x818cf8, 0x22d3ee][i % 3];
+      const edge = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.018, 6, 6), hdrGlow(color, 1.5));
+      const face = new THREE.Mesh(new THREE.CircleGeometry(0.205, 6), new THREE.MeshStandardMaterial({ color: 0x0b1530, emissive: color, emissiveIntensity: 0.28, roughness: 0.4 }));
+      edge.position.set(x, y, -3.37); face.position.set(x, y, -3.39); scene.add(edge, face);
+    });
     const winFrameM = pbrMat('wood', 0xe2e8f0, { roughness: 0.55 });
     scene.add(box(2.1, 1.5, 0.08, winFrameM, -2.4, 2.25, -3.47));
     const winPane = box(1.92, 1.32, 0.1, winMat, -2.4, 2.25, -3.46);
