@@ -204,3 +204,8 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Catatan: foto_raihan.jpg ikut publik karena repo dan situs publik.
 - Belum (Tahap 49): pasangan Kakak 18+ (peluk, cium, tidur bareng, pijat kaki, tanpa adegan 21+), shop gabungan diantar Kakak, meja makan, tutor menunjuk komponen, ganti baju Kakak, emote, warna dan hiasan kamar.
 - Belum (Tahap 50): teman pasang PC di kamar, kerja bareng, obrolan suara WebRTC.
+
+## Tahap 49 (26 Des 2026) — permintaan: story bareng Kakak, jelas sebagai game, kamar lega, barang bisa dipindah, dapur dan makan, suara badan, asisten AI
+- Story: prolog baru 3D yang dimainkan (bukan film), Kakak (kakak tingkat, tetangga kos) menggantikan Ibu, layar judul "Play Game".
+- Buka baju / bukain baju: tidak dibuat. Yang tersedia ganti baju dengan pakaian sopan.
+

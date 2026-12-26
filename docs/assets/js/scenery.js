@@ -185,7 +185,7 @@ window.Lobby = (() => {
       <button class="pri" data-go><i class="fa-solid fa-door-open"></i> Masuk kamar</button>
       <button data-st><i class="fa-solid fa-shirt"></i> Ganti baju</button>
       <button data-bg><i class="fa-solid fa-mountain-sun"></i> <span></span></button>
-      <button data-cerita><i class="fa-solid fa-film"></i> Tonton cerita</button>`;
+      <button data-cerita><i class="fa-solid fa-gamepad"></i> Main prolog</button>`;
     document.body.append(d);
     const name = () => { d.querySelector('[data-bg] span').textContent = Scenery.LIST.find(l => l[0] === (P.backdrop || 'senja'))?.[1] || 'Latar'; };
     d.querySelector('[data-go]').onclick = () => { d.remove(); Studio.close(); beep('ok'); };

@@ -301,7 +301,7 @@ const Cinema = (() => {
     };
     $('[data-go]', box).onclick = () => { $('.cine-start', box).remove(); ctx(); music(true); scene(0); };
   }
-  window.StoryIntro = { start: play };
+  // prolog sekarang dimainkan di cerita3d.js
 
   /* ----- Tutorial yang bermain sendiri ----- */
   const Demo = (() => {
