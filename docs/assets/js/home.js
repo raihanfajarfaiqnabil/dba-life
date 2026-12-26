@@ -153,7 +153,7 @@
       <label>Umur<input data-age type="number" inputmode="numeric" min="7" max="80" placeholder="Berapa umurmu?" value="${P.age || ''}" ${P.age ? 'disabled' : ''}></label>
       <small>Isi umurmu dengan jujur ya.</small>
       <b>Pilih wajah</b><div class="looks">${Human.LOOKS.map(([k, n]) => `<button data-look="${k}"><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${n}</span></button>`).join('')}</div>
-      <b>Karakter anime 3D</b><div class="looks">${Object.entries(Anime.LIST).map(([k, v]) => `<button data-look="${k}"><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${v.nama}</span></button>`).join('')}</div>
+      <b>Karakter anime 3D</b><div class="looks">${Object.entries(Anime.LIST).map(([k, v]) => `<button data-look="${k}"${v.dewasa ? ' data-dewasa' + (P.age >= 18 ? '' : ' style="display:none"') : ''}><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${v.nama}</span></button>`).join('')}</div>
       <button data-style type="button"><i class="fa-solid fa-shirt"></i> Baju, hijab, aksesori & badan</button>
       <details data-asli><summary>Kakak pembimbing</summary>
       <div class="row">${Object.entries(Kakak.LIST).map(([k, [n]]) => `<button data-kk="${k}">${n}</button>`).join('')}</div>
@@ -186,11 +186,14 @@
     $$('[data-hs]', d).forEach(b => b.onclick = () => { P.hairStyle = b.dataset.hs; apply(); });
     $$('[data-hc]', d).forEach(b => b.onclick = () => { P.hairColor = b.dataset.hc; apply(); });
     $$('[data-av]', d).forEach(b => b.onclick = () => { P.avatar = b.dataset.av; apply(); });
+    // karakter khusus dewasa baru muncul setelah umur diisi 18 ke atas
+    $('[data-age]', d).addEventListener('input', e => $$('[data-dewasa]', d).forEach(b => { b.style.display = (P.age || +e.target.value) >= 18 ? '' : 'none'; }));
     const takeAge = () => {
       const n = Math.floor(+$('[data-age]', d).value);
       if (P.age) return true;
       if (!(n >= 7 && n <= 80)) { $('[data-age]', d).focus(); toast('Isi umurmu dulu ya (7 sampai 80).', true); return false; }
       P.age = n; P.birthYear = new Date().getFullYear() - n; if (n < 18) { P.mode18 = false; P.pacar = null; P.style && (P.style.body = { h: P.style.body?.h || 1 }); }
+      if (n < 18 && Anime.LIST[P.look]?.dewasa) { P.look = 'f4'; P.gender = 'f'; }
       return true;
     };
     $('[data-style]', d).onclick = () => { if (!takeAge()) return; save(); d.hidden = true; Warga.openStyle(() => { d.hidden = false; show(); Studio.view('body'); }); };

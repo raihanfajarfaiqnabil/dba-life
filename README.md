@@ -349,3 +349,7 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 - Bu Rina, Pak Dimas, Sari, Nadia, Raka memakai tubuh realistis (dulu boneka kotak).
 - Celana lebar dibentuk dari badan (tidak ditumpuk), tanpa saku/jahitan lama; hijab berhenti di bahu; tas jadi tas kotak.
 - Menu utama dirampingkan: pintasan yang sudah ada di HUD, HP, atau laptop dihapus.
+
+## Tahap 44: karakter Kia (18+)
+- Karakter anime dewasa "Kia": sanggul, kacamata bulat, jam, kaos hijau, celana panjang.
+- Hanya muncul di pilihan karakter jika umur yang diisi 18 tahun ke atas.

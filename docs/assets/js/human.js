@@ -27,7 +27,7 @@ window.Human = (() => {
     const female = /^(f|female|perempuan)$/.test(gender || '');
     const list = female ? FEMALE : MALE; return list[hash(name) % list.length];
   }
-  const myLook = () => P.look === 'klasik' ? null : P.look || (P.gender === 'm' ? 'm1' : 'f4');
+  const myLook = () => window.Anime?.LIST[P.look]?.dewasa && !(P.age >= 18) ? 'f4' : P.look === 'klasik' ? null : P.look || (P.gender === 'm' ? 'm1' : 'f4');
 
   /* Pasang tubuh realistis pada rig lama. Rig lama tetap mengatur posisi, rotasi, dan klik. */
   async function attach(host, rig, id, opts = {}) {

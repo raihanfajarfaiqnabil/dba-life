@@ -7,6 +7,7 @@ window.Anime = (() => {
     m_genta: { nama: 'Genta', skin: '#f6d6bd', eye: '#3f6f66', hair: '#121016', tip: '#2e2a44', style: 'acak', top: 'kerahtegak', c1: '#f0eff2', bottom: 'balon', c2: '#17171d', shoe: 'bot', s1: '#111116', s2: '#2a2a32' },
     f_sekar: { nama: 'Sekar', skin: '#f8d9c4', eye: '#6b5846', hair: '#9a8270', tip: '#d8c3ae', style: 'bob', top: 'blus', c1: '#2b2a31', bottom: 'lipit', c2: '#ded4c8', c3: '#5b6577', shoe: 'bot', s1: '#2a2224', s2: '#8a6a44', belt: '#6a4a30' },
     f_nara:  { nama: 'Nara', skin: '#fbdcc8', eye: '#2f6f9c', hair: '#4d3830', tip: '#8a6a58', style: 'panjang', top: 'blus', c1: '#f4efe6', bottom: 'gaun', c2: '#252f55', c3: '#c3a45c', shoe: 'pantofel', s1: '#b8944a', s2: '#252f55', pita: '#252f55' },
+    f_kia:   { nama: 'Kia', dewasa: 1, kacamata: 1, jam: 1, skin: '#f9d8c6', eye: '#4a3026', hair: '#1b171a', tip: '#3a2e33', style: 'sanggul', top: 'kaos', c1: '#6f8a45', bottom: 'lurus', c2: '#2a2a33', shoe: 'sneaker', s1: '#f7f7f5', s2: '#6f8a45' },
     f_mika:  { nama: 'Mika', skin: '#fde0cf', eye: '#2a8f86', hair: '#c98f9c', tip: '#f3cdd2', style: 'terurai', top: 'kaos', c1: '#f5f5f8', bottom: 'olahraga', c2: '#26262e', shoe: 'sneaker', s1: '#f8f8f8', s2: '#c98f9c' }
   };
   const has = id => !!LIST[id];
@@ -133,6 +134,18 @@ window.Anime = (() => {
     cap.setIndex(keep); cap.setAttribute('color', new T.BufferAttribute(col, 3)); cap.computeVertexNormals(); add(head, cap, mat);
     const at = (a, y, rad) => [Math.sin(a) * rad, y, Math.cos(a) * rad - .012];
     const st = d.style, long = st === 'panjang' || st === 'terurai';
+    if (st === 'sanggul') {   // rambut ditarik ke atas, sanggul, dan dua helai di samping
+      add(head, ball(.052, 28, 20), toon(d.hair), [0, .148, -.055], { scale: [1.05, .9, 1] });
+      for (let i = 0; i < 9; i++) { const q = i / 9 * 6.283; lock([[Math.cos(q) * .045, .148 + Math.sin(q) * .04, -.06], [Math.cos(q + 1.2) * .056, .148 + Math.sin(q + 1.2) * .048, -.075], [Math.cos(q + 2.4) * .03, .148 + Math.sin(q + 2.4) * .026, -.104]], .011, .5); }
+      add(head, new T.TorusGeometry(.036, .008, 8, 30), toon('#9aa0ad'), [0, .118, -.048], { rot: [1.25, 0, 0], line: .0016 });
+      for (const s of [-1, 1]) {
+        lock([[s * .006, .13, .06], [s * .032, .108, .108], [s * .068, .072, .108], [s * .098, .035, .078]], .024, .35);
+        lock([[s * -.004, .13, .05], [s * .018, .115, .11], [s * .048, .09, .116], [s * .082, .07, .098]], .02, .35);
+        lock([[s * .004, .128, .055], [s * .06, .112, .1], [s * .1, .06, .085], [s * .112, .0, .04]], .022, .45);
+        lock([[s * .075, .085, .082], [s * .104, .01, .075], [s * .09, -.075, .07], [s * .098, -.13, .055]], .009);
+      }
+      return;
+    }
     // poni
     for (let i = 0; i < 11; i++) {
       const x = -.085 + i * .017, len = st === 'cepak' ? .048 : .07 + r() * .03;
@@ -201,6 +214,11 @@ window.Anime = (() => {
     for (const s of [-1, 1]) add(J.head, ball(.022), skin, [s * .105, -.008, -.008], { scale: [.45, 1.1, .8], line: .002 });
     add(J.head, new T.ConeGeometry(.0075, .02, 10), skin, [0, -.028, .105], { rot: [1.25, 0, 0], line: 0 });
     hairdo(J.head, d);
+    if (d.kacamata) {   // bingkai bulat tipis
+      const m = toon('#b9bcc6');
+      for (const s of [-1, 1]) { add(J.head, new T.TorusGeometry(.027, .0017, 8, 40), m, [s * .034, -.012, .117], { rot: [0, s * .12, 0], line: .001 }); add(J.head, box(.002, .002, .1, .001), m, [s * .075, -.006, .068], { rot: [0, s * .28, 0], line: 0 }); }
+      add(J.head, box(.016, .002, .002, .001), m, [0, -.004, .12], { line: 0 });
+    }
     // badan atas
     const w = fem ? 1 : 1.18, over = d.top === 'sweater' || d.top === 'kaos' ? 1.16 : 1;
     const hem = d.top === 'sweater' ? -.07 : d.top === 'kaos' ? -.11 : d.top === 'kemeja' ? -.09 : .02;
@@ -238,7 +256,7 @@ window.Anime = (() => {
         add(fore, loft(puff ? [[-.215, .026, .026], [-.19, .052, .052], [-.09, .046, .046], [.005, .035, .035]] : [[-.235, .027 * big, .027 * big], [-.2, .037 * big, .037 * big], [-.1, .035 * big, .035 * big], [.005, .035 * big, .035 * big]], 28, .09, 5), sleeveM);
         add(fore, new T.CylinderGeometry(.025, .023, .045, 20), d.top === 'kerahtegak' ? toon('#15151a') : sleeveM, [0, -.228, 0], { line: .002 });
       }
-      if (d.nama === 'Raihan' && s > 0) add(fore, new T.TorusGeometry(.023, .007, 8, 24), toon('#101014'), [0, -.215, 0], { rot: [1.57, 0, 0], line: .0016 });
+      if ((d.nama === 'Raihan' || d.jam) && s > 0) add(fore, new T.TorusGeometry(.023, .007, 8, 24), toon('#101014'), [0, -.215, 0], { rot: [1.57, 0, 0], line: .0016 });
       const h = hand(d.skin, s, d.top === 'kerahtegak' ? '#15151a' : null); hnd.add(h);
       J[n + 'ua'] = up; J[n + 'fa'] = fore; J[n + 'hd'] = hnd;
     }
