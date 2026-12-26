@@ -40,7 +40,9 @@ window.Pandu = (() => {
     document.body.append(cincin, bar); bar.querySelector('button').onclick = selesai;
     for (let i = 0; i < 60 && !(Room3D.isActive() && Room3D.position()); i++) await tunggu(300);
     if (!hidup()) return;
-    await new Promise(ok => { Room3D.bangun(ok); setTimeout(ok, 16000); }); if (!hidup()) return;
+    cincin.hidden = bar.hidden = true;
+    await new Promise(ok => { Room3D.bangun(ok); setTimeout(ok, 40000); }); if (!hidup()) return;
+    cincin.hidden = bar.hidden = false;
     ke = 1; await ucap(`Selamat pagi, ${P.name}. Hari pertamamu kerja dari rumah. Ayo ikut aku ke meja kerja.`); if (!hidup()) return;
     ke = 2; ucap('Kita nyalakan laptopnya. Semua pekerjaanmu ada di sini.');
     Room3D.diniLeave?.(); ACT.laptop(); if (!await ada('.dico[data-app=mail]', 40000)) { if (hidup()) { showOS(true); } } if (!hidup()) return;

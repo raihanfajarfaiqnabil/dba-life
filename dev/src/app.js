@@ -2733,6 +2733,7 @@ requestAnimationFrame(() => splashShownAt = performance.now());
 function hideSplash() {
   const sp = $('#bootSplash');
   if (!sp || sp.classList.contains('done')) return;
+  if ($('#gerbangMulai')) return void setTimeout(hideSplash, 300);
   const wait = 3000 - (performance.now() - (splashShownAt || performance.now()));
   if (wait > 0) { setSplash(96, 'Hampir siap...'); return void setTimeout(hideSplash, wait); }
   setSplash(100, 'Workstation WFH siap!');

@@ -307,3 +307,11 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Lemari langsung membuka layar ganti baju, tutup kembali ke kamar.
 - Mandi (18+): genangan yang tersedot, gayung, sabun, sampo, skincare. Wastafel: skincare dan tisu.
 - Belum: animasi benda untuk buang air (tertutup pintu), dan uji di HP asli serta suara.
+
+## Tahap 63: alur awal baru (27 Des 2026)
+- Permintaan: layar penuh mendatar → loading → pilih karakter (gender) → prolog bercabang → pilih lobi/langsung main → tidur → bangun pelan-pelan → petunjuk tombol.
+- "Ketuk untuk mulai" meminta layar penuh dan orientasi mendatar (browser butuh satu ketukan). HP yang tegak diminta diputar (iPhone tidak bisa dikunci otomatis), ada tombol main tegak.
+- Buat karakter: pilih Laki-laki/Perempuan, daftar wajah mengikuti.
+- Prolog: tiap bab punya jawaban ngawur, ngambek, atau tidur; tunda/bolos membuat cerita lanjut ke hari berikutnya. Ditutup adegan tidur.
+- Bangun tidur: gumam, kucek mata, menguap, duduk di tepi kasur, regangan (tanpa desahan), bisa dilewati.
+- Sisa permintaan besar berikutnya: tahap 64–68 (halaman dan kolam, komplek dan joging, pengaturan dan HP, meja kerja dan rumah, Kakak lebih hidup).

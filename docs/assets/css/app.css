@@ -873,3 +873,21 @@ body.pergi :is(#doorBtn,#guideSkip,#questHud,#aturBtn,#offDutyBtn){display:none!
 .pergiBar.buku .buku-isi p{margin:0;background:#fdf6e3;color:#3b2607;border-radius:8px;padding:9px 10px;font:13px/1.45 Georgia,serif;text-shadow:none;max-height:26vh;overflow:auto}
 #sandarBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:34;border-radius:999px;padding:9px 16px;background:rgba(9,14,28,.6);color:#f8fafc;border:1px solid #ffffff33}
 #sandarBtn[hidden]{display:none}
+
+/* alur awal */
+#gerbangMulai,#putarHp,#pilihLanjut{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;color:#f8fafc;background:radial-gradient(circle at 50% 30%,#1e3a8a,#020617 70%)}
+#gerbangMulai{cursor:pointer}#gerbangMulai h1{margin:0;font-size:clamp(32px,9vw,60px);letter-spacing:4px}#gerbangMulai p{margin:0}
+#gerbangMulai button,#putarHp button,#pilihLanjut button{background:#0284c7;border:0;color:#fff;border-radius:999px;padding:12px 24px;font-weight:700;font-size:15px}
+#putarHp{z-index:1900}#putarHp i.fa-mobile-screen-button{font-size:64px;animation:putar 1.8s ease-in-out infinite}
+@keyframes putar{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#putarHp button.kecil{background:none;font-size:12px;font-weight:400;text-decoration:underline;padding:6px}
+#pilihLanjut{z-index:900;background:rgba(2,6,23,.86)}
+#pilihLanjut div{display:flex;flex-direction:column;gap:10px;max-width:340px}#pilihLanjut h2{margin:0}
+.cine.gelapkan canvas{filter:brightness(0);transition:filter 1.5s}
+.cine-choices{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-height:34vh;overflow:auto}
+#lewatiBangun{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;border-radius:999px;padding:9px 16px;background:rgba(9,14,28,.65);color:#f8fafc;border:1px solid #ffffff33}
+#petunjuk{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));z-index:30;max-width:min(92vw,520px);padding:6px 14px;border-radius:999px;background:rgba(9,14,28,.55);color:#f8fafc;font:600 12.5px system-ui;text-align:center;pointer-events:none}
+#petunjuk[hidden]{display:none}
+#creator [hidden]{display:none!important}
+#teksBangun{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:59;max-width:min(92vw,520px);padding:10px 16px;border-radius:14px;background:rgba(9,14,28,.72);color:#f8fafc;font:600 15px system-ui;text-align:center}
+#teksBangun:empty{display:none}

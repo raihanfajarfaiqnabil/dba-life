@@ -2961,9 +2961,10 @@ const Room3D = (() => {
     if (!charG) return;
     getUp(); job = null; walkTarget = null; dini = null; diniGreeted = true;
     restSpot = 'bed'; state = 'lie'; seated = false; stateT = 0;
-    setTimeout(() => { getUp(); state = 'stretch'; stateT = 0; window.Suara?.lega(); }, 2600);
-    setTimeout(() => { state = 'stand'; tutorRig?.root.position.set(SPOTS.sleep.stand[0] + 2.2, 0, SPOTS.sleep.stand[1]); diniVisit(done, { stay: true }); setTimeout(diniLeave, 30000); }, 5200);
+    const lanjut = () => { getUp(); state = 'stretch'; stateT = 0; window.Suara?.lega(); setTimeout(() => { state = 'stand'; tutorRig?.root.position.set(SPOTS.sleep.stand[0] + 2.2, 0, SPOTS.sleep.stand[1]); diniVisit(done, { stay: true }); setTimeout(diniLeave, 30000); }, 1600); };
+    setTimeout(() => (window.Mulai ? window.Mulai.urutanBangun() : Promise.resolve()).then(lanjut, lanjut), 900);
   }
+  const kasurTepi = () => ({ x: (props.bed?.position.x ?? -3.45) + .74, y: .17, z: (props.bed?.position.z ?? 2) , yaw: -Math.PI / 2 });
   const blokAktif = () => BLOCKS.filter(b => !b[4] || props[b[4]]?.visible);
   const lewat = (root, x, z) => window.Jalur && root.position.x > -10 ? Jalur.titik(root, x, z, blokAktif()) : { x, z };
   // langkah Kakak menuju titik; true bila sudah sampai
@@ -3537,7 +3538,7 @@ const Room3D = (() => {
 
   function bicara(detik = 3) { tutorRig?.actor?.bicara?.(detik); }
   return {
-    kakakPaket, kakakKerja, bicara, meja, kakakMeja, mejaPos, sorot, condong, benda3d: () => ({ kursi: chairG, cangkir: deskCup }), geserBangku, kakakDi,
+    kakakPaket, kakakKerja, bicara, meja, kakakMeja, mejaPos, sorot, condong, benda3d: () => ({ kursi: chairG, cangkir: deskCup }), kasurTepi, geserBangku, kakakDi,
     duo: () => ({ scene, player: charG, actor: playerRig?.actor, tutor: tutorRig?.root, tutorActor: tutorRig?.actor }),
     scene: () => scene, actor: () => playerRig?.actor, stand: () => { if (seated || state === 'sit') { getUp(); state = 'stand'; job = null; walkTarget = null; } },
     mount, unmount, berdiri, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, adeganKakak, antarKakak, kakakKe, bangun, tidurBareng, pakai, jalanKe, gaya, gayaKakak, hadap, bangku, pindah, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,

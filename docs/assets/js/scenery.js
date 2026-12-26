@@ -189,7 +189,7 @@ window.Lobby = (() => {
     document.body.append(d);
     const name = () => { d.querySelector('[data-bg] span').textContent = Scenery.LIST.find(l => l[0] === (P.backdrop || 'senja'))?.[1] || 'Latar'; };
     d.querySelector('[data-go]').insertAdjacentHTML('afterend', '<button data-akun><i class="fa-solid fa-cloud-arrow-up"></i> Akun &amp; simpan online</button>'); d.querySelector('[data-akun]').onclick = () => window.openAccount?.('register');
-    d.querySelector('[data-go]').onclick = () => { d.remove(); Studio.close(); beep('ok'); window.Bareng?.pagi(); };
+    d.querySelector('[data-go]').onclick = () => { d.remove(); Studio.close(); beep('ok'); window.Mulai.main(); };
     d.querySelector('[data-st]').onclick = () => { d.hidden = true; Warga.openStyle(() => { d.hidden = false; show(); Studio.view('body'); }); };
     d.querySelector('[data-bg]').onclick = () => { Studio.nextBackdrop(); name(); };
     d.querySelector('[data-cerita]').onclick = () => window.StoryIntro?.start(() => {});

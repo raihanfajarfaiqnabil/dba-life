@@ -382,10 +382,11 @@
     if ($('#os').style.display === 'block') return;
     if (P.named && P.age && (P.tut || Object.keys(P.done).length)) return window.Lobby?.open();
     if (Object.keys(P.done).length) return;
-    if (!P.storySeen) {
-      window.StoryIntro.start(() => window.Creator ? Creator.open(() => { if (!P.tut) Tutorial.start(); }) : Tutorial.start());
-    }
-    else if ((!P.named || !P.age) && window.Creator) Creator.open(() => { if (!P.tut) Tutorial.start(); });
+    // pemain baru: buat karakter dulu, lalu prolog, lalu pilih lobi atau main
+    const prolog = () => window.StoryIntro ? window.StoryIntro.start(() => window.Mulai.pilihLanjut()) : window.Mulai.main();
+    if (document.querySelector('#gerbangMulai,#pilihLanjut,#storyOverlay,#creator,#lobby')) return void boot2();
+    if ((!P.named || !P.age) && window.Creator) Creator.open(() => (P.storySeen ? window.Mulai.main() : prolog()));
+    else if (!P.storySeen) prolog();
     else if (!P.tut) Tutorial.start();
   }
   const boot2 = () => setTimeout(tryStart, 900);

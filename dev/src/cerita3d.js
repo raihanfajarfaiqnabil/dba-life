@@ -64,7 +64,7 @@ window.StoryIntro = (() => {
   function rak(x) { boks(1.4, .06, .28, kayu('#8b5a2b', 1), x, 2.15, -2.4); ['#ef4444', '#38bdf8', '#f59e0b', '#22c55e', '#a855f7', '#f472b6'].forEach((c, i) => boks(.1, .34 - (i % 3) * .04, .22, c, x - .55 + i * .13, 2.35, -2.4)); }
 
   /* ---- pemain ---- */
-  const taruh = (a, x, z, hadap = 0, anim = 'idle', y = 0) => { a.host.visible = true; a.host.position.set(x, y, z); a.host.rotation.y = hadap; a.anim = anim; a.rig.actor?.play(anim); walkers = walkers.filter(w => w.a !== a); };
+  const taruh = (a, x, z, hadap = 0, anim = 'idle', y = 0) => { a.host.visible = true; a.host.rotation.set(0, hadap, 0); a.host.position.set(x, y, z); a.host.rotation.y = hadap; a.anim = anim; a.rig.actor?.play(anim); walkers = walkers.filter(w => w.a !== a); };
   const hadapkan = (a, b) => { a.host.rotation.y = Math.atan2(b.host.position.x - a.host.position.x, b.host.position.z - a.host.position.z); };
   const gerak = (a, anim) => { a.anim = anim; a.rig.actor?.play(anim); };
   const jalan = (a, x, z, v = 1.15) => new Promise(ok => { walkers = walkers.filter(w => w.a !== a); a.host.position.y = 0; walkers.push({ a, x, z, v, ok, step: 0 }); });
@@ -98,6 +98,20 @@ window.StoryIntro = (() => {
   }
   const pesan = (dari, teks, i = 0) => { const p = document.createElement('div'); p.className = 'cine-pesan'; p.style.top = 70 + i * 62 + 'px'; p.innerHTML = `<b>${esc(dari)}</b><span>${esc(teks)}</span>`; box.append(p); Suara.klik(); };
 
+  /* ---- pilihan bercabang: jawaban ngawur, ngambek, atau tidur tetap membawa cerita maju ---- */
+  let catat = { baik: 0, ngawur: 0, ngambek: 0, tidur: 0 };
+  const rebah = (a, x, z) => { a.host.visible = true; a.host.position.set(x, .66, z); a.host.rotation.set(-Math.PI / 2, 0, 0); gerak(a, 'idle'); rasa(a, 'ngantuk', 6); };
+  async function besok(judul) { $('.cine-tag', box).textContent = judul; box.classList.remove('ganti'); void box.offsetWidth; box.classList.add('ganti'); Suara.alarm(); await tunggu(1.1); }
+  // opsi: [teks, jenis, aksi, ulangi?]. Bila ulangi, ceritanya berlanjut ke hari berikutnya lalu pertanyaannya muncul lagi tanpa opsi itu.
+  async function cabang(opsi, petunjuk) {
+    const sisa = opsi.slice();
+    for (;;) {
+      const my = token, i = await pilih(sisa.map(o => o[0]), petunjuk); const [, jenis, aksi, ulang] = sisa[i]; catat[jenis]++;
+      await aksi?.(); if (my !== token || !ulang) return i;
+      sisa.splice(i, 1);
+    }
+  }
+
   /* ---- adegan ---- */
   const SCENES = [
     { chap: 'Bab 1 · 04.40', cam: [[2.6, 2.2, 3.4], [-.6, .9, -.4], [1.5, 1.8, 2.9], [-.8, 1, -.5]], async run() {
@@ -105,12 +119,20 @@ window.StoryIntro = (() => {
       kanvas(160, 64, (g, s) => { g.fillStyle = '#020617'; g.fillRect(0, 0, 160, 64); g.fillStyle = '#f87171'; g.font = '800 40px monospace'; if (Math.sin(s * 9) > -.5) g.fillText('04:40', 20, 46); }, .34, .14, 1.9, .9, -1.8, true);
       lampu(2.4, 1.3, -1.9, 0xffb45c, 9); lampu(-1, 2.8, 1, 0x93b4ff, 8);
       taruh(me, -1.25, -.8, .4, 'sit', .06); taruh(kak, 3.6, .9, -1.8); kak.host.visible = false;
-      Suara.alarm(); await pilih(['Matikan alarm']); taruh(me, -1, -.5, .5); gerak(me, 'yawn'); Suara.lega(); rasa(me, 'sedih', 4);
+      catat = { baik: 0, ngawur: 0, ngambek: 0, tidur: 0 }; Suara.alarm();
+      const bangun = () => { taruh(me, -1, -.5, .5); gerak(me, 'yawn'); Suara.lega(); rasa(me, 'sedih', 4); };
+      await cabang([['Matikan alarm dan bangun', 'baik', bangun],
+        ['Tunda 10 menit', 'tidur', async () => { rebah(me, -1.9, -.35); await bicara(aku(), 'Sepuluh menit saja… zzz…', me); await besok('Satu jam kemudian'); taruh(me, -1.25, -.8, .4, 'sit', .06); await bicara('', 'Sepuluh menitmu jadi satu jam. Kereta pertama sudah lewat.'); }, true],
+        ['Tarik selimut, tidur lagi', 'tidur', async () => { rebah(me, -1.9, -.35); await bicara(aku(), 'Hari ini libur… kata siapa? Kata aku.', me); await besok('Besok paginya · 04.40'); taruh(me, -1.25, -.8, .4, 'sit', .06); await bicara('', 'Bolos sehari, dan atasan mengirim dua puluh pesan. Alarm bunyi lagi.'); }, true],
+        ['Omeli alarmnya', 'ngawur', async () => { bangun(); rasa(me, 'marah', 4); await bicara(aku(), 'Kamu itu ya! Tidak punya perasaan! Bunyi terus!', me); }]]);
       await bicara(aku(), 'Jam empat empat puluh lagi. Badan rasanya belum selesai tidur.', me);
       kak.host.visible = true; await jalan(kak, .35, -.15); hadapkan(kak, me); hadapkan(me, kak); gerak(kak, 'wave');
       await bicara(nama(), `Lampumu sudah nyala, jadi aku mampir. Kakak tingkat yang tinggal di sebelah boleh bawa teh, kan?`, kak); gerak(kak, 'idle'); rasa(kak, 'senyum', 4);
-      await pilih(['Terima tehnya']); gerak(me, 'drink'); Suara.seruput(); await tunggu(1.6); gerak(me, 'idle'); rasa(me, 'senyum', 3);
-      await bicara(nama(), 'Hati-hati di jalan. Jangan lupa makan.', kak);
+      const minum = async () => { gerak(me, 'drink'); Suara.seruput(); await tunggu(1.6); gerak(me, 'idle'); rasa(me, 'senyum', 3); };
+      await cabang([['Terima tehnya', 'baik', async () => { await minum(); await bicara(nama(), 'Hati-hati di jalan. Jangan lupa makan.', kak); }],
+        ['Tolak halus', 'baik', async () => { await bicara(nama(), 'Ya sudah, kutaruh di meja. Dinginnya kamu yang tanggung.', kak); }],
+        ['“Teh ini sudah di-backup belum?”', 'ngawur', async () => { rasa(kak, 'bingung', 4); await bicara(nama(), 'Kamu masih mimpi, ya? Minum dulu biar sadar.', kak); await minum(); }],
+        ['Ngambek, masih ngantuk', 'ngambek', async () => { rasa(me, 'marah', 4); await bicara(nama(), 'Iya, iya. Ngambeknya pagi sekali. Tehnya tetap buat kamu.', kak); }]]);
     } },
     { chap: 'Bab 2 · Sebelas malam, masih di kantor', cam: [[-2.4, 1.9, 2.6], [0, .9, -1], [-1.2, 1.5, 1.6], [.1, 1, -1.1]], async run() {
       ruang('#1c2233', '#4b5563'); jendela(-2.2, true, true); meja(0, -1.1, 1.8, .8); meja(2.4, -1.6, 1.3, .7); kursi(0, -1.85, 0); kursi(2.4, -2.2); tanaman(-3.6, -2);
@@ -120,25 +142,39 @@ window.StoryIntro = (() => {
       ['Revisi lagi ya', 'Sekarang bisa?', 'URGENT!!'].forEach((t, i) => setTimeout(() => box && pesan('Atasan', t, i), i * 600));
       await tunggu(2.2); rasa(me, 'sedih', 8); Suara.napas(1.4);
       await bicara(aku(), 'Kalau begini terus, kapan aku hidupnya?', me); $$('.cine-pesan', box).forEach(p => p.remove());
-      Suara.dering(); pesan(nama(), 'Mie ayamnya keburu dingin. Pulang, yuk.'); await pilih(['Tutup laptop dan pulang']); $$('.cine-pesan', box).forEach(p => p.remove()); Suara.klik();
+      Suara.dering(); pesan(nama(), 'Mie ayamnya keburu dingin. Pulang, yuk.');
+      await cabang([['Tutup laptop dan pulang', 'baik'],
+        ['Lembur sampai pagi', 'tidur', async () => { $$('.cine-pesan', box).forEach(p => p.remove()); await besok('Besok paginya, masih di kantor'); rasa(me, 'ngantuk', 8); await bicara('', 'Laporan selesai pukul lima. Atasanmu membalas: “Ganti format, ya.”'); pesan(nama(), 'Mie ayam kemarin sudah jadi sejarah. Malam ini pulang?'); }, true],
+        ['Tidur di meja', 'tidur', async () => { $$('.cine-pesan', box).forEach(p => p.remove()); rasa(me, 'ngantuk', 6); await bicara(aku(), 'Merem sebentar saja…', me); await besok('Tiga jam kemudian'); await bicara('', 'Pipimu tercetak bentuk keyboard. Satpam menyuruhmu pulang.'); }],
+        ['Balas atasan: “WHERE waktu tidurku?”', 'ngawur', async () => { await bicara('', 'Atasanmu membalas tiga tanda tanya. Kamu menutup laptop sebelum ia sempat mengetik lagi.'); }]]);
+      $$('.cine-pesan', box).forEach(p => p.remove()); Suara.klik();
       taruh(me, .1, -1.3, 1.2); await jalan(me, 3.8, .4);
     } },
     { chap: 'Bab 3 · Mie ayam dan keputusan', cam: [[0, 2.2, 3.3], [0, .85, -.6], [.9, 1.6, 2.1], [0, .95, -.6]], async run() {
       ruang('#33415c', '#8a5a34'); jendela(-1.9, true); rak(1.9); tanaman(-3.3, -1.9); tanaman(3.3, -1.9); meja(0, -.7, 1.5, .85); kursi(-1.05, -.7, Math.PI / 2); kursi(1.05, -.7, -Math.PI / 2);
       mangkuk(-.45, .795, -.7); mangkuk(.45, .795, -.7); lampu(0, 2.3, -.4, 0xffd59a, 18);
       taruh(kak, .95, -.7, -Math.PI / 2, 'sit', -.05); taruh(me, -3, 1.4, 1.9); await jalan(me, -1.6, .2);
-      await bicara(nama(), 'Duduk dulu. Ceritanya sambil makan.', kak); await pilih(['Duduk dan makan bareng']);
+      await bicara(nama(), 'Duduk dulu. Ceritanya sambil makan.', kak);
+      await cabang([['Duduk dan makan bareng', 'baik'],
+        ['Ambil baksonya Kakak duluan', 'ngawur', async () => { rasa(kak, 'kaget', 3); await bicara(nama(), 'Heh! Itu bakso terakhirku!', kak); }],
+        ['Ngambek, tidak lapar', 'ngambek', async () => { rasa(me, 'marah', 3); await bicara(nama(), 'Perutmu barusan bunyi. Duduk, jangan drama.', kak); }],
+        ['Langsung rebahan di lantai', 'tidur', async () => { await bicara(nama(), 'Bangun. Mie-nya tidak bisa menyuap dirinya sendiri.', kak); }]]);
       taruh(me, -.95, -.7, Math.PI / 2, 'sit', -.05); Suara.seruput(); await tunggu(1.2); Suara.lega(); rasa(me, 'senyum', 3);
       await bicara(aku(), 'Kak... aku mau berhenti. Aku mau jadi DBA lepas, kerja dari kamar sendiri.', me); rasa(kak, 'kaget', 2);
       await bicara(nama(), 'Berani juga. Kenapa?', kak);
-      const alasan = ['Supaya punya waktu untuk orang terdekat', 'Supaya kerja kerasku kembali ke aku', 'Supaya bisa terus belajar'], i = await pilih(alasan); P.why = alasan[i]; save(); Suara.baik(); rasa(kak, 'senyum', 4);
+      const alasan = ['Supaya punya waktu untuk orang terdekat', 'Supaya kerja kerasku kembali ke aku', 'Supaya bisa terus belajar', 'Supaya bisa kerja sambil pakai piyama'], i = await pilih(alasan); P.why = alasan[i]; save(); Suara.baik(); rasa(kak, 'senyum', 4);
+      if (i === 3) { catat.ngawur++; await bicara(nama(), 'Jujur sekali. Piyama boleh, asal query-nya benar.', kak); }
       await bicara(nama(), 'Alasan yang bagus. Kalau begitu aku ajari dari nol, asal kamu yang pegang keyboard.', kak);
     } },
     { chap: 'Bab 4 · Telepon pertama', cam: [[2.7, 1.9, 2.4], [-.2, 1, -.9], [1.6, 1.7, 2], [0, 1, -.9]], async run() {
       ruang('#41546e', '#9a6a3f'); jendela(-1.6, false); rak(1.3); kasur(-3.2, -1.2); meja(.3, -1.2, 1.7, .8); kursi(.3, -1.95); tanaman(2.8, -1.9);
       laptop(.3, -1.1, 0, tulis(() => ['klien: (belum ada)', 'saldo: cukup 2 bulan', 'mencari proyek...'])); mangkuk(.95, .795, -1.25); lampu(1.4, 2.5, .2, 0xfff1c4, 12);
       taruh(me, .3, -1.82, 0, 'sit', -.05); taruh(kak, 2.7, .6, -2.2); await jalan(kak, 1.35, -.75); kak.host.rotation.y = -1.9;
-      await bicara('', 'Dua minggu tanpa klien. Lalu ponselmu berdering.'); Suara.dering(); await pilih(['Angkat telepon']);
+      await bicara('', 'Dua minggu tanpa klien. Lalu ponselmu berdering.'); Suara.dering();
+      await cabang([['Angkat telepon', 'baik'],
+        ['Angkat: “Halo, mie ayam di sini”', 'ngawur', async () => { await bicara('Bu Rina', 'Hah? Saya cari DBA, bukan mie ayam. Tapi… boleh pesan satu nanti.'); }],
+        ['Biarkan berdering, lagi malas', 'ngambek', async () => { await besok('Lima panggilan kemudian'); Suara.dering(); await bicara(nama(), 'Itu klien, bukan alarm. Angkat.', kak); }, true],
+        ['Tidur saja', 'tidur', async () => { rebah(me, -3.2, -.35); await besok('Besok paginya'); taruh(me, .3, -1.82, 0, 'sit', -.05); Suara.dering(); await bicara('', 'Delapan panggilan tak terjawab. Ponselmu berdering lagi.'); }, true]]);
       await bicara('Bu Rina', 'Tolong saya. Data stok toko berantakan, padahal besok pagi ada kiriman besar!'); rasa(me, 'kaget', 2);
       gerak(kak, 'wave'); await bicara(nama(), 'Itu klien pertamamu. Tarik napas dulu, aku di sebelahmu.', kak); gerak(kak, 'idle'); Suara.napas();
       await bicara(aku(), 'Siap, Bu. Saya periksa sekarang.', me);
@@ -151,7 +187,9 @@ window.StoryIntro = (() => {
       taruh(me, .3, -1.82, 0, 'sit', -.05); taruh(kak, 1.35, -1.1, -1.8); rasa(me, 'sedih', 3);
       await bicara(nama(), 'Separuh tabel kosong. Satu perintah salah, selesai. Apa yang kamu lakukan pertama?', kak);
       for (let benar = false; !benar;) {
-        const i = await pilih(['BACKUP dulu', 'Langsung UPDATE', 'DROP lalu buat ulang']);
+        const i = await pilih(['BACKUP dulu', 'Langsung UPDATE', 'DROP lalu buat ulang', 'Restart server sambil berdoa', 'Tidur, besok saja']);
+        if (i === 3) { catat.ngawur++; rasa(kak, 'bingung', 3); await bicara(nama(), 'Doanya boleh, restart-nya jangan dulu. Data yang hilang tidak balik karena dinyalakan ulang.', kak); continue; }
+        if (i === 4) { catat.tidur++; rasa(me, 'ngantuk', 5); await besok('Besok paginya'); Suara.dering(); await bicara('Bu Rina', 'Truk kirimannya sudah di depan toko! Datanya bagaimana?!'); rasa(me, 'kaget', 3); continue; }
         if (i === 0) { benar = true; Suara.baik(); rasa(kak, 'senyum', 4); rasa(me, 'senyum', 4); warna = '#86efac'; await bicara(nama(), 'Tepat. Ada cadangan, jadi salah pun masih bisa diperbaiki.', kak); }
         else { Suara.buruk(); Suara.aduh(); rasa(me, 'kaget', 2); rasa(kak, 'kaget', 2); await bicara(nama(), i === 1 ? 'Tunggu! Tanpa WHERE dan tanpa cadangan, semua baris bisa tertimpa. Coba lagi.' : 'Jangan! DROP menghapus tabelnya beserta isinya. Coba lagi.', kak); }
       }
@@ -162,7 +200,15 @@ window.StoryIntro = (() => {
       taruh(me, -2.6, .4, 1.6); taruh(kak, 2.6, .4, -1.6); await Promise.all([jalan(me, -.55, 0), jalan(kak, .55, 0)]); me.host.rotation.y = kak.host.rotation.y = 0;
       gerak(me, 'wave'); gerak(kak, 'wave'); rasa(me, 'senyum', 20); rasa(kak, 'senyum', 20); Suara.baik();
       await bicara(nama(), 'Bu Rina sudah transfer, dan temannya juga minta bantuan. Sekarang giliranmu yang main.', kak);
-      await pilih(['Mainkan sekarang'], 'Prolog selesai');
+      await cabang([['“Siap, Kak!”', 'baik'], ['“Boleh tidur dulu tidak?”', 'tidur', async () => { await bicara(nama(), 'Boleh. Memang sudah malam. Tidur yang benar, di kasur.', kak); }], ['“Aku mau digaji mie ayam.”', 'ngawur', async () => { await bicara(nama(), 'Deal. Satu bug, satu mangkuk.', kak); }]]);
+    } },
+    { chap: 'Malam itu', cam: [[1.4, 2.2, 2.8], [-1.7, .7, -1], [-.2, 1.9, 1.4], [-1.9, .65, -1.4]], async run() {
+      ruang('#1c2440', '#6b4a2f'); jendela(.9, true); kasur(-1.9, -1.2); meja(1.9, -1.9, 1.2, .6); rak(-.7); tanaman(3.2, -2); lampu(2.4, 1.3, -1.9, 0xffb45c, 7); lampu(-1, 2.8, 1, 0x6d7fd6, 5);
+      taruh(me, 1.2, .6, -2.4); kak.host.visible = false; await jalan(me, -.9, -.4);
+      const komentar = catat.tidur > 2 ? 'Juara tidur hari ini: kamu.' : catat.ngawur > 2 ? 'Jawabanmu hari ini ajaib semua.' : catat.ngambek > 1 ? 'Ngambekmu sudah reda, kan?' : 'Hari yang panjang, dan kamu hebat.';
+      pesan(nama(), komentar + ' Selamat tidur.');
+      await pilih(['Rebahkan badan dan tidur']); rebah(me, -1.9, -.35); $$('.cine-pesan', box).forEach(p => p.remove());
+      await bicara(aku(), 'Besok hari pertama di kamar sendiri…', me); box.classList.add('gelapkan'); await tunggu(1.6);
     } }
   ];
 

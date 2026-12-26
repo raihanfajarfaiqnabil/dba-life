@@ -157,6 +157,7 @@
       <label>Nama<input maxlength="16" placeholder="Tulis namamu" value="${esc(old)}" autocomplete="off"></label>
       <label>Umur<input data-age type="number" inputmode="numeric" min="7" max="80" placeholder="Berapa umurmu?" value="${P.age || ''}" ${P.age ? 'disabled' : ''}></label>
       <small>Isi umurmu dengan jujur ya.</small>
+      <b>Jenis kelamin</b><div class="row jk"><button type="button" data-jk="m"><i class="fa-solid fa-mars"></i> Laki-laki</button><button type="button" data-jk="f"><i class="fa-solid fa-venus"></i> Perempuan</button></div>
       <b>Pilih wajah</b><div class="looks">${Human.LOOKS.map(([k, n]) => `<button data-look="${k}"${k === 'frea' ? ' data-dewasa' + (P.age >= 18 ? '' : ' style="display:none"') : ''}><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${n}</span></button>`).join('')}</div>
       <b>Karakter anime 3D</b><div class="looks">${Object.entries(Anime.LIST).map(([k, v]) => `<button data-look="${k}"${v.dewasa ? ' data-dewasa' + (P.age >= 18 ? '' : ' style="display:none"') : ''}><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${v.nama}</span></button>`).join('')}</div>
       <button data-style type="button"><i class="fa-solid fa-shirt"></i> Baju, hijab, aksesori & badan</button>
@@ -175,6 +176,8 @@
     let tries = 0;
     const look = () => { if (!$('#creator')) return; if (Room3D.isActive() && Room3D.position()) { Room3D.stage(); Room3D.syncProps(); Room3D.focus('me'); } else if (tries++ < 60) setTimeout(look, 500); };
     look();
+    const COWOK = ['m1', 'm2', 'm3', 'marka'], jk = () => P.gender === 'm' ? 'm' : 'f';
+    const saring = () => { $$('.looks [data-look]', d).forEach(b => { const cocok = (COWOK.includes(b.dataset.look) ? 'm' : 'f') === jk(); b.hidden = !cocok; }); $$('[data-jk]', d).forEach(b => b.classList.toggle('on', b.dataset.jk === jk())); $$('.looks', d).forEach(x => { const judul = x.previousElementSibling, kosong = !x.querySelector('[data-look]:not([hidden])'); x.hidden = kosong; if (judul?.tagName === 'B') judul.hidden = kosong; }); };
     const mark = () => $$('[data-hs],[data-hc],[data-av],[data-g],[data-look]', d).forEach(b => b.classList.toggle('on', !!(b.dataset.look === (P.look || (P.gender === 'm' ? 'm1' : 'f4')) || b.dataset.hs === (P.hairStyle || 'short') || b.dataset.hc === (P.hairColor || '#231712') || b.dataset.av === (P.avatar || 'sky') || (b.dataset.g && b.dataset.g === P.gender))));
     const show = changed => window.Studio?.set(Human.myLook(), () => Warga.myStyle(), changed);
     const apply = () => { Room3D.syncProps(); save(); mark(); show(); };
@@ -210,7 +213,8 @@
       done?.();
       if ((P.kakak || 'dini') !== kakakAwal) setTimeout(() => location.reload(), 300);   // tubuh kakak dibuat saat kamar dimuat
     };
-    mark(); show();
+    $$('[data-jk]', d).forEach(b => b.onclick = () => { if (jk() !== b.dataset.jk || !P.gender) { P.gender = b.dataset.jk; const awal = b.dataset.jk === 'm' ? 'm1' : 'f4'; d.querySelector(`.looks [data-look="${awal}"]`).click(); } saring(); });
+    mark(); saring(); show();
   };
   window.Creator = { open };
 

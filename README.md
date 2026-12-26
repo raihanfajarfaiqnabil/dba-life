@@ -444,3 +444,10 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 - Tas (roti, air, kopi), Kakak berjalan memutari perabot, pijat kaki di kasur/sofa, dan tidur bareng (18+, pasangan).
 - Perbesar/perkecil pandangan dengan cubit layar atau roda mouse.
 
+
+## Alur awal
+1. Ketuk untuk mulai (layar penuh, mendatar; HP tegak diminta diputar).
+2. Buat karakter: nama, umur, laki-laki/perempuan, wajah.
+3. Prolog 3D bercabang: jawaban serius, ngawur, ngambek, atau tidur. Menunda membuat ceritanya lanjut ke besok paginya.
+4. Pilih "Bangun dan main" atau "Ke lobi dulu".
+5. Bangun tidur dengan menguap dan regangan, lalu tutorial. Petunjuk tombol muncul di atas layar.
