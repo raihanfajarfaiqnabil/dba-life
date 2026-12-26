@@ -107,6 +107,15 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 34: Pasangan, kamera terbang, header ringkas
+
+- Header transparan, sembunyi sendiri; muncul lewat tombol kecil di atas atau ketuk dua kali di layar 3D.
+- Misi bisa ditutup dan mengecil sendiri; notifikasi hilang sendiri; petunjuk tombol diperkecil.
+- Kamera: dekatkan, jauhkan, dan mode terbang (tombol burung atau G; R naik, F turun).
+- Pasangan (hanya 18+ dengan karakter dewasa): ikut ke mana saja, ngobrol, peluk, cium, elus kepala, suapi, minta disuapi, tidur berdampingan, curhat (AI), antar pulang. Suara dan kalimat mengikuti sifat.
+- Kunci pintu kamar: tidak ada tamu, telepon, atau notifikasi. Saat berdua juga tenang.
+- Geser barang (kulkas, tanaman, server, gitar, kucing) lewat Kamar Gaming & Perlengkapan.
+
 ## Tahap 33: Lemari nusantara, warga bersifat, rumah Indonesia, suara
 
 - Saat membuat karakter pemain mengisi umur. Di bawah 18 tahun: pacaran, pelukan, ciuman, dan halaman sponsor tidak tersedia. Siswa SMA/SMK hanya bisa jadi teman.

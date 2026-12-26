@@ -68,7 +68,7 @@
   const paint = () => door.innerHTML = `<i class="fa-solid fa-door-${Room3D.doorOpen() ? 'closed' : 'open'}"></i> ${Room3D.doorOpen() ? 'Tutup' : 'Buka'} pintu`;
   document.body.append(door, skip);
   setInterval(() => {
-    const busy = $('#creator') || $('#tutCard') || $('#storyOverlay') || $('#stylePanel') || !$('#modal').hidden;
+    const busy = $('#creator') || $('#tutCard') || $('#storyOverlay') || $('#stylePanel') || !$('#modal').hidden || window.Kasih?.quiet();
     const r = room() && !busy, p = r && Room3D.position();
     door.hidden = !(p && p.x < -2.4 && p.z < -.4 && p.z > -3.4);
     if (!door.hidden) paint();

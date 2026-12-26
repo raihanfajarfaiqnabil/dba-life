@@ -544,3 +544,40 @@ body.hud-s0 #hud .stat:nth-of-type(n+4),body.hud-s0 #hud .tray-btn,body.hud-s1 #
 @media (pointer:fine){#hudSprint,#hudPov,#hudRoomPhone,#wSprintBtn,#wPovBtn,#wPhoneHud{display:none!important}}
 body.minor .sponsor-btn{display:none!important}
 #creator[hidden]{display:none!important}
+/* header ringkas, pasangan, kamera */
+#hud{background:linear-gradient(rgba(9,14,28,.55),rgba(9,14,28,.18))!important;backdrop-filter:blur(3px)!important;border-bottom:0!important;height:42px!important;gap:6px!important}
+#hud button,#hud .tray-btn{min-height:30px!important;padding-top:3px!important;padding-bottom:3px!important;font-size:12px!important}
+body.hud-hide #hud{transform:translateY(-110%);opacity:0;pointer-events:none}
+body.hud-hide #questHud{top:8px!important}
+#hudHandle{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:49;width:44px;height:18px;min-height:18px;padding:0;border-radius:0 0 10px 10px;background:rgba(9,14,28,.5);font-size:10px;display:none}
+body.hud-hide:not(.cine-on) #hudHandle{display:block}
+#questHud .qh-head{cursor:pointer}
+#keyHint{font-size:9.5px!important;padding:3px 7px!important;left:8px!important;opacity:.75;transition:opacity .6s}
+#keyHint kbd{padding:0 3px!important}
+body.hint-off #keyHint{opacity:0}
+#camKit{position:fixed;z-index:30;right:8px;top:50%;transform:translateY(-10%);display:flex;flex-direction:column;gap:5px}
+#camKit button{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;background:rgba(11,18,32,.6);font-size:12px}
+#camKit button.pri{background:#0284c7}#camKit[hidden],#camKit button[hidden]{display:none!important}
+#subtitle{position:fixed;z-index:66;left:50%;transform:translateX(-50%);bottom:96px;max-width:min(520px,92vw);background:rgba(2,6,23,.72);color:#fff;border-radius:12px;padding:7px 14px;font-size:14px;line-height:1.45;text-align:center;pointer-events:none}
+#subtitle b{color:#fda4af;margin-right:4px}#subtitle[hidden]{display:none!important}
+#coupleBar{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:6px;width:min(640px,96vw);background:rgba(10,16,30,.78);border-radius:14px;padding:6px}
+#coupleBar[hidden],#coupleBar form[hidden]{display:none!important}
+#coupleBar .acts2{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+#coupleBar .acts2 button{min-height:30px;padding:2px 8px;font-size:11.5px}
+#coupleBar form{display:flex;gap:6px;margin-top:6px}#coupleBar input{flex:1;min-width:0}
+#coupleBar.kecil{width:auto}#coupleBar.kecil .acts2 button:not([data-c=min]){display:none}
+body.berdua #phoneBanner,body.berdua #alarmBanner,body.berdua #aiMonitorPill,body.berdua #questHud,body.berdua #visitorBar,body.berdua #toast .banner,body.berdua #aiFab,body.berdua #say,body.berdua #keyHint,body.berdua .room-dock{display:none!important}
+#alarmBanner.lewat,#phoneBanner.lewat,#aiMonitorPill.lewat{display:none!important}
+#night{position:fixed;inset:0;z-index:20;pointer-events:none;background:rgba(3,7,30,.55);animation:night 15s ease-in-out both}
+@keyframes night{0%{opacity:0}12%,85%{opacity:1}100%{opacity:0}}
+#moveBar{position:fixed;z-index:66;left:50%;transform:translateX(-50%);bottom:8px;display:flex;gap:5px;align-items:center;background:rgba(10,16,30,.92);border-radius:12px;padding:6px 10px;font-size:12px;white-space:nowrap}
+#moveBar button{min-height:32px;min-width:34px;padding:2px 8px}
+/* layar 3D penuh di bawah header transparan */
+#room,#world{inset:0!important}
+#os{top:42px!important}body.win-full #os{top:0!important}
+#questHud{top:46px!important}body.hud-hide #questHud{top:8px!important}
+body.berdua #toast{display:none!important}
+body:not(.hud-hide) .world-top{top:48px!important}
+#questHud .qh-head{display:flex;align-items:center;gap:4px;white-space:nowrap}
+@media (pointer:coarse){#camKit{top:44px;right:8px;transform:none;flex-direction:row}#camKit button{width:28px;height:28px;min-height:28px}}
+body:not(.hud-hide) #camKit{margin-top:4px}

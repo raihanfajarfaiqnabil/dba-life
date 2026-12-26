@@ -2009,6 +2009,7 @@ const World3D = (() => {
           if (h.object.userData.place === 'home') { exit(); return; }
           if (h.object.userData.place === 'cafe') { window.Town.go('cafe'); return; }
           if (h.object.userData.place === 'office') { window.Town.go('office'); return; }
+          if (h.object.userData.companionName && Warga.has(h.object.userData.companionName)) { Warga.talk(h.object.userData.companionName); return; }
           if (h.object.userData.companionName) { toast(`${h.object.userData.companionName} sedang menemanimu keliling Perumahan DBA!`); return; }
           if (h.object.userData.npcId === 'tutor') { window.openMapTutor?.(); return; }
           if (Warga.has(h.object.userData.npcId)) { Warga.talk(h.object.userData.npcId); return; }

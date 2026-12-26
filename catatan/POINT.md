@@ -115,3 +115,8 @@ Masih terbuka (belum diperbaiki): proxy tanpa login/kuota; Mode 18+ hanya centan
 - ATURAN TETAP: romantis hanya pemain 18+ dengan karakter 18+. Karakter anak/remaja hanya teman.
 - Batasan: motif mengganti warna/corak, bukan potongan baju (belum ada rok/sarung/kebaya 3D baru); wajah terbatas pada model yang ada; bentuk dada tidak disediakan, hanya lebar badan; umur diisi sendiri (tidak diverifikasi); layar penuh otomatis tidak didukung iPhone Safari.
 - Belum diuji di HP asli, suara asli, dan multiplayer.
+
+## Tahap 34 (26 Des 2026)
+- File baru: dev/src/kasih.js (naskah per sifat, adegan pasangan, ikut, kunci pintu, header ringkas, kamera terbang, geser barang). api/chat.js: persona warga dewasa untuk curhat.
+- ATURAN TETAP: adegan pasangan hanya 18+ dengan karakter 18+, sopan; "tidur bareng" berpakaian lengkap dan hanya tidur.
+- Belum: gandengan tangan, adegan pasangan di luar rumah (di luar hanya mengikuti), suara asli dan AI curhat belum diuji di server.

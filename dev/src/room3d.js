@@ -74,6 +74,8 @@ const Room3D = (() => {
     chairrest:{ stand: [1.25, -1.45], look: [0.25, -1.55], label: 'Duduk santai di kursi', act: 'chairRest' },
     mie:      { stand: [0.9, 0.9], look: [0.9, 3.0], label: 'Makan mie ayam', act: 'food', dur: 6, need: '_never' }
   };
+  const MOVABLE = ['fridge', 'plant', 'server', 'guitar', 'cat'];
+  const BLOCK_HOME = BLOCKS.map(b => b.slice()), SPOT_HOME = JSON.parse(JSON.stringify(SPOTS));
   let yaw = 0.48, pitch = 0.38, dist = 8.8, dragging = false, dragMoved = false, px = 0, py = 0;
 
   const WALLS = {
@@ -1362,6 +1364,16 @@ const Room3D = (() => {
     if (!scene) return;
     const eq = P.equipped || {};
     Object.entries(props).forEach(([k, g]) => { g.visible = !!(P.items && P.items[k]) && eq[k] !== false; });
+    MOVABLE.forEach(k => {
+      const g = props[k]; if (!g) return;
+      const home = g.userData.home ||= { x: g.position.x, z: g.position.z, r: g.rotation.y };
+      const at = P.pos?.[k] || { x: 0, z: 0, r: 0 };
+      const x = Math.max(-4.1, Math.min(6.1, home.x + at.x)), z = Math.max(-2.95, Math.min(3.9, home.z + at.z)), mx = x - home.x, mz = z - home.z;
+      g.position.x = x; g.position.z = z; g.rotation.y = home.r + at.r * Math.PI / 4;
+      // tabrakan dan titik berdiri ikut pindah
+      BLOCKS.forEach((bl, i) => { if (bl[4] !== k) return; const o = BLOCK_HOME[i]; bl[0] = o[0] + mx; bl[1] = o[1] + mx; bl[2] = o[2] + mz; bl[3] = o[3] + mz; });
+      Object.entries(SPOTS).forEach(([n, sp]) => { if (sp.need !== k) return; const o = SPOT_HOME[n]; sp.stand = [o.stand[0] + mx, o.stand[1] + mz]; sp.look = [o.look[0] + mx, o.look[1] + mz]; });
+    });
     if (catBowlG) catBowlG.visible = !!props.cat?.visible;
     if (chairG && props.gamingchair) chairG.visible = !props.gamingchair.visible;
     if (lapG) {
@@ -1585,6 +1597,7 @@ const Room3D = (() => {
   }
 
   function openDoor(cb) {
+    if (typeof P !== 'undefined') P.roomLocked = false;
     if (!active || !scene || !charG || !window.THREE) {
       if (typeof cb === 'function') cb();
       return;
@@ -1614,8 +1627,26 @@ const Room3D = (() => {
     if ('tired' in m) mood.tired = !!m.tired;
   }
 
+  let flyCam = null, liftDir = 0;
+  const flying = () => !!flyCam;
+  const lift = v => { liftDir = v; };
+  function fly(on) {
+    if (!on || !cam) { flyCam = null; liftDir = 0; return; }
+    const d = new THREE.Vector3(); cam.getWorldDirection(d);
+    flyCam = { p: cam.position.clone(), yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(d.y) };
+  }
+  function flyStep(dt) {
+    const x = input.x + (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0), y = input.y + (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0);
+    const up = liftDir + (keys.has('r') ? 1 : 0) - (keys.has('f') ? 1 : 0), v = (keys.has('shift') ? 5 : 2.6) * dt, c = Math.cos(flyCam.pitch);
+    flyCam.p.x += (-Math.sin(flyCam.yaw) * c * y + Math.cos(flyCam.yaw) * x) * v;
+    flyCam.p.z += (-Math.cos(flyCam.yaw) * c * y - Math.sin(flyCam.yaw) * x) * v;
+    flyCam.p.y += (Math.sin(flyCam.pitch) * y + up) * v;
+    flyCam.p.set(Math.max(-4.1, Math.min(8, flyCam.p.x)), Math.max(0.25, Math.min(6, flyCam.p.y)), Math.max(-3.1, Math.min(10, flyCam.p.z)));
+  }
+  const turnFly = (dy, dp) => { flyCam.yaw += dy; flyCam.pitch = Math.max(-1.35, Math.min(1.35, flyCam.pitch + dp)); };
   function orbit(dYaw = 0, dPitch = 0) {
     if (!scene) return;
+    if (flyCam) return turnFly(-dYaw, -dPitch);
     const dy = (Number(dYaw) || 0) * camK(), dp = (Number(dPitch) || 0) * camK() * (P.camInv ? -1 : 1);
     if (camMode === 'bebas') {
       yaw += dy;
@@ -1922,6 +1953,7 @@ const Room3D = (() => {
     let x = input.x + (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
     let y = input.y + (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0);
     const len = Math.hypot(x, y);
+    if (flyCam) { flyStep(dt); pSprinting = false; return false; }
     if (len < 0.15 || state === 'sleep') { pSprinting = false; return false; }
     pSprinting = (keys.has('shift') || len > 0.88) && !mood.tired;
     x /= Math.max(1, len); y /= Math.max(1, len);
@@ -2105,6 +2137,12 @@ const Room3D = (() => {
     const ry = charG.rotation.y, fx = -Math.sin(ry), fz = -Math.cos(ry), c = charG.position;
     const fast = pSprinting && playerRig.speed > 2.6;
     if (ceilFixture) ceilFixture.visible = camMode !== 'atas';
+    if (flyCam) {
+      const c2 = Math.cos(flyCam.pitch);
+      cam.position.copy(flyCam.p);
+      _curLook.set(flyCam.p.x - Math.sin(flyCam.yaw) * c2, flyCam.p.y + Math.sin(flyCam.pitch), flyCam.p.z - Math.cos(flyCam.yaw) * c2);
+      _curCam.copy(flyCam.p); cam.lookAt(_curLook); return;
+    }
 
     if (camMode === 'belakang' || camMode === 'depan') {
       const sign = camMode === 'depan' ? 1 : -1, d = (2.9 + (fast ? 0.35 : 0)) * zoomRatio;
@@ -2624,7 +2662,7 @@ const Room3D = (() => {
   }
   // Kak Dini berjalan dari pintu, mendatangi pemain, lalu bicara
   function diniVisit(done, { stay = false } = {}) {
-    if (!tutorRig || !charG) { done?.(); return; }
+    if (!tutorRig || !charG || tamu || P.roomLocked) { done?.(); return; }
     const root = tutorRig.root;
     root.visible = true;
     if (!dini) root.position.set(-3.9, 0, -1.85);
@@ -2637,6 +2675,7 @@ const Room3D = (() => {
   function driveDini(dt) {
     const actor = tutorRig?.actor;
     if (!tutorRig) return;
+    tutorRig.root.visible = !(tamu || P.roomLocked);   // memberi ruang saat berdua
     if (!diniGreeted && actor && active) {
       diniGreeted = true;
       if (P.named && !$('#creator') && !$('#tutCard') && !$('#storyOverlay')) diniVisit(() => say(`Kak Dini: Halo ${P.name}! Aku sudah datang. Ketuk aku kalau butuh bantuan.`));
@@ -2700,59 +2739,124 @@ const Room3D = (() => {
     });
     return guideG.visible;
   }
+  let guestBusy = false;
+  const guestId = () => tamu?.id || null;
+  function guestLeave() { if (tamu) { Object.assign(tamu, { phase: 'back', t: 0 }); clearPose(); } }
+  const clearPose = () => { if (tamu?.rig.actor) tamu.rig.actor.pose = null; if (playerRig?.actor) playerRig.actor.pose = null; if (spoon) spoon.visible = false; };
+  function lock(on) { P.roomLocked = !!on; if (on) { door(false); diniLeave(); if (vis) disposeVisitor(); } if (typeof save === 'function') save(); }
+  function wake() {
+    state = 'stand'; seated = false; charG.position.set(-1.9, 0, 1.6); charG.rotation.set(0, 0, 0);
+    if (!tamu) return;
+    tamu.root.position.set(-1.2, 0, 2.1); tamu.root.rotation.set(0, 0, 0);
+    Object.assign(tamu, { phase: 'act', action: 'ikut', t: 0 });
+  }
+  let spoon = null;
   async function guest(w, action, done) {
     if (!scene || !charG) return;
-    getUp(); job = null; walkTarget = null; state = 'stand';
-    diniGreeted = true; diniLeave();
+    if (guestBusy) return;
+    if (action !== 'ikut') { getUp(); job = null; walkTarget = null; state = 'stand'; }
+    diniGreeted = true; diniLeave(); clearPose();
     if (tamu?.id !== w.id) {
+      guestBusy = true;
       if (tamu) scene.remove(tamu.root);
       const root = new THREE.Group(), rig = {};
       const badge = makeNameBadge(w.name); badge.sprite.position.set(0, 2.05, 0); root.add(badge.sprite);
       root.position.set(-3.9, 0, -1.85); scene.add(root);
       tamu = { id: w.id, root, rig, phase: 'go', t: 0 };
       await Human.attach(root, rig, w.look, { turn: Math.PI, style: () => w.style });
+      tamu.fresh = true; guestBusy = false;
       door(true); window.Sfx?.door(true); setTimeout(() => door(false), 2200);
     }
     Object.assign(tamu, { phase: 'go', t: 0, action, done });
-    if (charG.position.distanceTo(new THREE.Vector3(0.6, 0, 0.9)) > 2.5) charG.position.set(0.6, 0, 0.9);
+    tamu.root.rotation.order = 'YXZ';
+    if (action !== 'ikut' && charG.position.distanceTo(new THREE.Vector3(0.6, 0, 0.9)) > 2.5) charG.position.set(0.6, 0, 0.9);
     focusJob = null;
+  }
+  const GAP = { kecup: 0.3, peluk: 0.34, elus: 0.55, suapi: 0.62, disuapi: 0.62, tidur: 0.8 };
+  // gerakan lengan mengarah ke tubuh pasangan
+  function gesture(who, other, kind) {
+    if (!who) return;
+    if (!kind) { who.pose = null; return; }
+    who.pose = () => {
+      const o = other.clone(), mine = who.group.getWorldPosition(new THREE.Vector3()), f = o.clone().sub(mine).setY(0).normalize(), s = new THREE.Vector3(f.z, 0, -f.x);
+      if (kind === 'peluk' || kind === 'kecup') {
+        for (const [side, k] of [['L_', 1], ['R_', -1]]) {
+          Human.aim(who, side + 'UpperArm', side + 'Forearm', o.clone().addScaledVector(s, 0.34 * k).setY(1.22));
+          Human.aim(who, side + 'Forearm', side + 'Hand', o.clone().addScaledVector(f, 0.12).setY(kind === 'kecup' ? 1.05 : 1.2));
+        }
+        if (kind === 'kecup') Human.aim(who, 'Spine1', 'Neck', o.clone().setY(1.75), 0.35);
+      } else {
+        const wave = Math.sin(performance.now() / 260) * (kind === 'elus' ? 0.07 : 0.03);
+        const target = kind === 'elus' ? o.clone().addScaledVector(s, wave).setY(1.82) : o.clone().addScaledVector(f, -0.14).setY(1.5 + wave);
+        Human.aim(who, 'R_UpperArm', 'R_Forearm', mine.clone().addScaledVector(f, 0.3).addScaledVector(s, -0.2).setY(kind === 'elus' ? 1.45 : 1.15));
+        Human.aim(who, 'R_Forearm', 'R_Hand', target);
+      }
+    };
+  }
+  function food(actor) {
+    if (!actor?.hand) return;
+    if (!spoon) {
+      spoon = new THREE.Group();
+      spoon.add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.3 })));
+      const bite = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf5b942 })); bite.position.y = 0.09; spoon.add(bite);
+    }
+    actor.hand.add(spoon); spoon.position.set(0.09, -0.02, 0.02); spoon.rotation.z = -1.4; spoon.visible = true;
   }
   function driveGuest(dt) {
     if (!tamu) return;
     const { root, rig } = tamu, actor = rig.actor; tamu.t += dt;
     const dx = charG.position.x - root.position.x, dz = charG.position.z - root.position.z, d = Math.hypot(dx, dz) || 0.001;
-    const gap = tamu.action === 'kecup' ? 0.3 : tamu.action === 'peluk' ? 0.34 : 1.0;
-    const hug = (who, other, on) => {
-      if (!who) return;
-      if (!on) { who.pose = null; return; }
-      who.pose = () => {
-        const o = other.clone(), mine = who.group.getWorldPosition(new THREE.Vector3()), f = o.clone().sub(mine).setY(0).normalize(), s = new THREE.Vector3(f.z, 0, -f.x);
-        for (const [side, k] of [['L_', 1], ['R_', -1]]) {
-          Human.aim(who, side + 'UpperArm', side + 'Forearm', o.clone().addScaledVector(s, 0.34 * k).setY(1.22));
-          Human.aim(who, side + 'Forearm', side + 'Hand', o.clone().addScaledVector(f, 0.12).setY(tamu.action === 'kecup' ? 1.05 : 1.2));
-        }
-        if (tamu.action === 'kecup') Human.aim(who, 'Spine1', 'Neck', o.clone().setY(1.75), 0.35);
-      };
-    };
-    turnObj(root, heading(dx, dz), 10, dt);
+    const walkTo = (gap, speed = 1.5) => { const step = Math.min(Math.max(0, d - gap), speed * dt); root.position.x += dx / d * step; root.position.z += dz / d * step; resolveRoomPos(root.position, 0.28); actor?.play('walk', speed); };
     if (tamu.phase === 'go') {
-      if (d > gap + 0.04 && tamu.t < 10) { const step = Math.min(d - gap, 1.4 * dt); root.position.x += dx / d * step; root.position.z += dz / d * step; actor?.play('walk', 1.4); return; }
-      root.position.set(charG.position.x - dx / d * gap, 0, charG.position.z - dz / d * gap);
-      tamu.phase = 'act'; tamu.t = 0; tamu.done?.();
+      const gap = GAP[tamu.action] || 1.0;
+      turnObj(root, heading(dx, dz), 10, dt);
+      if (d > gap + 0.06 && tamu.t < 9) return walkTo(gap, 1.4);
+      if (tamu.action !== 'ikut') { root.position.set(charG.position.x - dx / d * gap, 0, charG.position.z - dz / d * gap); }
+      tamu.phase = 'act'; tamu.t = 0;
+      if (tamu.action === 'tidur') { setState('sleep'); }
+      tamu.done?.(); tamu.done = null;
+      tamu.fresh = false;
       return;
     }
-    const close = tamu.action === 'peluk' || tamu.action === 'kecup';
-    if (tamu.phase === 'act') {
-      charG.rotation.y = heading(-dx, -dz);
-      actor?.play(close ? 'idle' : tamu.t < 2 ? 'wave' : 'talk');
-      hug(actor, charG.position, close); hug(playerRig.actor, root.position, close);
-      if (close && tamu.t > 4.5) { tamu.action = 'ngobrol'; hug(actor, null, false); hug(playerRig.actor, null, false); root.position.addScaledVector(new THREE.Vector3(-dx / d, 0, -dz / d), 0.6); tamu.t = 2; }
-      if (tamu.action === 'ngobrol' && tamu.t > 25) { tamu.phase = 'back'; tamu.t = 0; }
-    } else {
+    if (tamu.phase === 'back') {
       const bx = -3.9 - root.position.x, bz = -1.85 - root.position.z, b = Math.hypot(bx, bz);
       if (b < 0.15 || tamu.t > 10) { door(false); scene.remove(root); tamu = null; return; }
       if (b < 1.4) door(true);
       root.position.x += bx / b * 1.4 * dt; root.position.z += bz / b * 1.4 * dt; turnObj(root, heading(bx, bz), 12, dt); actor?.play('walk', 1.4);
+      return;
+    }
+    const act = tamu.action;
+    if (act === 'tidur') {
+      // berbaring berdampingan, berpakaian lengkap, hanya tidur
+      charG.position.set(-3.86, 0.82, 2.25);
+      root.position.set(-2.98, 0.82, 2.25); root.rotation.set(Math.PI / 2, Math.PI, 0);
+      actor?.play('idle', 0.2);
+      return;
+    }
+    if (act === 'ikut') {
+      const sofa = (state === 'watch' || (seated && charG.position.x > 3));
+      if (sofa) { root.position.set(charG.position.x - 0.62, charG.position.y, charG.position.z); root.rotation.y = charG.rotation.y; actor?.play('sit'); return; }
+      root.position.y = 0;
+      turnObj(root, heading(dx, dz), 8, dt);
+      if (d > 1.3 || (tamu.walking && d > 0.95)) { tamu.walking = true; walkTo(0.95, d > 2.6 ? 2.8 : 1.5); }
+      else { tamu.walking = false; actor?.play(window.speechSynthesis?.speaking ? 'talk' : 'idle'); }
+      return;
+    }
+    // adegan berhadapan
+    charG.rotation.y = heading(-dx, -dz);
+    turnObj(root, heading(dx, dz), 10, dt);
+    const both = act === 'peluk' || act === 'kecup';
+    if (act === 'ngobrol') actor?.play(tamu.t < 1.5 ? 'wave' : 'talk');
+    else {
+      actor?.play('idle');
+      gesture(playerRig.actor, root.position, both || act === 'elus' || act === 'suapi' ? act : null);
+      gesture(actor, charG.position, both || act === 'disuapi' ? act : null);
+      if (act === 'suapi') food(playerRig.actor); if (act === 'disuapi') food(actor);
+    }
+    if (tamu.t > (act === 'ngobrol' ? 6 : 4.8)) {
+      clearPose();
+      root.position.addScaledVector(new THREE.Vector3(-dx / d, 0, -dz / d), Math.max(0, 0.95 - d));
+      tamu.action = 'ikut'; tamu.t = 0;
     }
   }
   /* Dinding dan lantai khas Indonesia */
@@ -2877,7 +2981,8 @@ const Room3D = (() => {
       const dx = e.clientX - px, dy = e.clientY - py;
       if (Math.hypot(dx, dy) > 4) dragMoved = true;
       const sx = dx * camK(), sy = dy * camK() * (P.camInv ? -1 : 1);
-      if (camMode === 'bebas') { yaw -= sx * 0.007; pitch = Math.max(-0.12, Math.min(1.35, pitch + sy * 0.006)); }
+      if (flyCam) turnFly(sx * 0.005, -sy * 0.004);
+      else if (camMode === 'bebas') { yaw -= sx * 0.007; pitch = Math.max(-0.12, Math.min(1.35, pitch + sy * 0.006)); }
       else if (camMode === 'atas') { sway.yaw -= sx * 0.007; sway.pitch = Math.max(-0.25, Math.min(0.85, sway.pitch + sy * 0.005)); }
       px = e.clientX; py = e.clientY;
     };
@@ -2929,7 +3034,7 @@ const Room3D = (() => {
     };
     dom.addEventListener('wheel', e => { e.preventDefault(); zoom(dist + e.deltaY * 0.005); }, { passive: false });
   }
-  const zoom = v => { dist = Math.max(4.5, Math.min(16.5, v)); };
+  const zoom = v => { dist = Math.max(2.4, Math.min(18, v)); };
 
   async function mount(el) {
     container = el;
@@ -2975,12 +3080,12 @@ const Room3D = (() => {
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
   return {
-    mount, unmount, rest, door, doorOpen, guide, guest, diniVisit, diniLeave, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
+    mount, unmount, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
     stick(x, y) { input.x = x; input.y = y; },
     key(k, down) { down ? keys.add(k) : keys.delete(k); },
     release() { keys.clear(); input.x = input.y = 0; pSprinting = false; },
-    zoomBy: f => zoom(dist * f),
+    zoomBy: f => { if (!flyCam) return zoom(dist * f); const d = f < 1 ? 0.6 : -0.6; flyCam.p.x -= Math.sin(flyCam.yaw) * d; flyCam.p.z -= Math.cos(flyCam.yaw) * d; },
     cycleCamera() {
       const m = ['bebas', 'belakang', 'depan', 'mata', 'atas'];
       camMode = m[(m.indexOf(camMode) + 1) % m.length];

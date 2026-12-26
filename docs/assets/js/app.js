@@ -564,12 +564,13 @@ const QuestSys = (() => {
     const q = current();
     const total = QUESTS.length;
     const cnt = QUESTS.filter(x => doneMap()[x.id]).length;
-    if (osOpen || !q) { box.hidden = true; return; }
+    if (osOpen || !q || P.qhClosed === q.id) { box.hidden = true; return; }
     box.hidden = false;
     box.innerHTML = `<div class="qh-head" id="qhTog">
       <i class="fa-solid fa-compass" style="color:#fbbf24"></i>
       <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Misi ${cnt + 1}/${total}: ${esc(q.title)}</span>
       <i class="fa-solid fa-chevron-${openPanel ? 'up' : 'down'}" style="font-size:10px;opacity:.7"></i>
+      <button id="qhX" aria-label="Tutup misi" title="Tutup" style="min-height:22px;width:22px;padding:0;margin-left:4px"><i class="fa-solid fa-xmark"></i></button>
     </div>
     ${openPanel ? `<div class="qh-body">
       <div style="color:#cbd5e1;margin-bottom:6px">${esc(q.hint)}</div>
@@ -579,6 +580,8 @@ const QuestSys = (() => {
       </div>
     </div>` : ''}`;
     $('#qhTog', box).onclick = () => { openPanel = !openPanel; render(); };
+    $('#qhX', box).onclick = e => { e.stopPropagation(); P.qhClosed = q.id; save(); box.hidden = true; };
+    if (openPanel) { clearTimeout(render.auto); render.auto = setTimeout(() => { openPanel = false; render(); }, 9000); }
     $('#qhGo', box)?.addEventListener('click', e => { e.stopPropagation(); q.go?.(); });
   }
   function complete(id) {
@@ -1045,6 +1048,7 @@ function openDecor() {
         return `<div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
           <span style="width:28px;text-align:center;font-size:18px;color:var(--acc)"><i class="${SHOP_ICONS[id] || 'fa-solid fa-cube'}"></i></span>
           <div style="flex:1"><b>${esc(name)}</b><div class="mut" style="font-size:11.5px">${esc(desc)}</div></div>
+          ${owned && eq && ['fridge', 'plant', 'server', 'guitar', 'cat'].includes(id) ? `<button data-mv="${id}" aria-label="Geser ${esc(name)}"><i class="fa-solid fa-up-down-left-right"></i> Geser</button>` : ''}
           ${owned ? `<button data-eq="${id}" class="${eq ? 'pri' : ''}">${eq ? '<i class="fa-solid fa-check"></i> Dipasang' : 'Simpan'}</button>` : `<button class="pri" data-dbuy="${id}">Rp${price.toLocaleString('id')}</button>`}
         </div>`;
       }).join('')}
@@ -1060,6 +1064,7 @@ function openDecor() {
   $('#dvTv', m)?.addEventListener('click', () => { ACT.tv(); seeIt('tv'); });
   $$('[data-wall]', m).forEach(b => b.onclick = () => { const h = +b.dataset.price; if (h && !P.wallOwned?.[b.dataset.wall]) { if (P.money < h) return toast('Saldo RAIE belum cukup!', true); P.money -= h; (P.wallOwned ||= {})[b.dataset.wall] = 1; logRaie(-h, 'Cat tembok baru'); beep('ok'); } P.roomCfg.wall = b.dataset.wall; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openDecor(); });
   $$('[data-fl]', m).forEach(b => b.onclick = () => { P.roomCfg.floor = b.dataset.fl; Room3D.syncProps(); save(); QuestSys.complete('q8_style'); openDecor(); });
+  $$('[data-mv]', m).forEach(b => b.onclick = () => openMove(b.dataset.mv));
   $$('[data-eq]', m).forEach(b => b.onclick = () => { const k = b.dataset.eq; P.equipped[k] = P.equipped[k] === false ? true : false; Room3D.syncProps(); room(); save(); openDecor(); });
   $$('[data-dbuy]', m).forEach(b => b.onclick = () => {
     const s = SHOP.find(x => x[0] === b.dataset.dbuy);

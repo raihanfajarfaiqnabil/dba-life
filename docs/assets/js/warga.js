@@ -88,10 +88,9 @@ window.Warga = (() => {
     close();
     if (typeof World3D !== 'undefined' && World3D.isActive()) World3D.exit();
     if ($('#os').style.display === 'block') showOS(false);
-    setTimeout(() => Room3D.guest(w, a, () => {
-      if (a === 'peluk' || a === 'kecup') { hearts(a === 'kecup' ? 16 : 10); beep('ok'); tick?.(0, 0, 10, 0); }
-      else talk(w.id, 'Aku sudah di rumahmu. Mau ngapain kita?');
-    }), 500);
+    if (a !== 'datang') return setTimeout(() => Kasih.aksi(a), 500);
+    P.ajak = true; save();
+    setTimeout(() => Room3D.guest(w, 'ngobrol', () => Kasih.ucap(w, 'datang')), 500);
   }
 
   /* Daftar kenalan */
