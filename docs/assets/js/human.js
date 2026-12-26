@@ -23,7 +23,7 @@ window.Human = (() => {
 
   const hash = s => [...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0);
   function lookFor(name, gender) {
-    if (/dini/i.test(name)) return 'dini';
+    if (/dini|\(Tutor\)/i.test(name)) return window.Kakak?.pilih().look || 'dini';
     const female = /^(f|female|perempuan)$/.test(gender || '');
     const list = female ? FEMALE : MALE; return list[hash(name) % list.length];
   }
@@ -106,7 +106,7 @@ window.Human = (() => {
     first.onBeforeRender = () => {   // animasi jalan sendiri selama karakter digambar
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
       if (dt < 0.008) return;
-      last = now; mixer.update(dt); group.position.y += ((actor.crouch && actor.anim !== 'sit' ? -.43 : lift) - group.position.y) * Math.min(1, dt * 10);
+      last = now; mixer.update(dt); group.position.y += ((actor.crouch && actor.anim !== 'sit' ? -.43 : lift + (actor.legLift || 0) * group.scale.y) - group.position.y) * Math.min(1, dt * 10);
       squat(dt); express(dt);
       actor.pose?.(dt);
     };

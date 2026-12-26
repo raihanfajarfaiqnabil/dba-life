@@ -107,6 +107,15 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 40
+- Pengaturan wajah (tirus, mata, hidung, alis), lipstik, blush on, bedak/glowing, jenggot, kumis, tato lengan, warna rambut.
+- Badan langsing sampai gemuk, panjang kaki, besar kepala.
+- Model baju: rok mekar, gamis, lengan lonceng, tunik; kain berayun kena angin dan saat bergerak; serat kain terlihat.
+- Hijab puncaknya mucuk dan mengikuti dagu; kacamata merah.
+- Kakak pembimbing bisa dipilih (karakter dan sifat); tombol putus di daftar teman.
+- Teks syarat umur di layar buat karakter disembunyikan (batasan umur tetap berlaku).
+- Foto pilihan Fafa, Fuli, Feye diambil dari tampilan asli di game.
+
 ## Tahap 39
 - Tiga karakter baru dari lembar karakter Raihan Evermore: Fafa (cokelat & krem), Fuli (biru & krem), Feye (brokat hitam). Bisa dipilih pemain dan muncul sebagai warga.
 - Pashmina lilit, celana lebar (kulot), tunik brokat, tas selempang (krem, kepang, rantai), jam tangan, kacamata bening dan bingkai hitam.

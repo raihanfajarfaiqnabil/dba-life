@@ -109,9 +109,11 @@ window.Warga = (() => {
       const shown = list.filter(w => filter === 'semua' || (filter === 'hijab' ? w.style.hijab || w.look === 'f3' : filter === 'kuliah' ? /Mahasisw/.test(w.who) : filter === 'sekolah' ? w.age < 18 : filter === 'jodoh' ? dateable(w) : true));
       m.innerHTML = `<div class="mbox" style="max-width:560px"><div class="row"><b style="flex:1"><i class="fa-solid fa-users"></i> Warga & teman${adult() ? ' · cari pacar (18+)' : ''}</b><button data-x aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
         <div class="row">${[['semua', 'Semua'], ['kuliah', 'Mahasiswa/i'], ['sekolah', 'SMA/SMK'], ['hijab', 'Berhijab'], ...(adult() ? [['jodoh', 'Bisa dipacari']] : [])].map(([k, n]) => `<button data-f="${k}" class="${filter === k ? 'pri' : ''}">${n}</button>`).join('')}</div>
+        ${P.pacar && get(P.pacar) && dateable(get(P.pacar)) ? `<div class="row"><span style="flex:1"><i class="fa-solid fa-heart" style="color:#fb7185"></i> Pacarmu: <b>${esc(get(P.pacar).name)}</b></span><button data-putus><i class="fa-solid fa-heart-crack"></i> Putuskan</button></div>` : ''}
         <div class="npc-grid">${shown.map(w => `<button class="card npc-card" data-w="${w.id}"><img src="assets/chars/thumb_${w.look}.jpg" alt="" style="width:54px;height:72px;object-fit:cover;border-radius:8px"><b>${w.name}${P.pacar === w.id && dateable(w) ? ' <i class="fa-solid fa-heart" style="color:#fb7185"></i>' : ''}</b><div class="mut" style="font-size:11px">${w.who} · ${w.sifat}</div></button>`).join('')}</div></div>`;
       m.hidden = false;
       m.querySelector('[data-x]').onclick = () => m.hidden = true;
+      m.querySelector('[data-putus]')?.addEventListener('click', () => { const w = get(P.pacar); if (w) mem(w.id).aff = 3; P.pacar = null; save(); toast('Kalian sudah putus.'); draw(); });
       m.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
       m.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
         m.hidden = true; talk(b.dataset.w);
@@ -134,13 +136,17 @@ window.Warga = (() => {
       <details><summary>Warna atasan & celana</summary><small>Atasan</small>${swatch('top', W.HIJAB_COLORS.concat('#c8102e', '#12a150'))}<small>Celana / rok</small>${swatch('bottom', W.HIJAB_COLORS.concat('#33507d', '#14151a'))}</details>
       <details><summary>Sepatu & kaos kaki</summary><small>Sepatu</small>${swatch('shoes', W.SHOES)}<small>Kaos kaki</small>${swatch('sock', W.SOCKS)}</details>
       ${isF ? `<details><summary>Hijab / jilbab</summary><div class="chips">${W.HIJAB.map(([k, n]) => `<button data-k="hijab" data-v="${k}">${n}</button>`).join('')}</div>${swatch('hijabColor', W.HIJAB_COLORS)}</details>` : ''}
-      ${isF ? '<details><summary>Rok</summary><div class="chips"><button data-k="skirt" data-v="">Celana</button><button data-k="skirt" data-v="panjang">Rok panjang</button></div><div class="chips"><button data-k="pants" data-v="">Celana biasa</button><button data-k="pants" data-v="lebar">Celana lebar (kulot)</button></div></details>' : ''}
+      <details><summary>Wajah</summary>${Rias.FACE.map(([k, n]) => `<label>${n}<input type="range" data-face="${k}" min="-1" max="1" step="0.1" value="${st.face?.[k] || 0}"></label>`).join('')}</details>
+      <details><summary>Make up, jenggot & tato</summary><small>Lipstik</small>${swatch('lip', Rias.LIPS.slice(1))}${Object.entries(Rias.PICK).map(([key, l]) => `<div class="chips">${l.map(([k, n]) => `<button data-k="${key}" data-v="${k}">${n}</button>`).join('')}</div>`).join('')}</details>
+      <details><summary>Warna rambut</summary>${swatch('rambut', Rias.HAIR.slice(1))}</details>
+      ${isF ? `<details><summary>Model baju</summary><div class="chips"><button data-k="lengan" data-v="">Lengan biasa</button><button data-k="lengan" data-v="lonceng">Lengan lonceng</button></div><div class="chips"><button data-k="tunik" data-v="">Atasan biasa</button><button data-k="tunik" data-v="1">Tunik panjang</button></div></details>` : ''}
+      ${isF ? '<details><summary>Rok</summary><div class="chips"><button data-k="skirt" data-v="">Celana</button><button data-k="skirt" data-v="panjang">Rok panjang</button><button data-k="skirt" data-v="mekar">Rok mekar</button><button data-k="skirt" data-v="gamis">Gamis</button></div><div class="chips"><button data-k="pants" data-v="">Celana biasa</button><button data-k="pants" data-v="lebar">Celana lebar (kulot)</button></div></details>' : ''}
       <details><summary>Aksesori</summary><div class="chips">${W.ACC.map(([k, n]) => `<button data-acc="${k}">${n}</button>`).join('')}</div></details>
       <details><summary>Warna kulit</summary><div class="chips">${W.SKINS.map(([k, n]) => `<button data-k="skin" data-v="${k}">${n}</button>`).join('')}</div></details>
       <details><summary>Bentuk badan</summary>${W.BODY.filter(b => b[0] === 'h' || adult()).map(([k, n, lo, hi]) => `<label>${n}<input type="range" data-body="${k}" min="${lo}" max="${hi}" step="0.02" value="${st.body?.[k] || 1}"></label>`).join('')}</details>`;
     document.body.append(d);
     const mark = () => {
-      d.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', (st[b.dataset.k] || (b.dataset.k === 'outfit' ? 'asli' : b.dataset.k === 'hijab' ? 'none' : '')) === b.dataset.v));
+      d.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', (String(st[b.dataset.k] || '') || (b.dataset.k === 'outfit' ? 'asli' : b.dataset.k === 'hijab' ? 'none' : '')) === b.dataset.v));
       d.querySelectorAll('[data-acc]').forEach(b => b.classList.toggle('on', !!st.acc?.includes(b.dataset.acc)));
     };
     const show = changed => window.Studio?.set(Human.myLook(), () => myStyle(), changed);
@@ -151,6 +157,7 @@ window.Warga = (() => {
       apply(b.dataset.k); typeof QuestSys !== 'undefined' && QuestSys.complete('q8_style');
     });
     d.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => { const a = st.acc ||= [], i = a.indexOf(b.dataset.acc); i < 0 ? a.push(b.dataset.acc) : a.splice(i, 1); apply('acc'); });
+    d.querySelectorAll('[data-face]').forEach(r => r.onchange = () => { (st.face ||= {})[r.dataset.face] = +r.value; apply('acc'); });
     d.querySelectorAll('[data-body]').forEach(r => r.oninput = () => { (st.body ||= {})[r.dataset.body] = +r.value; apply('body'); });
     d.querySelector('[data-x]').onclick = () => { d.remove(); if (onClose) onClose(); else Room3D.unfocus(); };
     mark();

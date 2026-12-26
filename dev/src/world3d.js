@@ -50,7 +50,7 @@ const World3D = (() => {
   };
 
   const NPCS_OUT = [
-    { id: 'npc_tutor', npcId: 'tutor', name: 'Kak Dini (Tutor)', color: '#0284c7', hair: 0x3b2316, gender: 'female', x: -2.0, z: 2.3, msg: 'Klik aku untuk panduan & misi eksplorasi!', stationary: true },
+    { id: 'npc_tutor', npcId: 'tutor', name: `${window.Kakak?.pilih().nama || 'Kak Dini'} (Tutor)`, color: '#0284c7', hair: 0x3b2316, gender: 'female', x: -2.0, z: 2.3, msg: 'Klik aku untuk panduan & misi eksplorasi!', stationary: true },
     { id: 'npc_sari', npcId: 'sari', name: 'Sari (Tetangga)', color: '#e11d48', hair: 0x3b2316, gender: 'female', x: -5, z: 1.5, msg: 'Pagi! Lagi istirahat ngoding ya?' },
     { id: 'npc_dimas', npcId: 'dimas', name: 'Pak Dimas (IT Lead)', color: '#059669', hair: 0x1e1b18, gender: 'male', x: 5.5, z: 0.4, msg: 'Jangan lupa absen di Kantor & backup DB!' },
     { id: 'npc_nadia', npcId: 'nadia', name: 'Nadia', color: '#a855f7', hair: 0x231712, gender: 'female', x: 7.5, z: 8.5, msg: 'Yuk mampir ngopi bareng di Kafe DBA!' },
@@ -384,7 +384,7 @@ const World3D = (() => {
     };
     if (window.Human) {
       const mine = typeof P !== 'undefined' && name === P.name, w = !mine && window.Warga?.lookOf(name);
-      Human.attach(g, av, mine ? Human.myLook() : w ? w.id : Human.lookFor(name, gender), { userData: g.userData, style: mine ? () => Warga.myStyle() : w?.style });
+      Human.attach(g, av, mine ? Human.myLook() : w ? w.id : Human.lookFor(name, gender), { userData: g.userData, style: mine ? () => Warga.myStyle() : w?.style || (/\(Tutor\)/.test(name) ? window.Kakak?.pilih().style : undefined) });
     }
     return av;
   }

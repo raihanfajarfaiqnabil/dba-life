@@ -149,3 +149,8 @@ Belum: laut/pantai, masuk rumah lain, animasi kunci, interior mobil, jongkok di 
 Permintaan: tambahkan Fafa (baju cokelat), Fuli (biru), Feye (hitam) dari lembar karakter.
 Dikerjakan: preset busana + model dasar library, hijab lilit, kulot, tunik, tas, jam, kacamata; warga baru w_fafa, w_fuli, w_feye (dewasa).
 Belum mirip penuh: wajah berasal dari library (bukan wajah di lembar), lipatan hijab masih sederhana. Agar persis perlu model 3D khusus (.glb/.fbx) dari pembuat model atau layanan image-to-3D.
+
+## Tahap 40 (26 Des 2026)
+Permintaan: slider wajah/badan, make up, jenggot, tato, model baju + angin, hijab mucuk, pilih kakak/pacar, teks lobi, foto pilihan asli.
+Tidak dibuat: ukuran payudara/pantat dan tanpa busana (konten seksual).
+Keterbatasan: tato hanya terlihat di baju lengan pendek; model rambut ikut pilihan wajah; tepi bawah hijab masih agak bergerigi; wajah belum semirip lembar karakter (perlu model 3D khusus).

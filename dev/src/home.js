@@ -151,9 +151,12 @@
     d.innerHTML = `<h3><i class="fa-solid fa-user-pen"></i> Buat karaktermu</h3>
       <label>Nama<input maxlength="16" placeholder="Tulis namamu" value="${esc(old)}" autocomplete="off"></label>
       <label>Umur<input data-age type="number" inputmode="numeric" min="7" max="80" placeholder="Berapa umurmu?" value="${P.age || ''}" ${P.age ? 'disabled' : ''}></label>
-      <small>Fitur pacaran dan sponsor hanya terbuka untuk 18 tahun ke atas. Isi dengan jujur ya.</small>
+      <small>Isi umurmu dengan jujur ya.</small>
       <b>Pilih wajah</b><div class="looks">${Human.LOOKS.map(([k, n]) => `<button data-look="${k}"><img src="assets/chars/thumb_${k}.jpg" alt="" loading="lazy"><span>${n}</span></button>`).join('')}</div>
       <button data-style type="button"><i class="fa-solid fa-shirt"></i> Baju, hijab, aksesori & badan</button>
+      <details data-asli><summary>Kakak pembimbing</summary>
+      <div class="row">${Object.entries(Kakak.LIST).map(([k, [n]]) => `<button data-kk="${k}">${n}</button>`).join('')}</div>
+      <b>Sifatnya</b><div class="row">${Object.entries(Kakak.SIFAT).map(([k, [n]]) => `<button data-ks="${k}">${n}</button>`).join('')}</div></details>
       <details class="classic"><summary>Gaya kartun klasik</summary>
       <button data-look="klasik">Pakai karakter kartun</button>
       <div class="row"><button data-g="m"><i class="fa-solid fa-mars"></i> Cowok</button><button data-g="f"><i class="fa-solid fa-venus"></i> Cewek</button></div>
@@ -173,6 +176,11 @@
       const set = Wardrobe.PRESETS[b.dataset.look];
       if (set) P.style = JSON.parse(JSON.stringify(set)); else if (Wardrobe.PRESETS[P.look]) P.style = {};
       P.look = b.dataset.look; if (P.look !== 'klasik') P.gender = P.look[0]; apply(); });
+    const kakakAwal = P.kakak || 'dini';
+    const tanda = () => $$('[data-kk],[data-ks]', d).forEach(b => b.classList.toggle('on', b.dataset.kk === (P.kakak || 'dini') || b.dataset.ks === (P.kakakSifat || 'sabar')));
+    tanda();
+    $$('[data-kk]', d).forEach(b => b.onclick = () => { P.kakak = b.dataset.kk; save(); tanda(); });
+    $$('[data-ks]', d).forEach(b => b.onclick = () => { P.kakakSifat = b.dataset.ks; save(); tanda(); });
     $$('[data-g]', d).forEach(b => b.onclick = () => { P.gender = b.dataset.g; P.hairStyle = P.gender === 'f' ? 'ponytail' : 'short'; apply(); });
     $$('[data-hs]', d).forEach(b => b.onclick = () => { P.hairStyle = b.dataset.hs; apply(); });
     $$('[data-hc]', d).forEach(b => b.onclick = () => { P.hairColor = b.dataset.hc; apply(); });
@@ -191,6 +199,7 @@
       if (!takeAge()) return;
       P.name = name; P.named = 1; save(); d.remove(); Room3D.unfocus(); Room3D.setState('sit'); room(); hud();
       done?.();
+      if ((P.kakak || 'dini') !== kakakAwal) setTimeout(() => location.reload(), 300);   // tubuh kakak dibuat saat kamar dimuat
     };
     mark(); show();
   };

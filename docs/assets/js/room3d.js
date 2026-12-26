@@ -1308,7 +1308,7 @@ const Room3D = (() => {
     const glR = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.008, 6, 14), glassRimM);
     glR.position.set(0.075, 0.23, -0.225); tutorRig.headG.add(glR);
     tutorRig.headG.add(box(0.04, 0.01, 0.01, glassRimM, 0, 0.23, -0.225));
-    const tBadge = makeNameBadge('Kak Dini · Tutor');
+    const tBadge = makeNameBadge(`${window.Kakak?.pilih().nama || 'Kak Dini'} · Tutor`);
     tBadge.sprite.position.set(0, 2.08, 0);
     tBadge.sprite.scale.set(0.8, 0.2, 1);
     tutorRig.root.add(tBadge.sprite);
@@ -2704,7 +2704,7 @@ const Room3D = (() => {
     tutorRig.root.visible = !(tamu || P.roomLocked);   // memberi ruang saat berdua
     if (!diniGreeted && actor && active) {
       diniGreeted = true;
-      if (P.named && !$('#creator') && !$('#tutCard') && !$('#storyOverlay')) diniVisit(() => say(`Kak Dini: Halo ${P.name}! Aku sudah datang. Ketuk aku kalau butuh bantuan.`));
+      if (P.named && !$('#creator') && !$('#tutCard') && !$('#storyOverlay')) diniVisit(() => say(`${Kakak.pilih().nama}: ${Kakak.sapa(P.name)}`));
     }
     if (!dini) { actor?.play('idle'); return; }
     const root = tutorRig.root; dini.t += dt;
@@ -3086,7 +3086,7 @@ const Room3D = (() => {
         buildScene();
         markItems();
         skinPlayer();
-        Human.attach(tutorRig.root, tutorRig, 'dini', { turn: Math.PI, userData: { act: 'tutor' } });
+        Human.attach(tutorRig.root, tutorRig, window.Kakak?.pilih().look || 'dini', { style: window.Kakak?.pilih().style, turn: Math.PI, userData: { act: 'tutor' } });
         if (typeof Gfx3D !== 'undefined') {
           pipeline = Gfx3D.createPipeline(renderer, scene, cam, {
             exposure: 1.06, bloomStrength: 0.14, bloomRadius: 0.25, bloomThreshold: 1.15, ssaoRadius: 0.55
