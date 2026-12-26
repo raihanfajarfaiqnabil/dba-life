@@ -29,7 +29,7 @@
   const panel = $('#camTools');
   if (panel) {
     const box = document.createElement('label'); box.className = 'cam-sens';
-    box.innerHTML = `<span>Sensitivitas <b>${(P.camSens || 1).toFixed(1)}x</b></span><input type="range" min="0.3" max="2.5" step="0.1" value="${P.camSens || 1}" aria-label="Sensitivitas kamera">
+    box.innerHTML = `<span>Sensitivitas <b>${(P.camSens || 1).toFixed(1)}x</b></span><input type="range" min="0.3" max="3" step="0.1" value="${P.camSens || 1}" aria-label="Sensitivitas kamera">
       <span><input type="checkbox" ${P.camInv ? 'checked' : ''}> Balik atas/bawah</span>`;
     panel.append(box);
     const range = $('input[type=range]', box);

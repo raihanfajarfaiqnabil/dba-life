@@ -1,6 +1,6 @@
 /* ---------- Gerbang: selama layar muat, buat karakter, atau lobi terbuka, game belum berjalan dan tidak bersuara ---------- */
 (() => {
-  window.tunggu = () => !!document.querySelector('#bootSplash:not(.done), #creator, #lobby');
+  window.tunggu = () => !document.querySelector('#storyOverlay') && !!document.querySelector('#bootSplash:not(.done), #creator, #lobby');
   const semua = [];
   for (const nama of ['AudioContext', 'webkitAudioContext']) {
     const Asli = window[nama];

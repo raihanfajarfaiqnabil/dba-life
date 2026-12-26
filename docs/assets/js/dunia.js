@@ -109,11 +109,14 @@
   const EMO = [['senyum', 'Senyum'], ['kedip', 'Kedip'], ['kaget', 'Kaget'], ['cium', 'Cium jauh'], ['sedih', 'Sedih']];
   let e = 0, back = 0;
   const bar = Object.assign(document.createElement('div'), { id: 'gerakBar' });
-  bar.innerHTML = '<button data-g="hp" title="HP"><i class="fa-solid fa-mobile-screen-button"></i></button><button data-g="jongkok" title="Jongkok (Z)"><i class="fa-solid fa-person-praying"></i></button><button data-g="wajah" title="Ekspresi (X)"><i class="fa-solid fa-face-smile"></i></button>';
+  bar.innerHTML = '<button data-g="hp" title="HP"><i class="fa-solid fa-mobile-screen-button"></i></button><button data-g="jongkok" title="Jongkok (Z)"><i class="fa-solid fa-person-praying"></i></button><button data-g="wajah" title="Ekspresi (X)"><i class="fa-solid fa-face-smile"></i></button><button data-g="waktu" title="Ganti pagi/siang/sore/malam"><i class="fa-solid fa-cloud-sun"></i></button><button data-g="bantal" title="Lempar bantal ke Kakak (B)"><i class="fa-solid fa-cloud"></i></button><button data-g="tepok" title="Tepok jidat (J)"><i class="fa-solid fa-hand-back-fist"></i></button>';
   document.body.append(bar);
   const me = () => Room3D.actor?.();
   const act = k => {
     if (k === 'hp') return PhoneUI.toggle();
+    if (k === 'waktu') return Jendela.next();
+    if (k === 'bantal') return Usil.throwPillow();
+    if (k === 'tepok') return Usil.facepalm();
     const a = me(); if (!a) return;
     Room3D.stand?.();
     if (k === 'jongkok') { a.crouch = !a.crouch; toast(a.crouch ? 'Jongkok. Tekan lagi untuk berdiri.' : 'Berdiri.'); }
@@ -124,7 +127,7 @@
     if (!inRoom() || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || ev.ctrlKey || ev.metaKey || ev.repeat) return;
     const k = ev.key.toLowerCase(); if (k === 'z') act('jongkok'); else if (k === 'x') act('wajah');
   });
-  setInterval(() => { bar.hidden = !(inRoom() || inWorld()) || !!$('#studio'); bar.querySelectorAll('[data-g=jongkok],[data-g=wajah]').forEach(b => b.hidden = inWorld()); }, 400);
+  setInterval(() => { bar.hidden = !(inRoom() || inWorld()) || !!$('#studio'); bar.querySelectorAll('[data-g=jongkok],[data-g=wajah],[data-g=bantal],[data-g=tepok],[data-g=waktu]').forEach(b => b.hidden = inWorld()); }, 400);
 
   /* HP lemah ("kentang"): kalau gambar patah-patah, turunkan efek otomatis */
   let frames = 0, from = 0, low = 0;

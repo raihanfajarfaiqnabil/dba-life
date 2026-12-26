@@ -363,3 +363,13 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 - Karakter cowok baru **Arka** (jaket cokelat, celana gelap, sepatu kets) di samping Fafa.
 - Zoom karakter di lobi: cubit dua jari (HP/tablet), roda mouse, atau tombol +/−.
 - Game tidak berjalan dan tidak bersuara sebelum pemain selesai memilih dan menekan mulai (`dev/src/gerbang.js`).
+
+## Tahap 47
+- Cerita pembuka baru (ada Ibu, atasan, Bu Rina) dan adegan akhir yang menampilkan semua karakter pilihan; bisa ditonton ulang dari lobi.
+- Loading screen baru (langit senja, gunung, jalan, Fafa & Arka).
+- Kamera lebih sensitif (slider sampai 3x), tombol sentuh di HP lebih besar, peta diturunkan agar tidak menabrak bilah atas.
+- Laptop: tombol Layar penuh (F), bilah atas/bawah sembunyi dan muncul dengan klik dua kali atau sentuh tepi layar; cari aplikasi (Ctrl+K atau /), L = laptop, H = HP, B = lempar bantal, J = tepok jidat.
+- Jendela menampilkan langit, gunung, sawah, jalan raya; waktu pagi/siang/sore/malam (tombol awan-matahari atau ketuk jendela).
+- Kasur dan dapur bertekstur baru.
+- Lempar bantal ke Kakak tutor: kaget, kesakitan, marah, ngambek, bisa dibujuk. Tepok jidat untuk diri sendiri.
+- Dirapikan: ikon Instagram, WhatsApp desktop, Threads, YouTube, Herd, Duel, Telepon desktop, XAMPP, Tagihan, File Explorer, Browser tidak dipajang di desktop; HP hanya WhatsApp, RAIE, Telepon, App Store, Sync; 9 warga yang jarang dipakai dihapus.

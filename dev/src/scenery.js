@@ -184,12 +184,14 @@ window.Lobby = (() => {
     d.innerHTML = `<h2>DBA LIFE</h2><div class="mut">Halo, <b>${esc(P.name)}</b> · ${esc(rank())}</div>
       <button class="pri" data-go><i class="fa-solid fa-door-open"></i> Masuk kamar</button>
       <button data-st><i class="fa-solid fa-shirt"></i> Ganti baju</button>
-      <button data-bg><i class="fa-solid fa-mountain-sun"></i> <span></span></button>`;
+      <button data-bg><i class="fa-solid fa-mountain-sun"></i> <span></span></button>
+      <button data-cerita><i class="fa-solid fa-film"></i> Tonton cerita</button>`;
     document.body.append(d);
     const name = () => { d.querySelector('[data-bg] span').textContent = Scenery.LIST.find(l => l[0] === (P.backdrop || 'senja'))?.[1] || 'Latar'; };
     d.querySelector('[data-go]').onclick = () => { d.remove(); Studio.close(); beep('ok'); };
     d.querySelector('[data-st]').onclick = () => { d.hidden = true; Warga.openStyle(() => { d.hidden = false; show(); Studio.view('body'); }); };
     d.querySelector('[data-bg]').onclick = () => { Studio.nextBackdrop(); name(); };
+    d.querySelector('[data-cerita]').onclick = () => window.StoryIntro?.start(() => {});
     name(); show();
   }
   return { open };

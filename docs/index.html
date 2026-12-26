@@ -10,19 +10,22 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preload" as="image" href="assets/chars/cast.webp">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <link rel="stylesheet" href="assets/css/app.css">
 </head>
 <body>
 <div id="bootSplash" role="status" aria-live="polite">
+  <div class="sp-langit"><i class="sp-bintang"></i><i class="sp-matahari"></i><i class="sp-gunung jauh"></i><i class="sp-gunung dekat"></i><i class="sp-jalan"><b></b><b></b></i></div>
+  <i class="sp-orang kiri" aria-hidden="true"></i><i class="sp-orang kanan" aria-hidden="true"></i>
   <div class="splash-card">
-    <div class="splash-emblem"><i class="fa-solid fa-database"></i></div>
-    <div class="splash-kicker">WORKSTATION WFH · SIMULATOR REALISTIS</div>
-    <h1 class="splash-title">DBA SIMULATOR</h1>
+    <div class="sp-db" aria-hidden="true"><b></b><b></b><b></b></div>
+    <h1 class="splash-title">DBA LIFE</h1>
     <div class="splash-sub">DATABASE ADMINISTRATOR SIMULATOR</div>
     <div class="splash-bar"><i id="splashFill"></i></div>
     <div class="splash-msg" id="splashMsg">Memuat mesin database SQLite...</div>
+    <div class="sp-tips"><span>SELECT sebelum DELETE. Selalu.</span><span>Backup yang belum diuji belum bisa disebut backup.</span><span>Index mempercepat baca, tapi membebani tulis.</span></div>
     <div class="splash-brand">POWERED BY <span>RAIHAN EVERMORE</span></div>
   </div>
 </div>
@@ -54,6 +57,10 @@
 <div id="toast" aria-live="polite"></div>
 <script src="assets/js/icons.js"></script>
 <script src="assets/js/gerbang.js"></script>
+<script src="assets/js/layar.js"></script>
+<script src="assets/js/jendela.js"></script>
+<script src="assets/js/usil.js"></script>
+<script src="assets/js/perabot.js"></script>
 <script src="assets/js/engine.js"></script>
 <script src="assets/js/missions.js"></script>
 <script src="assets/js/autogen.js"></script>

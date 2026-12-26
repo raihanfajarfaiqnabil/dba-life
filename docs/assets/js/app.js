@@ -337,7 +337,7 @@ const DAY = 864e5, BOXES = [1, 3, 7, 14, 30];
 P.rev ||= {};
 const materiList = () => Object.entries(cloudContent.materi).filter(([, x]) => x?.title).map(([id, x]) => ({ ...x, id, extra: 1 })).concat(AutoMateri.materi());
 // Pengali kecepatan putar kamera pilihan pemain
-const camK = () => P.camSens || 1;
+const camK = () => (P.camSens || 1) * 1.9;
 const quizItems = () => [...materiList(), ...missions()].filter(x => x.quiz?.length);
 const dueReviews = () => quizItems().filter(x => P.rev[x.id] && P.rev[x.id].due <= Date.now());
 function schedule(id, passed) {
@@ -529,7 +529,7 @@ const QuestSys = (() => {
     { id: 'q1_tutor',   title: 'Temui Kak Dini di Kamar',      hint: `Jalan pakai ${matchMedia('(pointer: coarse)').matches ? 'analog' : 'tombol WASD'} ke Kak Dini di kamar, atau langsung ketuk dia, untuk panduan awal.`, reward: 25000, xp: 40, roomSpot: 'tutor',    worldSpot: 'tutor',  go: () => window.openMapTutor?.() },
     { id: 'q2_need',    title: 'Ambil Kopi atau Makanan',      hint: 'Dekati meja camilan / dapur mini di sisi kanan kamar lalu ambil kopi, makan roti, atau masak mi.', reward: 25000, xp: 40, roomSpot: 'coffee',   worldSpot: null,     go: () => ACT.coffee() },
     { id: 'q3_sql',     title: 'Selesaikan 1 Misi di Laptop',  hint: 'Buka Laptop -> Email Tugas, lalu selesaikan 1 misi SQL atau VS Code Web untuk gaji pertamamu!', reward: 50000, xp: 80, roomSpot: 'laptop',   worldSpot: null,     go: () => { showOS(true); launch('mail'); } },
-    { id: 'q4_social',  title: 'Cek Medsos & Notif di HP',     hint: 'Tekan tombol HP lalu buka Instagram, WhatsApp, atau Threads untuk terhubung dengan rekan DBA.', reward: 30000, xp: 50, roomSpot: null,       worldSpot: null,     go: () => PhoneUI.show('instagram') },
+    { id: 'q4_social',  title: 'Cek Pesan Rekan di HP',     hint: 'Tekan tombol HP lalu buka WhatsApp untuk terhubung dengan rekan DBA.', reward: 30000, xp: 50, roomSpot: null,       worldSpot: null,     go: () => PhoneUI.show('instagram') },
     { id: 'q8_style',   title: 'Ganti Outfit / Dekor Kamar',   hint: 'Buka Lemari Pakaian 3D untuk ganti gaya karakter atau buka Kamar Gaming untuk pasang furnitur.', reward: 40000, xp: 60, roomSpot: 'wardrobe', worldSpot: 'home',   go: () => openWardrobe() },
     { id: 'q10_room',  title: 'Eksplorasi: 5 Kristal Data di Kamar', hint: 'Jalan keliling kamar  dan dekati kristal bercahaya. Kristal baru muncul setiap hari.', reward: 30000, xp: 60, roomSpot: null, worldSpot: null, go: () => toast('Cari kristal hijau bercahaya di lantai kamar.') },
     { id: 'q9_ig',      title: 'Klaim Bonus IG @raihanevermore', hint: 'Follow Instagram @raihanevermore untuk hadiah GRATIS Rp1.000.000 Saldo RAIE!', reward: 0, xp: 100, roomSpot: null, worldSpot: null, go: () => window.claimInstagramPromo?.() }
@@ -1075,6 +1075,8 @@ const APPS = {
 if (typeof EXTRA_APP_META !== 'undefined') Object.assign(APPS, EXTRA_APP_META);
 if (typeof CAREER_APP_META !== 'undefined') Object.assign(APPS, CAREER_APP_META);
 if (typeof SOCIAL_DESKTOP_META !== 'undefined') Object.assign(APPS, SOCIAL_DESKTOP_META);
+// tidak dipajang di desktop (tautan internal antar aplikasi tetap bisa membukanya)
+const HIDDEN_APPS = new Set(['instagram', 'whatsapp', 'threads', 'youtube', 'herd', 'duel', 'phone', 'xampp', 'bills', 'files', 'browser']);
 
 function fmtClock(mins) {
   const h24 = Math.floor(mins / 60) % 24, mm = String(mins % 60).padStart(2, '0');
@@ -1106,7 +1108,7 @@ function showOS(on) {
 function desktop() {
   const left = missions().filter(m => !P.done[m.id]).length, due = dueReviews().length, reqs = Object.keys(friendReqs).length;
   const badge = k => (k === 'mail' && left) ? left : (k === 'review' && due) ? due : (k === 'social' && reqs) ? reqs : 0;
-  $('#desk').innerHTML = Object.entries(APPS).map(([k, [n, i]]) => `<button class="dico" data-app="${k}"><span class="aico">${logo(i)}</span>${n}${badge(k) ? `<span class="badge">${badge(k)}</span>` : ''}</button>`).join('');
+  $('#desk').innerHTML = Object.entries(APPS).filter(([k]) => !HIDDEN_APPS.has(k)).map(([k, [n, i]]) => `<button class="dico" data-app="${k}"><span class="aico">${logo(i)}</span>${n}${badge(k) ? `<span class="badge">${badge(k)}</span>` : ''}</button>`).join('');
   $$('#desk [data-app]').forEach(b => b.onclick = () => launch(b.dataset.app));
 }
 function taskbar() {

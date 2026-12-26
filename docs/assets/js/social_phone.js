@@ -2,25 +2,18 @@
 
 const PHONE_CATALOG = [
   { id: 'whatsapp',  name: 'WhatsApp',  cat: 'Pesan',     size: 48, core: false, icon: 'fa-brands fa-whatsapp',  bg: 'linear-gradient(135deg,#16a34a,#22c55e)', desc: 'Chat real-time dengan rekan DBA, NPC AI, teman online & telepon suara.' },
-  { id: 'instagram', name: 'Instagram', cat: 'Sosial',    size: 64, core: false, icon: 'fa-brands fa-instagram', bg: 'linear-gradient(135deg,#f59e0b,#ec4899,#8b5cf6)', desc: 'Bagikan foto, lihat Stories, dan follow @raihanevermore untuk bonus Rp1.000.000 RAIE!' },
-  { id: 'threads',   name: 'Threads',   cat: 'Sosial',    size: 36, core: false, icon: 'fa-brands fa-threads',   bg: 'linear-gradient(135deg,#0f172a,#334155)', desc: 'Diskusi singkat & curhatan harian komunitas DBA dan programmer.' },
   { id: 'raie',      name: 'RAIE Pay',  cat: 'Keuangan',  size: 42, core: false, icon: 'fa-solid fa-wallet',     bg: 'linear-gradient(135deg,#0284c7,#06b6d4)', desc: 'Dompet digital RAIE untuk saldo, top-up, transfer, QRIS & promo IG.' },
   { id: 'call',      name: 'Telepon',   cat: 'Utama',     size: 18, core: true,  icon: 'fa-solid fa-phone',      bg: 'linear-gradient(135deg,#059669,#10b981)', desc: 'Telepon suara TTS interaktif ke Senior DBA & teman.' },
   { id: 'store',     name: 'App Store', cat: 'Utama',     size: 24, core: true,  icon: 'fa-solid fa-bag-shopping', bg: 'linear-gradient(135deg,#2563eb,#38bdf8)', desc: 'Pasang atau hapus aplikasi smartphone pilihanmu.' },
-  { id: 'music',     name: 'Lo-Fi',     cat: 'Hiburan',   size: 28, core: false, icon: 'fa-solid fa-headphones', bg: 'linear-gradient(135deg,#7c3aed,#a855f7)', desc: 'Radio Lo-Fi ambient & pengaturan volume audio.' },
-  { id: 'notes',     name: 'Catatan',   cat: 'Produktivitas', size: 14, core: false, icon: 'fa-solid fa-note-sticky', bg: 'linear-gradient(135deg,#d97706,#fbbf24)', desc: 'Catat snippet SQL, to-do harian, dan ide proyek cepat.' },
-  { id: 'youtube',   name: 'YouTube',   cat: 'Hiburan',   size: 58, core: false, icon: 'fa-brands fa-youtube',   bg: 'linear-gradient(135deg,#dc2626,#ef4444)', desc: 'Tonton tutorial database, Laravel & musik kerja.' },
-  { id: 'browser',   name: 'Chrome',    cat: 'Internet',  size: 52, core: false, icon: 'fa-brands fa-chrome',    bg: 'linear-gradient(135deg,#0ea5e9,#22c55e)', desc: 'Buka browser internet & localhost:3000.' },
-  { id: 'calc',      name: 'Kalkulator', cat: 'Alat',     size: 10, core: false, icon: 'fa-solid fa-calculator', bg: 'linear-gradient(135deg,#334155,#64748b)', desc: 'Kalkulator cepat untuk hitung gaji proyek & query.' },
   { id: 'sync',      name: 'Sync PC',   cat: 'Utama',     size: 12, core: true,  icon: 'fa-solid fa-link',       bg: 'linear-gradient(135deg,#0f766e,#14b8a6)', desc: 'Hubungkan HP dengan Laptop OS & Wi-Fi Hotspot.' }
 ];
 
-const DEFAULT_PHONE_APPS = ['whatsapp', 'instagram', 'threads', 'raie', 'call', 'store', 'music', 'sync'];
+const DEFAULT_PHONE_APPS = ['whatsapp', 'raie', 'call', 'store', 'sync'];
 
 function getPhoneApps() {
   if (!Array.isArray(P.phoneApps) || !P.phoneApps.length) P.phoneApps = [...DEFAULT_PHONE_APPS];
   for (const req of ['store', 'call', 'sync']) if (!P.phoneApps.includes(req)) P.phoneApps.push(req);
-  return P.phoneApps;
+  return P.phoneApps.filter(id => PHONE_CATALOG.some(a => a.id === id));
 }
 
 /* ---------- Real-Time Phone Notification Engine ---------- */
@@ -95,11 +88,8 @@ const PhoneNotif = (() => {
 
   const AUTO_POOL = [
     { app: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a', title: 'WhatsApp · Nadia', body: 'Hei! Lagi sibuk ngoding SQL? Kapan-kapan mabar di kamar yuk!' },
-    { app: 'instagram', icon: 'fa-brands fa-instagram', color: '#ec4899', title: 'Instagram · @raihanevermore', body: 'Jangan lupa follow @raihanevermore untuk klaim GRATIS Rp1.000.000 RAIE!' },
-    { app: 'threads', icon: 'fa-brands fa-threads', color: '#334155', title: 'Threads · @bu_rina', body: 'Tips DBA hari ini: selalu cek WHERE sebelum UPDATE atau DELETE di produksi!' },
+    { app: 'raie', icon: 'fa-brands fa-instagram', color: '#ec4899', title: 'Instagram · @raihanevermore', body: 'Jangan lupa follow @raihanevermore untuk klaim GRATIS Rp1.000.000 RAIE!' },
     { app: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a', title: 'WhatsApp · Pak Dimas', body: 'Cek server hari ini ya, ada tunjangan shift +Rp75.000 RAIE.' },
-    { app: 'instagram', icon: 'fa-brands fa-instagram', color: '#ec4899', title: 'Instagram · sari_dba', body: 'Menyukai postinganmu dan mengomentari: "Setup kamarnya makin keren!"' },
-    { app: 'threads', icon: 'fa-brands fa-threads', color: '#334155', title: 'Threads · @raka.sql', body: 'Baru nyobain VS Code Terminal di DBA Simulator, bisa jalanin mysql -e langsung!' },
     { app: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a', title: 'WhatsApp · Kak Dini', body: 'Kalau bingung lanjut ke mana, cek kartu Misi Eksplorasi di kiri atas atau temui aku di map!' }
   ];
 
@@ -109,7 +99,7 @@ const PhoneNotif = (() => {
     // Seed 2 notifikasi awal jika masih kosong agar inbox HP terasa hidup
     if (!ensureList().length) {
       P.phoneNotifs.push(
-        { id: 'pn_init1', app: 'instagram', icon: 'fa-brands fa-instagram', color: '#ec4899', title: 'Instagram · @raihanevermore', body: 'Follow @raihanevermore di Instagram untuk bonus GRATIS Rp1.000.000 Saldo RAIE!', ts: Date.now() - 120000, read: false },
+        { id: 'pn_init1', app: 'raie', icon: 'fa-brands fa-instagram', color: '#ec4899', title: 'Instagram · @raihanevermore', body: 'Follow @raihanevermore di Instagram untuk bonus GRATIS Rp1.000.000 Saldo RAIE!', ts: Date.now() - 120000, read: false },
         { id: 'pn_init2', app: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a', title: 'WhatsApp · Kak Dini', body: 'Selamat datang di DBA Simulator! Dekati aku di kamar 3D untuk misi pertamamu.', ts: Date.now() - 60000, read: false }
       );
       syncBadges();
@@ -120,8 +110,8 @@ const PhoneNotif = (() => {
       if (typeof callState !== 'undefined' && callState) return;
       const item = AUTO_POOL[idx % AUTO_POOL.length];
       idx++;
-      if (item.app === 'instagram' && P.igFollowClaimed && item.body.includes('1.000.000')) {
-        push({ app: 'instagram', icon: 'fa-brands fa-instagram', color: '#ec4899', title: 'Instagram · @raihanevermore', body: 'Story baru dari @raihanevermore: "Terima kasih sudah follow & main DBA Simulator!"' });
+      if (item.app === 'raie' && P.igFollowClaimed && item.body.includes('1.000.000')) {
+        push({ app: 'raie', icon: 'fa-brands fa-instagram', color: '#ec4899', title: 'Instagram · @raihanevermore', body: 'Story baru dari @raihanevermore: "Terima kasih sudah follow & main DBA Simulator!"' });
       } else {
         push(item);
       }

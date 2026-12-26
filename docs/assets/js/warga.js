@@ -7,22 +7,13 @@ window.Warga = (() => {
   const R = [
     { id: 'w_putri', name: 'Putri', age: 16, who: 'Siswi SMA', g: 'f', look: 'f1', style: seragam('sma', { body: { h: .93 } }), sifat: 'ceria', x: -9, z: 2.2 },
     { id: 'w_bagas', name: 'Bagas', age: 17, who: 'Siswa SMK', g: 'm', look: 'm2', style: seragam('smk', { body: { h: .95 } }), sifat: 'jahil', x: -7.4, z: 3.4 },
-    { id: 'w_salsa', name: 'Salsa', age: 16, who: 'Siswi SMK', g: 'f', look: 'f3', style: seragam('pramuka', { body: { h: .92 } }), sifat: 'pemalu', x: -10.4, z: 3.6 },
-    { id: 'w_rizky', name: 'Rizky', age: 15, who: 'Siswa SMA', g: 'm', look: 'm1', style: seragam('pramuka', { body: { h: .92 } }), sifat: 'penurut', x: 9.6, z: 2.4 },
     { id: 'w_aulia', name: 'Aulia', age: 20, who: 'Mahasiswi Informatika', g: 'f', look: 'f4', style: { outfit: 'almabiru', hijab: 'segiempat', hijabColor: '#f4f1ea' }, sifat: 'baik', x: -3.6, z: 4.6 },
     { id: 'w_fajar', name: 'Fajar', age: 21, who: 'Mahasiswa Sistem Informasi', g: 'm', look: 'm1', style: { outfit: 'almakun', acc: ['kacamata'] }, sifat: 'cuek', x: 3.4, z: 4.8 },
-    { id: 'w_nabila', name: 'Nabila', age: 22, who: 'Mahasiswi DKV', g: 'f', look: 'f7', style: { outfit: 'bumi', acc: ['kacamata'] }, sifat: 'pemarah', x: 11, z: 1.6 },
     { id: 'w_dinda', name: 'Dinda', age: 23, who: 'Barista', g: 'f', look: 'f5', style: { outfit: 'kue', skirt: 'panjang' }, sifat: 'ceria', x: -12, z: 1.4 },
     { id: 'w_yoga', name: 'Yoga', age: 24, who: 'Desainer (anak skena)', g: 'm', look: 'm2', style: { outfit: 'skena', acc: ['kalung', 'topi'] }, sifat: 'jahil', x: -2.2, z: 5.6 },
-    { id: 'w_wulan', name: 'Mbak Wulan', age: 26, who: 'Pengrajin batik', g: 'f', look: 'f6', style: { outfit: 'mega', hijab: 'pashmina', hijabColor: '#1e3a6e' }, sifat: 'penurut', x: 2.4, z: 5.4 },
-    { id: 'w_arif', name: 'Mas Arif', age: 27, who: 'Driver ojol', g: 'm', look: 'm1', style: { outfit: 'ojol', acc: ['topi'] }, sifat: 'baik', x: 12.6, z: 3.2 },
-    { id: 'w_yuki', name: 'Yuki', age: 22, who: 'Mahasiswi pertukaran dari Jepang', g: 'f', look: 'f5', style: { outfit: 'sage', skirt: 'panjang' }, sifat: 'pemalu', x: -5.8, z: 5.2 },
-    { id: 'w_meilin', name: 'Mei Lin', age: 24, who: 'Data analyst dari Singapura', g: 'f', look: 'f6', style: { outfit: 'kantor', acc: ['kacamata_kotak'] }, sifat: 'ceria', x: 5.2, z: 4.2 },
-    { id: 'w_hana', name: 'Hana', age: 23, who: 'Fotografer dari Korea', g: 'f', look: 'f7', style: { outfit: 'denim' }, sifat: 'jahil', x: 0.6, z: 6.2 },
     { id: 'w_fafa', name: 'Fafa', age: 22, who: 'Mahasiswi Sistem Informasi', g: 'f', look: 'fafa', style: Wardrobe.PRESETS.fafa, sifat: 'baik', x: -1.6, z: 4.4 },
     { id: 'w_fuli', name: 'Fuli', age: 23, who: 'UI designer', g: 'f', look: 'fuli', style: Wardrobe.PRESETS.fuli, sifat: 'ceria', x: 1.8, z: 4.5 },
-    { id: 'w_feye', name: 'Feye', age: 22, who: 'Mahasiswi Sastra, suka membaca', g: 'f', look: 'feye', style: Wardrobe.PRESETS.feye, sifat: 'pemalu', x: 3.0, z: 2.6 },
-    { id: 'w_pakrt', name: 'Pak RT', age: 52, who: 'Ketua RT', g: 'm', look: 'm3', style: { outfit: 'kawung', acc: ['peci'] }, sifat: 'pemarah', x: 6.8, z: 2.0 }
+    { id: 'w_feye', name: 'Feye', age: 22, who: 'Mahasiswi Sastra, suka membaca', g: 'f', look: 'feye', style: Wardrobe.PRESETS.feye, sifat: 'pemalu', x: 3.0, z: 2.6 }
   ];
   const SIFAT = {
     ceria:   { sapa: ['Haii! Hari ini seru banget, ya!', 'Eh ada kamu! Udah jajan belum?'], obrol: ['Tadi aku lihat kucing tidur di atas motor, gemes!', 'Nanti sore ada pasar malam, ramai pasti.'], jahil: 'Ih, iseng! Hahaha, awas aku balas.' },

@@ -139,9 +139,16 @@ const Cinema = (() => {
   }
 
   /* ----- Alur cerita ----- */
-  const RINA = 'Bu Rina', NAR = 'Narator';
+  const RINA = 'Bu Rina', NAR = 'Narator', IBU = 'Ibu';
+  // lembar gambar semua karakter pilihan (7 kolom x 3 baris)
+  const castImg = new Image(); castImg.src = 'assets/chars/cast.webp';
+  const NAMA = ['Fafa', 'Arka', 'Fuli', 'Feye', 'Citra', 'Yuki', 'Mei Lin', 'Hana', 'Sinta', 'Ayu', 'Nisa', 'Raka', 'Bima', 'Dimas', 'Raihan', 'Kairo', 'Arsa', 'Genta', 'Sekar', 'Nara', 'Mika'];
+  // pesan masuk ala ponsel
+  const bubble = (t, at, y, from, text) => { const k = ease((t - at) * 2.5); if (!k) return; g.globalAlpha = k; R(70, y + (1 - k) * 30, 360, 66, '#f8fafc', 16); g.textAlign = 'left'; g.fillStyle = '#0f766e'; g.font = '800 15px Inter,system-ui'; g.fillText(from, 90, y + 27 + (1 - k) * 30); g.fillStyle = '#0f172a'; g.font = '500 16px Inter,system-ui'; g.fillText(text, 90, y + 50 + (1 - k) * 30); g.textAlign = 'center'; g.globalAlpha = 1; };
   const SCENES = [
-    { chap: 'Bab 1 · Pukul lima pagi', sfx: 'traffic', say: [[NAR, 'Pukul lima pagi. Hujan. Kamu sudah berdiri di bus yang penuh, seperti kemarin, dan kemarinnya lagi.'], [NAR, 'Tiga jam di jalan, setiap hari, demi pekerjaan yang tidak pernah kamu pilih.']],
+    { chap: 'Bab 1 · 04.40', sfx: 'alarm', say: [[NAR, 'Pukul empat lewat empat puluh. Kamu mematikan alarm cepat-cepat supaya Ibu tidak terbangun.'], [IBU, 'Nak, sarapan dulu. Tidak sempat lagi, ya? Ya sudah, hati-hati di jalan.']],
+      draw(t) { room(t, false); stage(() => { R(290, 420, 160, 74, '#020617', 14); T(Math.sin(t * 6) > -.6 ? '04:40' : '', 370, 473, 44, '#f87171', 800); desk(300); person(150, 650, 1.15, { t, mood: 'tired' }); bubble(t, 3.2, 150, 'Ibu', 'Sarapan dulu, Nak.'); }); } },
+    { chap: 'Bab 2 · Tiga jam di jalan', sfx: 'traffic', say: [[NAR, 'Hujan. Bus penuh. Tiga jam pergi, tiga jam pulang, untuk pekerjaan yang tidak pernah kamu pilih.'], [NAR, 'Di kaca jendela ada wajah lelah yang hampir tidak kamu kenali. Itu wajahmu.']],
       draw(t) { sky('#0f172a', '#475569'); city(t, floorY() - 40 * S, '#1e293b', '#fde68a88', 30, 150, 1); city(t, floorY(), '#111827', '#fbbf24', 80, 90, 4); R(0, floorY(), W, H, '#0b1020');
         stage(() => { const b = Math.sin(t * 9) * 3; g.translate(0, b);
           R(10, 290, 480, 330, '#eab308', 46); R(36, 320, 428, 180, '#1e3a5f', 24);
@@ -150,14 +157,14 @@ const Cinema = (() => {
           R(10, 500, 480, 120, '#eab308', 30); R(40, 540, 420, 14, '#92400e', 7);
           for (const x of [110, 390]) { C(x, 626, 42, '#020617'); C(x, 626, 17, '#94a3b8'); L([[x, 626], [x + Math.cos(t * 9) * 16, 626 + Math.sin(t * 9) * 16]], '#334155', 5); } });
         stage(() => crowd(t, 724, ['ojol', 'siswi', 'ayu', 'siswa'], 38, .9)); rain(t); } },
-    { chap: 'Bab 2 · Sebelas malam', sfx: 'mail', say: [[NAR, 'Pukul sebelas malam kamu masih di kantor. Pesan dari atasan masuk lagi.'], [NAR, 'Sambil menatap layar, satu kalimat terus berputar di kepalamu: apa harus begini selamanya?']],
+    { chap: 'Bab 3 · Sebelas malam', sfx: 'mail', say: [[NAR, 'Pukul sebelas malam kamu masih di kantor. Pesan atasan masuk terus.'], [IBU, 'Sayurnya sudah Ibu hangatkan dua kali. Tidak apa-apa, Ibu tunggu.'], [NAR, 'Kamu membaca pesan itu lama sekali. Besoknya, Ibu tertidur di meja makan, masih menunggu.']],
       draw(t) { sky('#020617', '#172033'); city(t, floorY() - 30 * S, '#0f172a', '#38bdf855', 6, 190, 2); R(0, floorY(), W, H, '#0a0f1c');
         stage(() => { desk(290); person(175, 650, 1.15, { t, sit: true, arms: t > 4 ? 'head' : 'type', mood: t > 4 ? 'sad' : 'tired' }); laptop(330, 532, '#7dd3fc'); glow(300, 480, 160, '#38bdf833');
-          const n = Math.min(4, Math.floor(t)); for (let i = 0; i < n; i++) { const k = ease((t - i - 1) * 3 + 1); R(330 + (1 - k) * 200, 120 + i * 62, 160, 48, '#f8fafc', 12); C(354 + (1 - k) * 200, 144 + i * 62, 10, '#ef4444'); T(['Revisi lagi ya', 'Sekarang bisa?', 'Besok jam 6', 'URGENT!!'][i], 425 + (1 - k) * 200, 150 + i * 62, 15, '#0f172a'); } }); } },
-    { chap: 'Bab 3 · Keputusan', sfx: 'whoosh', say: [[NAR, 'Tiga bulan kemudian, kamu menyerahkan surat pengunduran diri.'], [NAR, 'Pagi ini tidak ada alarm jam lima. Hanya matahari, kopi, dan sebuah laptop.'], [NAR, 'Tapi tabunganmu cuma cukup untuk dua bulan. Kenapa tetap kamu lakukan?']],
+          ['Revisi lagi ya', 'Sekarang bisa?', 'URGENT!!'].forEach((m, i) => bubble(t, .6 + i * .7, 80 + i * 74, 'Atasan', m)); bubble(t, 4.2, 310, 'Ibu', 'Ibu tunggu, ya.'); }); } },
+    { chap: 'Bab 4 · Keputusan', sfx: 'whoosh', say: [[NAR, 'Tiga bulan kemudian, kamu menyerahkan surat pengunduran diri.'], [NAR, 'Pagi ini tidak ada alarm jam lima. Hanya matahari, kopi, dan sebuah laptop.'], [NAR, 'Tapi tabunganmu cuma cukup untuk dua bulan. Kenapa tetap kamu lakukan?']],
       ask: [['Demi keluarga', 'Kamu ingin makan malam bersama mereka lagi. Itu layak diperjuangkan.'], ['Demi penghasilan sendiri', 'Kamu ingin kerja kerasmu kembali kepadamu. Masuk akal.'], ['Demi kebebasan belajar', 'Kamu ingin jadi ahli, bukan sekadar sibuk. Bagus.']], remember: 'motive',
       draw(t) { room(t, true); stage(() => { desk(330); person(150, 645, 1.18, { t, arms: 'down', mood: 'happy' }); laptop(350, 532); }); } },
-    { chap: 'Bab 4 · Telepon pertama', sfx: 'alarm', say: [[NAR, 'Dua minggu tanpa klien. Lalu ponselmu berdering.'], [RINA, 'Halo? Tolong saya. Data stok toko saya berantakan, dan besok pagi ada kiriman besar!'], [RINA, 'Keponakan saya salah menekan sesuatu. Kalau data hilang, saya tidak bisa bayar karyawan.']],
+    { chap: 'Bab 5 · Telepon pertama', sfx: 'alarm', say: [[NAR, 'Dua minggu tanpa klien. Lalu ponselmu berdering.'], [RINA, 'Halo? Tolong saya. Data stok toko saya berantakan, dan besok pagi ada kiriman besar!'], [RINA, 'Keponakan saya salah menekan sesuatu. Ada delapan karyawan yang gajinya bergantung pada data itu. Tolong.']],
       tap: 'Angkat dan bantu Bu Rina',
       draw(t) { sky('#451a03', '#78350f'); R(0, floorY(), W, H, '#1c1009');
         stage(() => { R(20, 150, 460, 70, '#dc2626', 14); T('TOKO BU RINA', 250, 196, 30, '#fff', 800);
@@ -165,23 +172,30 @@ const Cinema = (() => {
           [['bima', 70], ['siswi', 430]].forEach(([who, x], i) => person(x, 650, 1, { t, who, seed: i * 2, flip: i > 0 }));
           person(250, 690, 1.3, { t, who: 'rina', female: true, hair: '#3b1f14', shirt: '#be185d', arms: 'head', mood: 'shock', talk: talking && talker === RINA });
           for (let i = 0; i < 3; i++) T('!', 120 + i * 130, 120 + Math.sin(t * 6 + i) * 10, 46, '#fde047', 900); }); } },
-    { chap: 'Bab 5 · Satu kesempatan', sfx: 'keys', say: [[NAR, 'Kamu terhubung ke databasenya. Jari-jarimu dingin. Separuh tabel produk terlihat kosong.'], [NAR, 'Satu perintah salah, dan semuanya selesai. Apa yang kamu lakukan pertama?']],
+    { chap: 'Bab 6 · Satu kesempatan', sfx: 'keys', say: [[NAR, 'Kamu terhubung ke databasenya. Jari-jarimu dingin. Separuh tabel produk terlihat kosong.'], [NAR, 'Satu perintah salah, dan semuanya selesai. Apa yang kamu lakukan pertama?']],
       ask: [['Backup dulu', 'Kamu menyalin seluruh database lebih dulu. Sekarang kesalahan apa pun masih bisa diperbaiki.', 'good'], ['Langsung perbaiki', 'Kamu hampir menimpa data asli. Untung kamu berhenti, lalu membuat backup dulu.', 'bad'], ['Hapus dan isi ulang', 'Jangan! Di detik terakhir kamu batalkan, lalu membuat backup dulu.', 'bad']],
       draw(t) { room(t, false); const bad = mood === 'bad', good = mood === 'good';
         stage(() => { desk(300); person(150, 650, 1.15, { t, sit: true, arms: 'type', mood: good ? 'happy' : bad ? 'shock' : 'tired' }); laptop(330, 532, bad ? '#fca5a5' : good ? '#86efac' : '#7dd3fc');
           R(150, 120, 320, 250, bad ? '#450a0aee' : '#0f172aee', 16); T('produk', 310, 150, 18, '#93c5fd');
           for (let i = 0; i < 6; i++) { const ok = good ? t > .5 + i * .3 : i % 2 === 0; const jx = bad ? Math.sin(t * 40 + i) * 5 : 0; R(170 + jx, 168 + i * 32, 280, 24, ok ? '#14532d' : '#7f1d1d', 6); T(ok ? `baris ${i + 1}   ✓ aman` : `baris ${i + 1}   NULL`, 310 + jx, 185 + i * 32, 14, ok ? '#bbf7d0' : '#fecaca', 600); } });
         if (bad) { g.fillStyle = `rgba(239,68,68,${.08 + .08 * Math.sin(t * 8)})`; g.fillRect(0, 0, W, H); } } },
-    { chap: 'Bab 6 · Toko buka lagi', sfx: 'good', say: [[NAR, 'Pukul empat pagi, baris terakhir kembali. Kiriman datang, dan toko buka tepat waktu.'], [RINA, 'Kamu menyelamatkan usaha saya. Ini bayarannya. Dan teman saya juga butuh orang seperti kamu.']],
+    { chap: 'Bab 7 · Toko buka lagi', sfx: 'good', say: [[NAR, 'Pukul empat pagi, baris terakhir kembali. Kiriman datang, dan toko buka tepat waktu.'], [RINA, 'Kamu menyelamatkan delapan keluarga. Ini bayaranmu, dan teman saya juga butuh orang seperti kamu.'], [IBU, 'Malam ini kita makan sama-sama, ya? Ibu bangga sama kamu.']],
       draw(t) { sky('#7dd3fc', '#fde68a'); C(W * .8, H * .18, 46 * S, '#fef9c3'); city(t, floorY() - 20 * S, '#94a3b8', '#fff', 8, 80, 3); R(0, floorY(), W, H, '#65a30d');
         stage(() => { crowd(t, 600, ['siswa', 'ayu', 'ojol', 'pak', 'siswi'], 30, .62); person(150, 650, 1.2, { t, arms: 'down', mood: 'happy' }); person(350, 650, 1.2, { t, who: 'rina', female: true, hair: '#3b1f14', shirt: '#be185d', arms: 'talk', mood: 'happy', talk: talking && talker === RINA, flip: true, seed: 1.7 });
           const k = ease((t - 2) * 2); if (k > 0) { g.globalAlpha = k; R(90, 180 - k * 30, 320, 80, '#fff', 18); C(135, 220 - k * 30, 22, '#22c55e'); T('✓', 135, 229 - k * 30, 24, '#fff'); T('Pembayaran diterima', 280, 214 - k * 30, 18, '#0f172a'); T('dari Bu Rina', 280, 238 - k * 30, 14, '#475569', 500); g.globalAlpha = 1; }
           for (let i = 0; i < 40; i++) { const y = (i * 97 + t * 90) % 620; R((i * 61) % 500, y, 8, 12, ['#f43f5e', '#0ea5e9', '#a855f7', '#f59e0b'][i % 4], 2); } }); } },
-    { chap: 'Awal yang baru', sfx: 'whoosh', say: [[NAR, 'Itu klien pertamamu. Masih banyak database di luar sana yang menunggu diselamatkan.'], [NAR, 'Dari magang sampai Database Architect. Ceritamu dimulai sekarang.']],
-      draw(t) { sky('#1e1b4b', '#fb7185'); C(W / 2, H * .46 + 60 * S - ease(t / 9) * 120 * S, 90 * S, '#fde68a'); city(t, floorY(), '#312e81', '#fde047', 12, 120, 5); city(t, floorY() + 70 * S, '#1e1b4b', '#fbbf24', 26, 90, 2); R(0, floorY() + 40 * S, W, H, '#0f0b2e');
-        stage(() => { [['rina', 75], ['pak', 425], ['ayu', 130], ['bima', 370], ['siswi', 35], ['siswa', 465], ['ojol', 185], ['sinta', 318]].forEach(([who, x], i) => person(x, 615 + i % 3 * 22, .78 + i % 3 * .05, { t, who, seed: i * .7, arms: t > 2 + i * .25 ? 'up' : 'down' })); person(250, 700, 1.35, { t, arms: t > 3 ? 'up' : 'down', mood: 'happy' });
-          ['Magang', 'DBA', 'Senior', 'Architect'].forEach((n, i) => { const k = ease((t - 1 - i * .5) * 2); g.globalAlpha = k; R(22 + i * 116, 250 - i * 34 + (1 - k) * 40, 104, 34, '#ffffffdd', 17); T(n, 74 + i * 116, 272 - i * 34 + (1 - k) * 40, 15, '#1e1b4b'); g.globalAlpha = 1; });
-          const k = ease((t - 3.2) * 1.5); g.globalAlpha = k; T('DBA LIFE', 250, 110, 64, '#fff', 900); g.globalAlpha = 1; }); } }
+    { chap: 'Giliranmu', sfx: 'whoosh', tap: 'Pilih karakterku', say: [[NAR, 'Itu klien pertamamu. Di luar sana masih banyak database yang menunggu diselamatkan.'], [NAR, 'Setiap orang punya alasan sendiri untuk mulai lagi. Sekarang, kamu mau jadi siapa di cerita ini?']],
+      draw(t) { sky('#1e1b4b', '#fb7185'); C(W / 2, H * .46, 90 * S, '#fde68a66'); city(t, floorY(), '#312e81', '#fde047', 12, 120, 5); R(0, floorY() + 40 * S, W, H, '#0f0b2e');
+        // semua karakter berbaris masuk, tiga baris
+        const wide = W > H, per = wide ? 11 : 7, rows = Math.ceil(21 / per), cw = Math.min(W / (per + .4), H * .56 / rows / 1.16 / 2.1), ch = cw * 2.1;
+        for (let i = 0; i < 21; i++) {
+          const r = Math.floor(i / per), n = Math.min(per, 21 - r * per), k = ease((t - .15 - i * .09) * 2.2); if (!k || !castImg.naturalWidth) continue;
+          const x = W / 2 + (i % per - (n - 1) / 2) * cw, base = H * .19 + ch + r * ch * 1.16, bob = Math.sin(t * 2 + i) * 2;
+          g.globalAlpha = k; E(x, base - 4, cw * .34, 5, '#00000055');
+          g.drawImage(castImg, (i % 7) * 200, Math.floor(i / 7) * 420, 200, 420, x - cw / 2 + (1 - k) * (i % 2 ? 60 : -60), base - ch + bob, cw, ch);
+          T(NAMA[i], x, base + 8, Math.max(9, cw * .15), '#fff', 800); g.globalAlpha = 1;
+        }
+        T('DBA LIFE', W / 2, Math.max(90, H * .15), Math.min(64, W * .11), '#fff', 900); } }
   ];
 
   function frame(now) {
@@ -190,7 +204,7 @@ const Cinema = (() => {
     const t = paused ? frame.held : (now - sceneStart) / 1000; frame.held = t;
     g.setTransform(frame.dpr, 0, 0, frame.dpr, 0, 0);
     // gerak kamera perlahan supaya adegan tidak diam
-    const z = 1.02 + Math.min(.08, t * .006);
+    const z = SCENES[idx].chap === 'Giliranmu' ? 1 : 1.02 + Math.min(.08, t * .006);
     g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-W / 2, -H / 2);
     SCENES[idx].draw(t);
     const fade = 1 - clamp(t * 1.8); if (fade > 0) { g.fillStyle = `rgba(2,6,23,${fade})`; g.fillRect(-W, -H, W * 3, H * 3); }
@@ -223,7 +237,7 @@ const Cinema = (() => {
     const end = () => { if (my !== run || voiced) return; voiced = true; finish(); };
     if (hasTts && voiceOn && !P.mute && (P.vol?.voice ?? 1) > .01) {
       const u = new SpeechSynthesisUtterance(spoken(text));
-      u.lang = 'id-ID'; u.pitch = who === RINA ? 1.35 : .95; u.rate = who === RINA ? 1.08 : .98; u.volume = Math.min(1, P.vol?.voice ?? 1);
+      u.lang = 'id-ID'; u.pitch = who === RINA ? 1.35 : who === IBU ? 1.15 : .95; u.rate = who === RINA ? 1.08 : who === IBU ? .9 : .98; u.volume = Math.min(1, P.vol?.voice ?? 1);
       const v = pickVoice(); if (v) u.voice = v;
       u.onend = u.onerror = end; speechSynthesis.speak(u);
       setTimeout(end, 3000 + text.length * 110);          // cadangan bila browser tidak memberi tanda selesai
@@ -245,7 +259,7 @@ const Cinema = (() => {
     $('[data-pause]', box).innerHTML = '<i class="fa-solid fa-pause"></i>';
     $$('.cine-bar i', box).forEach((d, n) => d.classList.toggle('on', n <= i));
     SFX[s.sfx]?.();
-    [['crowd', 'steps', 'thunder'], [], ['crowd'], [], [], ['crowd', 'coins'], ['crowd', 'good']][i]?.forEach(k => SFX[k]?.());
+    [[], ['crowd', 'steps', 'thunder'], [], [], [], [], ['crowd', 'coins'], ['crowd', 'good']][i]?.forEach(k => SFX[k]?.());
     lines(s.say, () => {
       if (s.ask) return choices(s.ask.map(([label, reply, m]) => [label, () => {
         if (s.remember) { P[s.remember] = label; save(); }

@@ -17,8 +17,7 @@ const PhoneUI = (() => {
   function openApp(id) {
     if (id === 'dane') id = 'raie';
     if (id === 'chat') id = 'whatsapp';
-    if (id === 'youtube') { launch('youtube'); return; }
-    if (id === 'browser') { launch('browser'); return; }
+    if (['youtube', 'browser', 'instagram', 'threads', 'music'].includes(id)) id = 'home';
     screen = id || 'home';
     if (screen === 'notifs' && typeof PhoneNotif !== 'undefined') PhoneNotif.markAllRead();
     render();
@@ -94,7 +93,6 @@ const PhoneUI = (() => {
       <div class="phone-nav">
         <button data-ph="home" class="${screen === 'home' ? 'on' : ''}" title="Beranda"><i class="fa-solid fa-house"></i></button>
         <button data-ph="whatsapp" class="${screen === 'whatsapp' ? 'on' : ''}" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></button>
-        <button data-ph="instagram" class="${screen === 'instagram' ? 'on' : ''}" title="Instagram"><i class="fa-brands fa-instagram"></i></button>
         <button data-ph="raie" class="${screen === 'raie' ? 'on' : ''}" title="RAIE Wallet"><i class="fa-solid fa-wallet"></i></button>
         <button data-ph="store" class="${screen === 'store' ? 'on' : ''}" title="App Store"><i class="fa-solid fa-bag-shopping"></i></button>
       </div>
@@ -135,10 +133,6 @@ const PhoneUI = (() => {
       $('#pLatestN', body)?.addEventListener('click', () => { latestNotif.read = true; PhoneNotif.syncBadges(); openApp(latestNotif.app); });
     } else if (screen === 'whatsapp') {
       SocialPhone.renderWhatsApp(body);
-    } else if (screen === 'instagram') {
-      SocialPhone.renderInstagram(body);
-    } else if (screen === 'threads') {
-      SocialPhone.renderThreads(body);
     } else if (screen === 'store') {
       SocialPhone.renderStore(body, openApp);
     } else if (screen === 'notifs') {
@@ -151,23 +145,6 @@ const PhoneUI = (() => {
       RENDER.phone(body);
     } else if (screen === 'raie') {
       (RENDER.raie || RENDER.dane)(body);
-    } else if (screen === 'music') {
-      const vol = P.vol ||= { bgm: 0.65, voice: 0.95, sfx: 0.8 };
-      body.innerHTML = `<div class="card" style="text-align:center">
-        <div style="font-size:34px;margin-bottom:6px;color:var(--acc)"><i class="fa-solid fa-headphones"></i></div>
-        <b>Lo-Fi Coding Radio</b>
-        <div class="mut" style="font-size:12px;margin:4px 0 10px">Musik ambient WebAudio untuk menemani kerja WFH &amp; ngoding SQL.</div>
-        <button class="pri" id="pBgm" style="width:100%"><i class="fa-solid ${BGM.isOn() ? 'fa-pause' : 'fa-play'}"></i> ${BGM.isOn() ? 'Matikan Musik' : 'Putar Lo-Fi'}</button>
-        <label style="display:block;text-align:left;margin-top:10px;font-size:12px">Volume Musik (${Math.round((vol.bgm ?? 0.65) * 100)}%)
-          <input type="range" id="pBgmVol" min="0" max="100" value="${Math.round((vol.bgm ?? 0.65) * 100)}">
-        </label>
-        <label style="display:block;text-align:left;margin-top:6px;font-size:12px">Volume Voice/Suara (${Math.round((vol.voice ?? 0.95) * 100)}%)
-          <input type="range" id="pVocVol" min="0" max="100" value="${Math.round((vol.voice ?? 0.95) * 100)}">
-        </label>
-      </div>`;
-      $('#pBgm', body).onclick = () => { BGM.toggle(); P.bgm = BGM.isOn(); save(); render(); };
-      $('#pBgmVol', body).oninput = e => { P.vol.bgm = (+e.target.value) / 100; BGM.setVolume?.(P.vol.bgm); save(); };
-      $('#pVocVol', body).oninput = e => { P.vol.voice = (+e.target.value) / 100; save(); };
     } else if (screen === 'sync') {
       body.innerHTML = `<div class="card">
         <b><i class="fa-solid fa-link"></i> Koneksi HP &harr; Laptop</b>
@@ -175,12 +152,10 @@ const PhoneUI = (() => {
         <label class="row" style="cursor:pointer"><input type="checkbox" id="pSyncChk" style="width:auto" ${syncOn ? 'checked' : ''}><span>Hotspot &amp; Sinkronisasi Aktif</span></label>
         <div class="row" style="margin-top:10px">
           <button class="pri" id="pOpenLap" style="flex:1"><i class="fa-solid fa-laptop-code"></i> Laptop</button>
-          <button id="pOpenWeb" style="flex:1"><i class="fa-solid fa-globe"></i> Browser</button>
         </div>
       </div>`;
       $('#pSyncChk', body).onchange = e => { syncOn = e.target.checked; render(); toast(syncOn ? 'HP terhubung ke Laptop' : 'Koneksi HP diputus'); };
       $('#pOpenLap', body).onclick = () => showOS(true);
-      $('#pOpenWeb', body).onclick = () => launch('browser');
     }
   }
 

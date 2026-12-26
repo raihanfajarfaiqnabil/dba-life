@@ -720,7 +720,7 @@ const Room3D = (() => {
     scene.add(doorG); clickables.push(doorG);
 
     // Jendela (HDR daylight glow) + Gorden PBR dengan Subsurface Translucency & Wind Sway halus
-    winMat = hdrGlow(0x7dd3fc, 1.18, { roughness: 0.15, metalness: 0.1 });
+    winMat = window.Jendela ? Jendela.material(THREE) : new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
     // Panel neon heksagon di dinding belakang
     [[3.45, 3.05], [3.84, 2.83], [3.84, 3.27], [4.23, 3.05], [4.62, 2.83], [4.62, 3.27], [5.01, 3.05]].forEach(([x, y], i) => {
       const color = [0x38bdf8, 0x818cf8, 0x22d3ee][i % 3];
@@ -735,12 +735,12 @@ const Room3D = (() => {
     parcel.traverse(o => { if (o.isMesh) o.userData.act = 'paket'; });
     scene.add(parcel); props.paket = parcel;
     const winFrameM = pbrMat('wood', 0xe2e8f0, { roughness: 0.55 });
-    scene.add(box(2.1, 1.5, 0.08, winFrameM, -2.4, 2.25, -3.47));
-    const winPane = box(1.92, 1.32, 0.1, winMat, -2.4, 2.25, -3.46);
-    winPane.castShadow = false; scene.add(winPane);
+    scene.add(box(2.74, 1.86, 0.08, winFrameM, -2.4, 2.27, -3.47));
+    const winPane = new THREE.Mesh(new THREE.PlaneGeometry(2.56, 1.68), winMat);
+    winPane.position.set(-2.4, 2.27, -3.42); winPane.userData.act = 'waktu'; scene.add(winPane); clickables.push(winPane);
     // Tetesan hujan 3D di luar kaca jendela (aktif saat cuaca 'hujan')
     winRainGroup = new THREE.Group();
-    winRainGroup.position.set(-2.4, 2.25, -3.396);
+    winRainGroup.position.set(-2.4, 2.25, -3.40);
     for (let i = 0; i < 30; i++) {
       const len = 0.11 + (i % 4) * 0.035;
       const dropM = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.62 });
@@ -748,7 +748,7 @@ const Room3D = (() => {
       drop.rotation.z = -0.14;
       drop.castShadow = false;
       drop.userData = {
-        x0: -0.86 + ((i * 0.6180339) % 1) * 1.72,
+        x0: -1.15 + ((i * 0.6180339) % 1) * 2.3,
         seed: (i * 0.37) % 1,
         spd: 1.15 + (i % 5) * 0.24
       };
@@ -756,11 +756,10 @@ const Room3D = (() => {
     }
     winRainGroup.visible = false;
     scene.add(winRainGroup);
-    scene.add(box(0.06, 1.35, 0.12, winFrameM, -2.4, 2.25, -3.44));
-    scene.add(box(1.96, 0.06, 0.12, winFrameM, -2.4, 2.25, -3.44));
-    scene.add(box(2.26, 0.07, 0.22, winFrameM, -2.4, 1.48, -3.40));
+    scene.add(box(0.05, 1.7, 0.07, winFrameM, -2.4, 2.27, -3.40));
+    scene.add(box(2.9, 0.07, 0.22, winFrameM, -2.4, 1.33, -3.38));
     // Batang gorden metal & tirai kain berembus halus + translucency
-    const rod = cyl(0.026, 0.026, 2.86, pbrMat('metal', 0x94a3b8, { roughness: 0.25, metalness: 0.9 }), -2.4, 3.12, -3.35, 10);
+    const rod = cyl(0.026, 0.026, 3.5, pbrMat('metal', 0x94a3b8, { roughness: 0.25, metalness: 0.9 }), -2.4, 3.12, -3.35, 10);
     rod.rotation.z = Math.PI / 2; scene.add(rod);
     const curtM = pbrMat('fabric', 0x3b4c63, {
       repeatY: 3, roughness: 0.94, metalness: 0.02,
@@ -769,7 +768,7 @@ const Room3D = (() => {
     });
     const curtTieM = pbrMat('fabric', 0xfbbf24, { roughness: 0.65 });
     for (const side of [-1, 1]) {
-      const cx = -2.4 + side * 1.15;
+      const cx = -2.4 + side * 1.52;
       for (let f = 0; f < 3; f++) {
         scene.add(box(0.14, 1.88, 0.09, curtM, cx + (f - 1) * 0.11, 2.15, -3.34 + (f % 2 ? 0.03 : -0.02)));
       }
@@ -828,23 +827,7 @@ const Room3D = (() => {
 
     // Kasur di sisi kiri (kayu + kain kasur/selimut PBR + contact shadow)
     const bedG = new THREE.Group();
-    bedG.add(box(1.75, 0.38, 2.7, pbrMat('wood', 0x475569, { repeatX: 2, repeatY: 2 }), 0, 0.19, 0));
-    bedG.add(box(1.65, 0.22, 2.58, pbrMat('fabric', 0xf1f5f9, { repeatX: 2, repeatY: 3, roughness: 0.9 }), 0, 0.49, 0));
-    { // selimut berjahit kotak dengan motif
-      const c = document.createElement('canvas'); c.width = 256; c.height = 384;
-      const q = c.getContext('2d'); q.fillStyle = '#31589c'; q.fillRect(0, 0, 256, 384);
-      for (let y = 0; y < 384; y += 64) for (let x = 0; x < 256; x += 64) {
-        const g2 = q.createRadialGradient(x + 32, y + 32, 4, x + 32, y + 32, 44); g2.addColorStop(0, 'rgba(160,195,255,.45)'); g2.addColorStop(1, 'rgba(8,20,55,.55)');
-        q.fillStyle = g2; q.fillRect(x, y, 64, 64);
-        q.strokeStyle = 'rgba(235,242,255,.6)'; q.setLineDash([5, 4]); q.strokeRect(x + 1, y + 1, 62, 62);
-        q.fillStyle = 'rgba(235,242,255,.55)'; for (let k = 0; k < 4; k++) { q.beginPath(); q.ellipse(x + 32 + Math.cos(k * 1.571) * 8, y + 32 + Math.sin(k * 1.571) * 8, 6, 3, k * 1.571, 0, 7); q.fill(); }
-      }
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-      bedG.add(box(1.7, 0.07, 1.75, new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.6, roughness: 0.92 }), 0, 0.625, 0.42));
-    }
-    bedG.add(box(1.68, 0.18, 1.75, pbrMat('fabric', 0x2563eb, { repeatX: 2, repeatY: 2, roughness: 0.92 }), 0, 0.56, 0.42));
-    bedG.add(box(1.1, 0.16, 0.5, pbrMat('fabric', 0xffffff, { roughness: 0.88 }), 0, 0.66, -0.95));
-    bedG.add(box(1.78, 0.9, 0.14, pbrMat('wood', 0x334155, { repeatX: 2 }), 0, 0.45, -1.35));
+    Perabot.bed(THREE, bedG);
     addCS(bedG, 2.15, 3.05, 0, 0, 0.64);
     bedG.position.set(-3.45, 0, 1.65);
     bedG.traverse(o => { if (o.isMesh && !o.userData.isCS) o.userData.act = 'sleep'; });
@@ -1012,6 +995,7 @@ const Room3D = (() => {
     kitchenG.add(box(0.022, 0.12, 0.03, mat(0x1e293b), 0.13, 1.02, 0.24));
     const spout = cyl(0.015, 0.022, 0.09, ketM, -0.05, 1.01, 0.24, 8); spout.rotation.z = 0.7; kitchenG.add(spout);
     addCS(kitchenG, 0.96, 1.12, 0, 0, 0.56);
+    Perabot.kitchen(THREE, kitchenG);
     kitchenG.position.set(5.96, 0, 0.40);
     kitchenG.traverse(o => { if (o.isMesh) o.userData.act = 'cook'; });
     scene.add(kitchenG); clickables.push(kitchenG);
@@ -1452,16 +1436,6 @@ const Room3D = (() => {
       lastEnvMood = envMood;
     }
 
-    if (winMat) {
-      const winHex = w === 'hujan'
-        ? (night ? 0x0b1328 : dusk ? 0x475569 : 0x64748b)
-        : w === 'mendung'
-          ? (night ? 0x0f172a : dusk ? 0x73647a : 0x94a3b8)
-          : (night ? 0x172554 : dusk ? 0xfb923c : 0x7dd3fc);
-      winMat.color.setHex(winHex);
-      winMat.emissive.setHex(winHex);
-      winMat.emissiveIntensity = night ? 0.45 : dusk ? 1.15 : (w === 'hujan' ? 0.65 : w === 'mendung' ? 0.85 : 1.25);
-    }
     if (winRainGroup) winRainGroup.visible = w === 'hujan';
     if (doorBackMat) {
       const doorHex = w === 'hujan'
@@ -2308,6 +2282,7 @@ const Room3D = (() => {
       });
     }
     updateClockHands(t);
+    window.Jendela?.draw(t, P.minutes, getWeather());
 
     // Animasi pintu berengsel
     if (doorPivot) doorPivot.rotation.y = dVal(doorPivot.rotation.y, doorTarget, 9, dt);
@@ -2709,6 +2684,7 @@ const Room3D = (() => {
       diniGreeted = true;
       if (P.named && !$('#creator') && !$('#tutCard') && !$('#storyOverlay')) diniVisit(() => say(`${Kakak.pilih().nama}: ${Kakak.sapa(P.name)}`));
     }
+    if (window.Usil?.frame(dt, { tutor: tutorRig.root, tutorActor: actor, player: charG })) return;
     if (!dini) { actor?.play('idle'); return; }
     const root = tutorRig.root; dini.t += dt;
     if (dini.phase === 'go' || dini.phase === 'back') {
@@ -3036,6 +3012,7 @@ const Room3D = (() => {
           return;
         }
         if (d.act) {
+          if (d.act === 'waktu') { window.Jendela?.next(); return; }
           if (d.act === 'tutor') {
             if (typeof ACT !== 'undefined' && typeof ACT.tutor === 'function') ACT.tutor();
             else if (typeof window.openMapTutor === 'function') window.openMapTutor();
@@ -3111,6 +3088,7 @@ const Room3D = (() => {
   function unmount() { active = false; if (renderer?.domElement?.parentNode) renderer.domElement.remove(); }
 
   return {
+    duo: () => ({ scene, player: charG, actor: playerRig?.actor, tutor: tutorRig?.root, tutorActor: tutorRig?.actor }),
     scene: () => scene, actor: () => playerRig?.actor, stand: () => { if (seated || state === 'sit') { getUp(); state = 'stand'; job = null; walkTarget = null; } },
     mount, unmount, rest, fly, flying, lift, guestId, guestLeave, lock, wake, door, doorOpen, guide, guest, diniVisit, diniLeave, toLaptop, skinPlayer, focus, unfocus, stage, playItem, syncProps, updateDayNight, setState, perform, nearby, sensor, applyQuality, setBeacon,
     isActive: () => active, state: () => job?.kind || state,
