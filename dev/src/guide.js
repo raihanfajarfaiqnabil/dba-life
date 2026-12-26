@@ -215,7 +215,6 @@
         <button id="mtPromo" class="sponsor-btn"><i class="fa-brands fa-instagram"></i> Follow @raihanevermore · Gratis Rp1.000.000 RAIE!</button>
         <div class="row">
           <button id="mtTut" style="flex:1"><i class="fa-solid fa-route"></i> Tutorial UI</button>
-          <button id="mtOut" style="flex:1"><i class="fa-solid fa-door-open"></i> Jelajahi Perumahan</button>
         </div>
       </div>
     </div>`;
@@ -227,7 +226,6 @@
     $('#mtVsc', m).onclick = () => { close(); launch('code'); };
     $('#mtPromo', m).onclick = () => { close(); window.claimInstagramPromo?.(); };
     $('#mtTut', m).onclick = () => { close(); Tutorial.start(); };
-    $('#mtOut', m).onclick = () => { close(); ACT.outside(); };
     speak(m);
   };
 

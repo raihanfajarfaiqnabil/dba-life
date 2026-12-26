@@ -94,10 +94,10 @@ const PhoneNotif = (() => {
   }
 
   const AUTO_POOL = [
-    { app: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a', title: 'WhatsApp · Nadia', body: 'Hei! Lagi sibuk ngoding SQL? Kapan-kapan nongkrong di Kafe DBA yuk!' },
+    { app: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a', title: 'WhatsApp · Nadia', body: 'Hei! Lagi sibuk ngoding SQL? Kapan-kapan mabar di kamar yuk!' },
     { app: 'instagram', icon: 'fa-brands fa-instagram', color: '#ec4899', title: 'Instagram · @raihanevermore', body: 'Jangan lupa follow @raihanevermore untuk klaim GRATIS Rp1.000.000 RAIE!' },
     { app: 'threads', icon: 'fa-brands fa-threads', color: '#334155', title: 'Threads · @bu_rina', body: 'Tips DBA hari ini: selalu cek WHERE sebelum UPDATE atau DELETE di produksi!' },
-    { app: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a', title: 'WhatsApp · Pak Dimas', body: 'Cek Kantor & Server di Perumahan hari ini ya, ada tunjangan shift +Rp75.000 RAIE.' },
+    { app: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a', title: 'WhatsApp · Pak Dimas', body: 'Cek server hari ini ya, ada tunjangan shift +Rp75.000 RAIE.' },
     { app: 'instagram', icon: 'fa-brands fa-instagram', color: '#ec4899', title: 'Instagram · sari_dba', body: 'Menyukai postinganmu dan mengomentari: "Setup kamarnya makin keren!"' },
     { app: 'threads', icon: 'fa-brands fa-threads', color: '#334155', title: 'Threads · @raka.sql', body: 'Baru nyobain VS Code Terminal di DBA Simulator, bisa jalanin mysql -e langsung!' },
     { app: 'whatsapp', icon: 'fa-brands fa-whatsapp', color: '#16a34a', title: 'WhatsApp · Kak Dini', body: 'Kalau bingung lanjut ke mana, cek kartu Misi Eksplorasi di kiri atas atau temui aku di map!' }
@@ -148,9 +148,9 @@ const SEED_IG_POSTS = [
     grad: 'linear-gradient(135deg,#3b0764,#ec4899 60%,#f59e0b)',
     badge: 'KAFE DBA · WFC',
     title: 'Ngopi sambil optimasi INDEX SQL',
-    caption: 'Query laporan yang tadinya 4 detik sekarang cuma 12ms setelah pasang B-Tree Index! Ada yang mau WFC bareng di Kafe DBA?',
+    caption: 'Query laporan yang tadinya 4 detik sekarang cuma 12ms setelah pasang B-Tree Index! Ada yang mau belajar bareng malam ini?',
     likes: 342, liked: false,
-    comments: [{ u: 'sari_dba', t: 'Otw Kafe DBA habis shift ya!' }],
+    comments: [{ u: 'sari_dba', t: 'Undang aku ke kamarmu ya!' }],
     ts: Date.now() - 3600000 * 7
   },
   {
@@ -158,7 +158,7 @@ const SEED_IG_POSTS = [
     grad: 'linear-gradient(135deg,#022c22,#059669 55%,#0ea5e9)',
     badge: 'DATA CENTER · SERVER',
     title: 'Checklist Backup 3-2-1 Selesai',
-    caption: 'Jangan lupa absen shift di Kantor & Server Perumahan DBA hari ini. Tunjangan Rp75.000 RAIE langsung masuk dompet!',
+    caption: 'Jangan lupa absen shift server hari ini. Tunjangan Rp75.000 RAIE langsung masuk dompet!',
     likes: 519, liked: false,
     comments: [{ u: 'bu_rina', t: 'Keren Pak Dimas, backup wajib dites restore juga!' }],
     ts: Date.now() - 3600000 * 14
@@ -183,15 +183,15 @@ function getThreadsPosts() {
 const SOCIAL_NPCS = [
   { id: 'rina',  name: 'Bu Rina',   role: 'Senior Mentor DBA',   color: '#0284c7', init: 'BR', greet: 'Halo! Ada kendala query SQL atau desain tabel hari ini?' },
   { id: 'dimas', name: 'Pak Dimas', role: 'IT Lead · Server',    color: '#059669', init: 'PD', greet: 'Halo tim! Jangan lupa backup database dan cek absen shift di kantor ya.' },
-  { id: 'sari',  name: 'Sari',      role: 'Tetangga & Rekan',    color: '#e11d48', init: 'SR', greet: 'Hai! Lagi istirahat ngoding? Yuk keluar rumah jalan-jalan di taman.' },
-  { id: 'nadia', name: 'Nadia',     role: 'Teman Dekat · WFC',   color: '#a855f7', init: 'ND', greet: 'Hai! Aku lagi di dekat Kafe DBA nih, mampir ngopi bareng yuk!' },
+  { id: 'sari',  name: 'Sari',      role: 'Tetangga & Rekan',    color: '#e11d48', init: 'SR', greet: 'Hai! Lagi istirahat ngoding? Undang aku main ke kamarmu dong.' },
+  { id: 'nadia', name: 'Nadia',     role: 'Teman Dekat · WFC',   color: '#a855f7', init: 'ND', greet: 'Hai! Kapan-kapan aku mampir ke kamarmu ya!' },
   { id: 'raka',  name: 'Raka',      role: 'Sahabat Developer',   color: '#d97706', init: 'RK', greet: 'Bro! Udah nyobain VS Code Terminal dan materi Window Function belum?' }
 ];
 
 function fallbackWaReply(npc, msg) {
   const m = msg.toLowerCase();
   if (/sql|select|join|query|tabel|database|error/.test(m)) return `${npc.name}: Coba cek lagi nama kolom & tanda titik koma (;), atau buka aplikasi Materi Lengkap lalu klik "Praktik Langsung" biar lebih jelas!`;
-  if (/kopi|kafe|makan|lapar/.test(m)) return `${npc.name}: Sama, aku juga pengen kopi nih! Kamu bisa ambil camilan di kamar atau jalan ke Kafe DBA di Perumahan.`;
+  if (/kopi|kafe|makan|lapar/.test(m)) return `${npc.name}: Sama, aku juga pengen kopi nih! Kamu bisa ambil camilan di kamar di kamar.`;
   if (/halo|hai|pagi|siang|malam|apa kabar/.test(m)) return `${npc.name}: Halo ${P.name}! Kabarku baik banget. Semangat jadi Senior DBA ya!`;
   if (/promo|raie|uang|saldo|ig|instagram/.test(m)) return `${npc.name}: Kamu bisa top-up saldo RAIE atau follow Instagram @raihanevermore untuk bonus GRATIS Rp1.000.000 RAIE lho!`;
   return `${npc.name}: Siap ${P.name}, pesan "${msg.slice(0, 40)}" sudah kubaca! Kalau butuh bantuan langsung, telepon suara aku aja ya.`;
@@ -259,7 +259,7 @@ const SocialPhone = {
     let storyIdx = -1;
     const STORIES = [
       { u: 'raihanevermore', av: '#0284c7', verified: true, text: 'Halo semuanya! Follow @raihanevermore dan langsung klaim bonus GRATIS Rp1.000.000 saldo RAIE di DBA Simulator!' },
-      { u: 'nadia.dev', av: '#a855f7', text: 'Ngopi santai di Kafe DBA sambil refactor JOIN query ☕' },
+      { u: 'nadia.dev', av: '#a855f7', text: 'Ngopi santai di kamar sambil refactor JOIN query ☕' },
       { u: 'bu_rina', av: '#0ea5e9', text: 'Tips: Coba 14 Modul Materi Lengkap + Praktik Langsung di Laptop!' },
       { u: 'sari_dba', av: '#e11d48', text: 'Cuaca perumahan hari ini cerah banget ☀️' },
       { u: 'pak_dimas', av: '#059669', text: 'Server produksi uptime 99.99% hari ini 💻' }
@@ -586,7 +586,7 @@ const SocialPhone = {
 
   /* 6. Mini-App Catatan HP & Kalkulator */
   renderNotes(body) {
-    const val = P.phoneNotes || '-- Catatan DBA Cepat\n1. Cek materi SQL di Laptop\n2. Klaim promo Follow @raihanevermore (Rp1.000.000 RAIE)\n3. Jalan ke Kafe DBA & Kantor Server';
+    const val = P.phoneNotes || '-- Catatan DBA Cepat\n1. Cek materi SQL di Laptop\n2. Klaim promo Follow @raihanevermore (Rp1.000.000 RAIE)\n3. Undang teman mabar di kamar';
     body.innerHTML = `<div class="card" style="padding:10px">
       <b style="font-size:13px"><i class="fa-solid fa-note-sticky" style="color:#fbbf24"></i> Catatan Cepat HP</b>
       <textarea id="phNoteTa" rows="10" style="margin-top:8px;font-size:12.5px">${esc(val)}</textarea>

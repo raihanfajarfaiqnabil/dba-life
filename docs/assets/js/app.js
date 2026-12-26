@@ -530,12 +530,8 @@ const QuestSys = (() => {
     { id: 'q2_need',    title: 'Ambil Kopi atau Makanan',      hint: 'Dekati meja camilan / dapur mini di sisi kanan kamar lalu ambil kopi, makan roti, atau masak mi.', reward: 25000, xp: 40, roomSpot: 'coffee',   worldSpot: null,     go: () => ACT.coffee() },
     { id: 'q3_sql',     title: 'Selesaikan 1 Misi di Laptop',  hint: 'Buka Laptop -> Email Tugas, lalu selesaikan 1 misi SQL atau VS Code Web untuk gaji pertamamu!', reward: 50000, xp: 80, roomSpot: 'laptop',   worldSpot: null,     go: () => { showOS(true); launch('mail'); } },
     { id: 'q4_social',  title: 'Cek Medsos & Notif di HP',     hint: 'Tekan tombol HP lalu buka Instagram, WhatsApp, atau Threads untuk terhubung dengan rekan DBA.', reward: 30000, xp: 50, roomSpot: null,       worldSpot: null,     go: () => PhoneUI.show('instagram') },
-    { id: 'q5_outside', title: 'Jelajahi Perumahan 3D',        hint: 'Jalan ke pintu kiri kamar (lalu tekan E atau ketuk pintunya) untuk berjalan-jalan di Perumahan DBA!', reward: 40000, xp: 60, roomSpot: 'outside',  worldSpot: null,     go: () => ACT.outside() },
-    { id: 'q6_cafe',    title: 'Mampir ke Kafe DBA',           hint: 'Di Perumahan 3D, jalan ke Kafe DBA di seberang selatan untuk ngopi, WFC, atau ajak teman.', reward: 40000, xp: 60, roomSpot: 'outside',  worldSpot: 'cafe',   go: () => { if (World3D.isActive()) World3D.openCafe(); else ACT.outside(); } },
-    { id: 'q7_office',  title: 'Cek Kantor & Gedung Server',   hint: 'Kunjungi Kantor & Gedung Server di sisi timur perumahan dan klaim absen shift harian!', reward: 50000, xp: 75, roomSpot: 'outside',  worldSpot: 'office', go: () => { if (World3D.isActive()) World3D.openOffice(); else ACT.outside(); } },
     { id: 'q8_style',   title: 'Ganti Outfit / Dekor Kamar',   hint: 'Buka Lemari Pakaian 3D untuk ganti gaya karakter atau buka Kamar Gaming untuk pasang furnitur.', reward: 40000, xp: 60, roomSpot: 'wardrobe', worldSpot: 'home',   go: () => openWardrobe() },
     { id: 'q10_room',  title: 'Eksplorasi: 5 Kristal Data di Kamar', hint: 'Jalan keliling kamar  dan dekati kristal bercahaya. Kristal baru muncul setiap hari.', reward: 30000, xp: 60, roomSpot: null, worldSpot: null, go: () => toast('Cari kristal hijau bercahaya di lantai kamar.') },
-    { id: 'q11_world', title: 'Eksplorasi: 5 Kristal di Perumahan', hint: 'Keluar rumah lalu jelajahi jalan dan halaman untuk menemukan 5 kristal data.', reward: 60000, xp: 100, roomSpot: 'outside', worldSpot: null, go: () => { if (World3D.isActive()) toast('Cari kristal hijau di sepanjang jalan.'); else ACT.outside(); } },
     { id: 'q9_ig',      title: 'Klaim Bonus IG @raihanevermore', hint: 'Follow Instagram @raihanevermore untuk hadiah GRATIS Rp1.000.000 Saldo RAIE!', reward: 0, xp: 100, roomSpot: null, worldSpot: null, go: () => window.claimInstagramPromo?.() }
   ];
   let box = null, openPanel = innerWidth > 760;
@@ -755,16 +751,7 @@ const ACT = {
   decor: () => openDecor(),
   wardrobe: () => openWardrobe(),
   visitor: () => openVisitorPicker(),
-  outside() {
-    if (typeof World3D !== 'undefined' && World3D.isActive()) { toast('Kamu sudah berada di Perumahan DBA!'); return; }
-    beep('door');
-    if (curVisitor) World3D.setCompanion?.({ name: curVisitor.name, color: curVisitor.color, hair: curVisitor.hair });
-    else World3D.setCompanion?.(null);
-    if (typeof Room3D.openDoor === 'function' && Room3D.isActive()) {
-      say(curVisitor ? `Keluar pintu bersama ${curVisitor.name} ke Perumahan...` : 'Berjalan ke pintu dan membuka pintu keluar...');
-      Room3D.openDoor(() => World3D.enter());
-    } else World3D.enter();
-  },
+  outside() { window.Akhir.pintu(); },
   light() {
     const on = Room3D.toggle ? Room3D.toggle('light') : !(P.roomDev.light !== false);
     P.roomDev.light = on; beep('switch'); save();
@@ -920,12 +907,10 @@ function openMenu() {
       <button id="mPrem" class="sponsor-btn"><i class="fa-solid fa-star"></i> ${SmartAd.hasPass() ? `Boost Sponsor aktif (${SmartAd.minsLeft()} mnt) · XP +50%` : 'Dukung Sponsor (opsional) · +Rp25.000 RAIE & XP +50%'}</button>
       <div class="row">
         <button id="mLap" style="flex:1"><i class="fa-solid fa-laptop-code"></i> Laptop OS</button>
-        <button id="mHp" style="flex:1"><i class="fa-solid fa-mobile-screen-button"></i> Ambil HP</button>
         <button id="mTutor" style="flex:1"><i class="fa-solid fa-chalkboard-user"></i> Kak Dini</button>
       </div>
       <div class="row">
         <button id="mMat" style="flex:1"><i class="fa-solid fa-book-open"></i> Materi Lengkap</button>
-        <button id="mVsc" style="flex:1"><i class="fa-solid fa-code"></i> VS Code IDE</button>
         <button id="mWard" style="flex:1"><i class="fa-solid fa-shirt"></i> Lemari</button>
       </div>
       <div class="row">
@@ -936,18 +921,10 @@ function openMenu() {
       <div class="row">
         <button id="mExam" style="flex:1"><i class="fa-solid fa-graduation-cap"></i> Ujian/Sandbox</button>
         <button id="mDuel" style="flex:1"><i class="fa-solid fa-bolt" style="color:var(--warn)"></i> Duel 60d</button>
-        <button id="mErd" style="flex:1"><i class="fa-solid fa-diagram-project"></i> ERD Visual</button>
       </div>
       <div class="row">
-        <button id="mXampp" style="flex:1"><i class="fa-solid fa-server"></i> XAMPP</button>
-        <button id="mPma" style="flex:1"><i class="fa-solid fa-database"></i> phpMyAdmin</button>
-        <button id="mHerd" style="flex:1"><i class="fa-brands fa-laravel"></i> Herd</button>
-      </div>
-      <div class="row">
-        <button id="mFood" style="flex:1"><i class="fa-solid fa-bowl-food"></i> Pesan Mie Ayam</button>
-        <button id="mYt" style="flex:1"><i class="fa-brands fa-youtube" style="color:#ef4444"></i> YouTube</button>
-        <button id="mVis" style="flex:1"><i class="fa-solid fa-user-group"></i> Undang Teman</button>
-        <button id="mOut" style="flex:1"><i class="fa-solid fa-door-open"></i> Keluar Rumah</button>
+        <button id="mVis" style="flex:1"><i class="fa-solid fa-user-check"></i> Panggil Senior</button>
+        <button id="mMabar" style="flex:1"><i class="fa-solid fa-user-group"></i> Mabar</button>
       </div>
       <div class="row">
         <button id="mDecor" style="flex:1"><i class="fa-solid fa-couch"></i> Kamar Gaming</button>
@@ -991,27 +968,19 @@ function openMenu() {
   $('#mIgPromo', m)?.addEventListener('click', () => { close(); window.claimInstagramPromo?.(); });
   $('#mPrem', m).onclick = () => { close(); SmartAd.claimBonus(); };
   $('#mLap', m).onclick = () => { close(); openLaptop(); };
-  $('#mHp', m).onclick = () => { close(); PhoneUI.show('home'); };
   $('#mTutor', m).onclick = () => { close(); window.openMapTutor?.(); };
   $('#mMat', m).onclick = () => { close(); launch('materi'); };
-  $('#mVsc', m).onclick = () => { close(); launch('code'); };
   $('#mWard', m).onclick = () => { close(); openWardrobe(); };
   $('#mFree', m).onclick = () => { close(); launch('freelance'); };
   $('#mBills', m).onclick = () => { close(); launch('bills'); };
   $('#mInc', m).onclick = () => { close(); launch('incident'); };
   $('#mExam', m).onclick = () => { close(); launch('exam'); };
   $('#mDuel', m).onclick = () => { close(); launch('duel'); };
-  $('#mErd', m).onclick = () => { close(); launch('erd'); };
-  $('#mXampp', m).onclick = () => { close(); launch('xampp'); };
-  $('#mPma', m).onclick = () => { close(); launch('pma'); };
-  $('#mHerd', m).onclick = () => { close(); launch('herd'); };
-  $('#mFood', m).onclick = () => { close(); ACT.food?.(); };
-  $('#mYt', m).onclick = () => { close(); launch('youtube'); };
+  $('#mMabar', m).onclick = () => window.Mabar.buka();
   $('#mVis', m).onclick = () => { close(); openVisitorPicker(); };
   $('#mDecor', m).onclick = () => { close(); openDecor(); };
   $('#mStore', m).onclick = () => { close(); launch('shop'); };
   $('#mRaie', m).onclick = () => { close(); launch('raie'); };
-  $('#mOut', m).onclick = () => { close(); ACT.outside(); };
   $('#mPriv', m).onclick = () => { close(); P.net ||= {}; P.net.priv = true; save(); launch('browser'); };
   $('#mNet', m).onclick = () => { close(); launch('netcfg'); };
   $$('[data-wea]', m).forEach(b => b.onclick = () => { setWeather(b.dataset.wea); save(); openMenu(); toast(`Cuaca: ${b.dataset.wea}`); });
@@ -1090,7 +1059,7 @@ function startSpeedChallenge() {
     if (speedChallenge.left === 30) toast('Sisa 30 detik untuk Tantangan Cepat!');
     if (speedChallenge.left <= 0) {
       clearInterval(speedChallenge.timer); speedChallenge = null;
-      toast('Waktu Tantangan Cepat habis! Coba lagi di Kafe atau Kantor.', true); beep('err');
+      toast('Waktu Tantangan Cepat habis! Coba lagi nanti.', true); beep('err');
     }
   }, 1000);
 }
@@ -1987,7 +1956,7 @@ const RENDER = {
     el.innerHTML = `<div class="raie-hero">
       <div class="row"><b style="font-size:17px;letter-spacing:.5px"><i class="fa-solid fa-wallet"></i> RAIE Pay</b><span class="tag" style="color:#fff;border-color:rgba(255,255,255,.4)">E-Wallet Resmi</span><span style="margin-left:auto;font-size:12px">${esc(P.name)}</span></div>
       <div class="raie-bal">Rp${P.money.toLocaleString('id')}</div>
-      <div style="font-size:11.5px;opacity:.92">Terhubung langsung ke Simulator, Toko OS/HP, Kamar Gaming 3D &amp; Kafe DBA</div>
+      <div style="font-size:11.5px;opacity:.92">Terhubung langsung ke Simulator, Toko OS/HP, Kamar Gaming 3D</div>
       <div class="raie-acts">
         <button data-dt="topup"><i class="fa-solid fa-plus"></i> Top Up</button>
         <button data-dt="send"><i class="fa-solid fa-paper-plane"></i> Kirim</button>
@@ -2088,7 +2057,7 @@ const RENDER = {
   netcfg(el) {
     P.sys ||= { wifiOn: true, ssid: 'DBA-Home-5G', ipMode: 'dhcp', ip: '192.168.1.10', mask: '255.255.255.0', gw: '192.168.1.1', dns: '8.8.8.8', h12: false };
     const s = P.sys;
-    const WIFIS = [['DBA-Home-5G', '████ 5GHz'], ['Kafe-DBA-FreeWiFi', '███░ 2.4GHz'], ['Office-Server-LAN', '████ Gigabit'], ['Hotspot-HP', '███░ 5G']];
+    const WIFIS = [['DBA-Home-5G', '████ 5GHz'], ['Office-Server-LAN', '████ Gigabit'], ['Hotspot-HP', '███░ 5G']];
     const h = Math.floor(P.minutes / 60) % 24, m = P.minutes % 60;
     el.innerHTML = `<div class="card">
       <div class="row"><b style="flex:1">📶 Jaringan Wi-Fi</b><button id="nwToggle" class="${s.wifiOn !== false ? 'pri' : ''}">${s.wifiOn !== false ? 'Wi-Fi: AKTIF' : 'Wi-Fi: MATI'}</button></div>
@@ -2408,11 +2377,11 @@ function incomingCall(npcId, note) {
 
 /* ---------- Teman Berkunjung ke Kamar 3D (Ngobrol Teks/Voice, Mengajar & Bertanya) ---------- */
 const VISITORS = [
-  { id: 'rina', name: 'Bu Rina', role: 'Senior Mentor DBA', gender: 'female', color: 0x0284c7, hair: 0x2b1d16 },
-  { id: 'dimas', name: 'Pak Dimas', role: 'IT Lead & Server', gender: 'male', color: 0x334155, hair: 0x1e1b18 },
-  { id: 'sari', name: 'Sari', role: 'Rekan Klien & Sales', gender: 'female', color: 0x059669, hair: 0x3b2316 },
-  { id: 'nadia', name: 'Nadia', role: 'Teman Dekat', gender: 'female', color: 0xe11d48, hair: 0x231712 },
-  { id: 'raka', name: 'Raka', role: 'Sahabat Developer', gender: 'male', color: 0xd97706, hair: 0x1f1916 }
+  { id: 'rina', name: 'Bu Rina', role: 'Senior Mentor DBA', gender: 'female', color: 0x0284c7, hair: 0x2b1d16, look: 'f2', style: { hijab: 'pashmina', hijabColor: '#e9e1d6', outfit: 'fuli', soft: 1, pants: 'lebar', acc: ['kacamata_bening'] } },
+  { id: 'dimas', name: 'Pak Dimas', role: 'IT Lead & Server', gender: 'male', color: 0x334155, hair: 0x1e1b18, look: 'm2' },
+  { id: 'sari', name: 'Sari', role: 'Rekan Klien & Sales', gender: 'female', color: 0x059669, hair: 0x3b2316, look: 'f5' },
+  { id: 'nadia', name: 'Nadia', role: 'Teman Dekat', gender: 'female', color: 0xe11d48, hair: 0x231712, look: 'f4' },
+  { id: 'raka', name: 'Raka', role: 'Sahabat Developer', gender: 'male', color: 0xd97706, hair: 0x1f1916, look: 'm3' }
 ];
 const VIS_LESSONS = [
   'Tips DBA: Selalu buat INDEX pada kolom yang sering dipakai di klausa WHERE atau JOIN agar query tidak melakukan full table scan.',
@@ -2432,7 +2401,7 @@ function openVisitorPicker() {
   if ($('#os').style.display === 'block') showOS(false);
   const m = $('#modal');
   m.innerHTML = `<div class="mbox" style="max-width:460px">
-    <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-user-group"></i> Undang Teman Berkunjung ke Kamar</h3><button data-close><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="row" style="margin-bottom:8px"><h3 style="flex:1;margin:0"><i class="fa-solid fa-user-group"></i> Panggil Senior ke Kamar</h3><button data-close><i class="fa-solid fa-xmark"></i></button></div>
     <p class="mut" style="font-size:12.5px;margin-bottom:10px">Teman akan datang lewat pintu kamar 3D! Kamu bisa ngobrol teks/suara, minta diajarkan materi SQL, atau ikut kuis dadakan.</p>
     ${VISITORS.map(v => `<div class="card row" style="padding:10px"><span class="dot" style="background:#${v.color.toString(16).padStart(6, '0')}"></span><div style="flex:1"><b>${v.name}</b><div class="mut" style="font-size:11.5px">${v.role} · ${v.gender === 'female' ? 'Suara Wanita' : 'Suara Pria'}</div></div><button class="pri" data-inv="${v.id}"><i class="fa-solid fa-door-open"></i> Undang</button></div>`).join('')}
   </div>`;
@@ -2447,7 +2416,7 @@ function inviteVisitor(id) {
   if ($('#os').style.display === 'block') showOS(false);
   curVisitor = { ...v, log: [{ who: v.name, text: `Halo ${P.name}! Aku mampir ke kamarmu nih. Mau ngobrol, belajar SQL, atau tes kuis singkat?` }] };
   beep('visit');
-  Room3D.visitor?.enter({ name: v.name, color: v.color, gender: v.gender, hair: v.hair });
+  Room3D.visitor?.enter({ name: v.name, color: v.color, gender: v.gender, hair: v.hair, look: v.look, style: v.style });
   say(`${v.name} masuk lewat pintu kamar!`);
   renderVisitorBar();
   Room3D.visitor?.talk(true);

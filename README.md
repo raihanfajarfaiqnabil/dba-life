@@ -341,3 +341,11 @@ Kebalikannya, **API key Gemini bersifat rahasia** dan hanya boleh disimpan di En
 - Dibuat penuh dengan kode (`dev/src/anime.js`): tubuh, wajah berekspresi, rambut per helai, busana sendiri, garis tepi khas anime.
 - Bisa diam, jalan, lari, duduk, melambai, berkedip, bicara.
 - Busananya menyatu dengan karakter, jadi menu ganti baju tidak berlaku untuk mereka.
+
+## Tahap 43: semua di kamar
+- Dunia luar (perumahan, kafe, kantor, mall, bianglala, mobil) dihapus. Game berlangsung di kamar saja.
+- Pintu terkunci permanen. Terbuka setelah semua misi bawaan di laptop selesai: karakter jatuh ke api (akhir cerita), lalu bisa "Hidup lagi". Data tidak dihapus.
+- Mabar di kamar (menu Mabar): undang teman, teman menekan Terima. Butuh akun email dan sudah berteman. Maksimal 4 teman.
+- Bu Rina, Pak Dimas, Sari, Nadia, Raka memakai tubuh realistis (dulu boneka kotak).
+- Celana lebar dibentuk dari badan (tidak ditumpuk), tanpa saku/jahitan lama; hijab berhenti di bahu; tas jadi tas kotak.
+- Menu utama dirampingkan: pintasan yang sudah ada di HUD, HP, atau laptop dihapus.

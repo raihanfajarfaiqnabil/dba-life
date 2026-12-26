@@ -68,7 +68,7 @@ const Room3D = (() => {
     plant:    { stand: [-1.62, -2.20], look: [-1.62, -2.95], label: 'Siram tanaman', act: 'plant', dur: 3, need: 'plant' },
     sleep:    { stand: [-1.96, 1.65], look: [-3.45, 1.65], label: 'Tidur', act: 'sleep' },
     wardrobe: { stand: [-3.10, -0.54], look: [-4.08, -0.54], label: 'Buka lemari & ganti outfit', act: 'wardrobe' },
-    outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Keluar rumah', act: 'outside' },
+    outside:  { stand: [-3.25, -1.85], look: [-4.45, -1.85], label: 'Pintu terkunci', act: 'outside' },
     sofa:     { stand: [4.25, 0.3], look: [4.25, -3.1], label: 'Sofa: duduk atau rebahan', act: 'sofa', need: 'sofa' },
     tvspot:   { stand: [3.1, -2.1], look: [4.25, -3.1], label: 'Nonton TV', act: 'watchTv', need: 'tv' },
     chairrest:{ stand: [1.25, -1.45], look: [0.25, -1.55], label: 'Duduk santai di kursi', act: 'chairRest' },
@@ -1708,6 +1708,8 @@ const Room3D = (() => {
       const rig = makeRig(shirtHex, hairHex, { gender: opts.gender, pants: 0x334155 });
       const badge = makeNameBadge(opts.name || 'Teman');
       rig.root.add(badge.sprite);
+      // tubuh realistis menggantikan boneka kotak
+      if (opts.look) window.Human?.attach(rig.root, rig, opts.look, { turn: Math.PI, style: () => opts.style || {}, userData: { act: 'visitor' } });
       rig.root.position.set(-4.35, 0, -1.95);
       rig.root.rotation.y = heading(1, 0);
       scene.add(rig.root);
@@ -1850,6 +1852,7 @@ const Room3D = (() => {
     if (!vis) return;
     const r = vis.rig, root = r.root;
     const px0 = root.position.x, pz0 = root.position.z, py0 = root.rotation.y;
+    r.actor?.play(vis.phase === 'entering' || vis.phase === 'leaving' ? 'walk' : vis.phase === 'seated' ? 'sit' : vis.talking ? 'talk' : 'idle', 1.4);
     r.upperG.position.y = 0.72 + Math.sin(t * 2.1 + 1.1) * 0.011;
     r.upperG.scale.y = 1 + Math.sin(t * 2.1 + 1.1) * 0.008;
     r.mouth.scale.set(1, 1, 1);
@@ -3121,7 +3124,7 @@ const Room3D = (() => {
       if (!sensorOn) { sway.yaw = 0; sway.pitch = 0; }
       return camMode;
     },
-    position: () => charG && { x: charG.position.x, z: charG.position.z, seated },
+    position: () => charG && { x: charG.position.x, z: charG.position.z, rot: charG.rotation.y, seated },
     orbit, toggle, setMood, openDoor, visitor, setWeather, getWeather
   };
 })();

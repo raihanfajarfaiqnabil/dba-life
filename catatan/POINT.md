@@ -165,3 +165,7 @@ Permintaan: tambah karakter anime di pilihan bawah, 3D dan baju dibuat sendiri (
 Dikerjakan: 7 karakter orisinal dewasa, terinspirasi gaya busana referensi.
 Tidak dibuat: tiruan karakter anime milik orang lain, karakter siswi, dada dibesarkan/terbuka, senjata.
 Keterbatasan: belum semirip gambar referensi; belum bisa ganti baju/atur wajah; sendi tanpa kulit menyatu; belum diuji di HP asli.
+
+## Tahap 43 (26 Des 2026)
+Permintaan: hapus luar ruangan dan kafe, mabar undang-terima di kamar, pintu terkunci sampai tamat lalu jatuh ke api, perbaiki tekstur/hijab/baju, rampingkan menu, ganti karakter senior.
+Keterbatasan: mabar baru diuji dengan database tiruan (belum dua HP asli); tiap pemain melihat dekorasi kamarnya sendiri; baju teman di mabar hanya garis besar.

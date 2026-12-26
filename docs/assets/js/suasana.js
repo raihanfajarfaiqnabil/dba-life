@@ -110,7 +110,7 @@
     const box = $('#mLap', $('#modal'))?.closest('.mbox');
     if (!box || box.querySelector('#mWarga')) return;
     const row = document.createElement('div'); row.className = 'row';
-    row.innerHTML = '<button id="mWarga" style="flex:1"><i class="fa-solid fa-users"></i> Warga & teman</button><button id="mStyle" style="flex:1"><i class="fa-solid fa-shirt"></i> Baju & badan</button><button id="mHouse" style="flex:1"><i class="fa-solid fa-house-chimney"></i> Gaya rumah</button>';
+    row.innerHTML = '<button id="mWarga" style="flex:1"><i class="fa-solid fa-users"></i> Warga & teman</button><button id="mStyle" style="flex:1"><i class="fa-solid fa-shirt"></i> Baju & badan</button>';
     box.firstElementChild.after(row);
     const m = $('#modal');
     row.querySelector('#mWarga').onclick = () => Warga.openPeople();
@@ -118,6 +118,5 @@
     lob.onclick = () => { m.hidden = true; if (World3D.isActive()) World3D.exit(); setTimeout(() => window.Lobby?.open(), 300); };
     row.append(lob);
     row.querySelector('#mStyle').onclick = () => { m.hidden = true; if (World3D.isActive()) World3D.exit(); setTimeout(() => Warga.openStyle(), 400); };
-    row.querySelector('#mHouse').onclick = () => openHouses();
   }).observe($('#modal'), { childList: true, subtree: true });
 })();

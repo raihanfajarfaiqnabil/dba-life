@@ -209,7 +209,7 @@
   /* Menu utama dikelompokkan, tidak ditampilkan sekaligus */
   const GROUPS = [
     ['Kerja & belajar', 'fa-briefcase', 'mLap mTutor mMat mVsc mFree mBills mInc mExam mDuel mErd mXampp mPma mHerd'],
-    ['Rumah & jalan', 'fa-house', 'mWard mDecor mFood mVis mOut'],
+    ['Kamar & karakter', 'fa-house', 'mWard mDecor mVis'],
     ['HP, toko & hiburan', 'fa-mobile-screen-button', 'mHp mYt mPriv mStore mRaie mPrem mIgPromo'],
     ['Pengaturan', 'fa-gear', 'mNet mFs mStory mGfx m3d mBgm mProf mSet']
   ];

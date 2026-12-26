@@ -80,9 +80,9 @@ window.Wardrobe = (() => {
   const BODY = [['h', 'Tinggi', .9, 1.1], ['w', 'Langsing ↔ gemuk', .86, 1.45], ['a', 'Lengan', .85, 1.22], ['l', 'Besar kaki', .88, 1.18], ['j', 'Panjang kaki', .9, 1.14], ['k', 'Besar kepala', .9, 1.12]];
 
   const PRESETS = {
-    fafa: { lip: '#b8435a', blush: '1', glow: '1', alis: '1', face: { tirus: .5, mata: .3 }, outfit: 'fafa', soft: 1, pants: 'lebar', hijab: 'drape', hijabColor: '#cdbaa9', acc: ['kacamata_bening', 'jam', 'tas'], tas: 'krem', skin: '1.1,1.08,1.06' },
-    fuli: { lip: '#d9727e', blush: '1', glow: '1', alis: '1', face: { tirus: .5, mata: .35 }, outfit: 'fuli', soft: 1, pants: 'lebar', hijab: 'drape', lengan: 'lonceng', hijabColor: '#ebe3dd', acc: ['tas'], tas: 'kepang', skin: '1.1,1.08,1.06' },
-    feye: { lip: '#d9727e', blush: '1', glow: '2', face: { tirus: .45, mata: .3 }, outfit: 'feye', soft: 1, pants: 'lebar', tunik: 1, hijab: 'drape', hijabColor: '#e9e8ef', acc: ['kacamata_tebal', 'kalung', 'tas'], tas: 'rantai', skin: '1.1,1.08,1.06' }
+    fafa: { lip: '#b8435a', blush: '1', glow: '1', alis: '1', face: { tirus: .5, mata: .3 }, outfit: 'fafa', soft: 1, pants: 'lebar', hijab: 'drape', hijabColor: '#cdbaa9', acc: ['kacamata_bening', 'jam'], tas: 'krem', skin: '1.1,1.08,1.06' },
+    fuli: { lip: '#d9727e', blush: '1', glow: '1', alis: '1', face: { tirus: .5, mata: .35 }, outfit: 'fuli', soft: 1, pants: 'lebar', hijab: 'drape', lengan: 'lonceng', hijabColor: '#ebe3dd', acc: [], tas: 'kepang', skin: '1.1,1.08,1.06' },
+    feye: { lip: '#d9727e', blush: '1', glow: '2', face: { tirus: .45, mata: .3 }, outfit: 'feye', soft: 1, pants: 'lebar', tunik: 1, hijab: 'drape', hijabColor: '#e9e8ef', acc: ['kacamata_tebal', 'kalung'], tas: 'rantai', skin: '1.1,1.08,1.06' }
   };
   const images = {};
   const image = src => images[src] ||= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -95,7 +95,7 @@ window.Wardrobe = (() => {
     return { 60: style.top ? S(style.top) : o[2], 120: style.bottom ? S(style.bottom) : o[3], 180: style.shoes ? S(style.shoes) : o[4], 240: style.sock ? S(style.sock) : o[5] };
   }
 
-  async function bodyTexture(id, base, style) {
+  async function bodyTexture(id, base, style, legTris) {
     const map = parts(style), size = 1024;
     const c = document.createElement('canvas'); c.width = c.height = size;
     const g = c.getContext('2d', { willReadFrequently: true });
@@ -104,7 +104,15 @@ window.Wardrobe = (() => {
     const mask = g.getImageData(0, 0, size, size).data;
     g.imageSmoothingEnabled = true; g.clearRect(0, 0, size, size); g.drawImage(base, 0, 0, size, size);
     const img = g.getImageData(0, 0, size, size), d = img.data;
-    const code = i => Math.round(mask[i] / 20) * 20;
+    // celana lebar: kulit kaki yang terbuka pada model ikut dicat sebagai celana
+    let legPx = null;
+    if (legTris) {
+      const lc = document.createElement('canvas'); lc.width = lc.height = size;
+      const lg = lc.getContext('2d', { willReadFrequently: true }); lg.fillStyle = lg.strokeStyle = '#fff'; lg.lineWidth = 3; lg.beginPath();
+      for (const [a, b, c2, d2, e, f] of legTris) { lg.moveTo(a * size, b * size); lg.lineTo(c2 * size, d2 * size); lg.lineTo(e * size, f * size); lg.closePath(); }
+      lg.fill(); lg.stroke(); legPx = lg.getImageData(0, 0, size, size).data;
+    }
+    const code = i => { const k = Math.round(mask[i] / 20) * 20; return legPx?.[i] > 120 && (k === 20 || k === 240) ? 120 : k; };
     const sum = {}, cnt = {}, pat = {};
     for (let i = 0; i < d.length; i += 16) { const k = code(i); sum[k] = (sum[k] || 0) + lum(d[i], d[i + 1], d[i + 2]); cnt[k] = (cnt[k] || 0) + 1; }
     for (const k of [60, 120, 180, 240]) {
@@ -115,6 +123,12 @@ window.Wardrobe = (() => {
     }
     const flat = {}; for (const k of [60, 120, 180, 240]) if (map[k] && !map[k].p) flat[k] = rgb(map[k].c);
     const tone = style.skin ? style.skin.split(',').map(Number) : null;
+    // terang-gelap yang sudah diburamkan: lipatan besar tetap ada, saku/kancing/jahitan lama hilang
+    const sm = document.createElement('canvas'); sm.width = sm.height = 48;
+    sm.getContext('2d').drawImage(base, 0, 0, 48, 48);
+    const soft = document.createElement('canvas'); soft.width = soft.height = size;
+    const sg = soft.getContext('2d', { willReadFrequently: true }); sg.drawImage(sm, 0, 0, size, size);
+    const blur = sg.getImageData(0, 0, size, size).data;
     for (let i = 0; i < d.length; i += 4) {
       const k = code(i);
       if (k === 20) { if (tone) { d[i] *= tone[0]; d[i + 1] *= tone[1]; d[i + 2] *= tone[2]; } continue; }
@@ -122,7 +136,8 @@ window.Wardrobe = (() => {
       if (!col && !pat[k]) continue;
       // terang-gelap asli dipertahankan supaya lipatan kain tetap terlihat
       let s = Math.max(.35, Math.min(1.35, .25 + .75 * lum(d[i], d[i + 1], d[i + 2]) / (sum[k] / cnt[k] || 128)));
-      if (style.soft) s = .82 + .18 * s;   // kain polos: kerah/ritsleting bawaan disamarkan
+      if (k === 120 && legTris) s = 1;
+      else if (style.soft || k === 120) s = .9 + .1 * Math.max(.6, Math.min(1.3, lum(blur[i], blur[i + 1], blur[i + 2]) / (sum[k] / cnt[k] || 128)));
       const px = (i / 4) % size, py = (i / 4 / size) | 0;   // anyaman benang
       s *= 1 + (((px >> 1) + (py >> 1)) % 2 ? .055 : -.055) + ((Math.imul(i, 2654435761) >>> 28) - 7.5) * .006;
       if (col) { d[i] = col[0] * s; d[i + 1] = col[1] * s; d[i + 2] = col[2] * s; }
@@ -142,6 +157,18 @@ window.Wardrobe = (() => {
     }
     g.putImageData(img, 0, 0);
     return c;
+  }
+  const legged = style => style.pants === 'lebar' && !style.skirt;
+  function legUV(actor) {
+    const legs = actor.rest?.legs; if (!legs) return null;
+    const out = [], m = legs.unbind.clone().invert(), v = new window.THREE.Vector3(), mid = (legs.lt.x + legs.rt.x) / 2;
+    actor.group.traverse(o => {
+      if (!o.isSkinnedMesh || !/body$/.test((o.userData.base || o.material).name)) return;
+      const g = o.userData.narrow || o.geometry, p = g.attributes.position, uv = g.attributes.uv, ix = g.index.array;
+      const inside = i => { v.fromBufferAttribute(p, i).applyMatrix4(m); return v.y < legs.lt.y + .1 && v.y > legs.foot.y + .02 && Math.abs(v.x - mid) < .3; };
+      for (let i = 0; i < ix.length; i += 3) if (inside(ix[i]) && inside(ix[i + 1]) && inside(ix[i + 2])) out.push([0, 1, 2].flatMap(k => [uv.getX(ix[i + k]), uv.getY(ix[i + k])]));
+    });
+    return out;
   }
   async function texture(key, make) {
     if (!cache.has(key)) {
@@ -168,6 +195,30 @@ window.Wardrobe = (() => {
   }
 
   const ease = v => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+  function flare(actor, on) {
+    const legs = actor.rest?.legs;
+    if (!legs) return;
+    actor.group.traverse(o => {
+      if (!o.isSkinnedMesh || actor.cloth?.includes(o) || /opacity|head/.test(o.material.name)) return;
+      const full = o.userData.narrow ||= o.geometry;
+      if (!on) { o.geometry = full; return; }
+      if (o.userData.wide) { o.geometry = o.userData.wide; return; }
+      const geo = full.clone(), p = geo.attributes.position, m = legs.unbind.clone().invert(), v = new window.THREE.Vector3();
+      const mid = (legs.lt.x + legs.rt.x) / 2;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(m);
+        const top = legs.lt.y + .02, low = legs.foot.y + .075;
+        if (v.y > top || v.y < low || Math.abs(v.x - mid) > .3) continue;
+        const leg = v.x > mid === legs.lt.x > mid ? legs.lt : legs.rt, k = ease((top - v.y) / .24), t = (top - v.y) / (top - low);
+        const dx = v.x - leg.x, dz = v.z - (leg.z + (legs.foot.z - leg.z) * t), r = Math.hypot(dx, dz) || 1e-4;
+        const want = .086 + .014 * t, f = 1 + (want / r - 1) * k;
+        v.x += dx * (f - 1); v.z += dz * (f - 1);
+        if (leg.x > mid) v.x = Math.max(v.x, mid + .004); else v.x = Math.min(v.x, mid - .004);
+        v.applyMatrix4(legs.unbind); p.setXYZ(i, v.x, v.y, v.z);
+      }
+      geo.computeVertexNormals(); o.geometry = o.userData.wide = geo;
+    });
+  }
   // warna titik dipakai sebagai bayangan lipatan
   function shade(geo, f) {
     const n = geo.attributes.position.count, c = new Float32Array(n * 3);
@@ -336,7 +387,7 @@ window.Wardrobe = (() => {
     // tiap lingkaran kain berbentuk elips halus yang cukup besar untuk melewati badan, lalu menggantung lurus
     const NU = 96, NV = 32, fr = [], bk = [], rxs = [];
     for (let j = 0; j <= NV; j++) {
-      const v = j / NV, rx = .066 + .128 * Math.min(1, v * 1.5) - .012 * v, hi = n.y + .068 - (len + .018) * v, lo = hi - .06 * v;
+      const v = j / NV, rx = .066 + .1 * Math.min(1, v * 1.4), hi = n.y + .068 - (len + .018) * v, lo = hi - .06 * v;
       let f = .074 + .034 * v, r = .07 + .04 * v;
       for (const [x, y, z] of rest.skin) {
         const q = (x - n.x) / rx;
@@ -350,7 +401,8 @@ window.Wardrobe = (() => {
     const front = drape(fr), rear = drape(bk), dark = [];
     const cape = grid(NU, NV, (u, v) => {
       const j = Math.round(v * NV), th = u * 6.283, c = Math.cos(th), f = Math.max(0, c);
-      const y = n.y + .068 - (len + .018) * v - .05 * v * f - .045 * v * v * Math.sin(th) ** 2 - .045 * v ** 3 * Math.max(0, Math.cos(th - .75)) ** 6;
+      const side = Math.sin(th) ** 2, drop = (len + .05) * (1 - side) + .15 * side + (c > 0 ? .055 * f * (1 + (hj.panjang || 0)) : 0);
+      const y = n.y + .068 - drop * v;
       const wave = Math.sin(v * 19 + th * 3 + .8 * Math.sin(th * 2)) * .65 + Math.sin(th * 14 + v * 5) * .35 * v, amp = Math.min(1, v * 3) * (1 - .55 * v * v * v);
       dark.push(1 - .2 * Math.max(0, -wave) * amp);
       const ex = rxs[j] * Math.sin(th), ez = (c > 0 ? front[j] : rear[j]) * c, q = 1 + .0065 * wave * amp / Math.hypot(ex, ez);
@@ -358,19 +410,6 @@ window.Wardrobe = (() => {
     });
     shade(cape.geometry, i => dark[i]);
     put(cape, spine, zero); Rias.wind(cape, i => (Math.floor(i / (NU + 1)) / NV) ** 3, .0035);
-    if (type !== 'drape' && type !== 'pashmina') return;
-    const top = n.y - .09, end = rest.legs ? rest.legs.pelvis.y + .02 : n.y - .5, NT = 34;
-    const cover = y => { let z = -9; for (let j = 0; j <= NV; j++) if (Math.abs(n.y + .068 - (len + .068) * j / NV - y) < .025) z = Math.max(z, zc + front[j] * .96); return z; };
-    const depth = smoothen(smoothen(Array.from({ length: NT + 1 }, (_, j) => {
-      const y = top + (end - top) * j / NT;
-      return Math.max(cover(y) - .012, surface(rest, .02, y), surface(rest, .045, y), surface(rest, .07, y));
-    })));
-    const tail = grid(16, NT, (u, v) => {
-      const y = top + (end - top) * v, w = .06 + .03 * v, x = .032 + .02 * v + (u - .5) * w;
-      return [x, y, depth[Math.round(v * NT)] + .026 + .006 * Math.sin(u * 11) * (.3 + v) - .008 * (2 * u - 1) ** 2];
-    });
-    shade(tail.geometry, i => 1 - .17 * Math.max(0, -Math.sin((i % 17) / 16 * 11)));
-    put(tail, spine, zero); Rias.wind(tail, i => (Math.floor(i / 17) / NT) ** 1.6, .011);
   }
   function watch(actor, mat, put) {
     const T = window.THREE, arm = bone(actor.group, 'L_Forearm'), w = actor.rest.wrist;
@@ -391,8 +430,9 @@ window.Wardrobe = (() => {
     if (!spine || !rest.legs || !rest.inv.get(spine)) return;
     const kind = style.tas || 'krem', leather = mat(kind === 'kepang' ? '#101014' : '#eee8df', { roughness: .45 }), gold = mat('#d9c28a', { roughness: .25, metalness: .9 });
     const cx = -.205, y0 = rest.legs.pelvis.y + .09, sh = rest.neck.y - .055, zero = new T.Vector3();
-    const body = new T.Mesh(new T.SphereGeometry(1, 28, 18), leather); body.scale.set(.052, .078, .105); put(body, spine, new T.Vector3(cx, y0 - .03, rest.neck.z - .01));
-    const flap = new T.Mesh(new T.SphereGeometry(1, 28, 12, 0, 6.283, 0, 1.45), leather); flap.scale.set(.058, .07, .11); put(flap, spine, new T.Vector3(cx, y0 - .018, rest.neck.z - .01));
+    const rounded = (x, y, z, r) => { const g = new T.BoxGeometry(x, y, z, 6, 6, 6), q = g.attributes.position, v = new T.Vector3(), c = new T.Vector3(); for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i); c.set(Math.max(r - x / 2, Math.min(x / 2 - r, v.x)), Math.max(r - y / 2, Math.min(y / 2 - r, v.y)), Math.max(r - z / 2, Math.min(z / 2 - r, v.z))); v.sub(c).setLength(r).add(c); q.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; };
+    const body = new T.Mesh(rounded(.062, .14, .19, .022), leather); put(body, spine, new T.Vector3(cx, y0 - .03, rest.neck.z - .01));
+    const flap = new T.Mesh(rounded(.07, .06, .196, .016), leather); put(flap, spine, new T.Vector3(cx, y0 + .02, rest.neck.z - .01));
     put(new T.Mesh(new T.BoxGeometry(.008, .018, .022), gold), spine, new T.Vector3(cx - .058, y0 - .02, rest.neck.z - .01));
     const x = -.115, pts = [new T.Vector3(cx + .01, y0 + .04, rest.neck.z + .045)];
     for (const k of [.25, .5, .75]) { const y = y0 + .04 + (sh - y0 - .04) * k, px = cx + (x - cx) * k; pts.push(new T.Vector3(px, y, surface(rest, px, y) + .024)); }
@@ -414,6 +454,7 @@ window.Wardrobe = (() => {
   function skirt(actor, style) {
     const T = window.THREE, g = actor.group;
     actor.cloth?.forEach(m => { m.parent?.remove(m); m.geometry.dispose(); }); actor.cloth = [];
+    flare(actor, style.pants === 'lebar' && !style.skirt);
     if (actor.id[0] !== 'f') return;
     let body = null; g.traverse(o => { if (!body && o.isSkinnedMesh) body = o; });
     const legs = actor.rest?.legs;
@@ -461,16 +502,6 @@ window.Wardrobe = (() => {
         const y = lerp(top, end, u), down = smooth((top - y) / (top - hip.y + .06)), flare = smooth((hip.y - y) / (hip.y - end));
         return [y, mid, z0, .128 + .047 * down + (.035 + big) * flare, .097 + .045 * down + (.05 + big) * flare, (.035 + big * .5) * flare];
       }, cloth(gamis ? P_[60] || o[2] || bottom : bottom), 0, 30, 72);
-    } else if (style.pants === 'lebar') {
-      const m = cloth(bottom), top = legs.pelvis.y + .09, crotch = hip.y - .085;
-      tube(u => { const y = lerp(top, crotch, u), d = smooth(u * 1.6); return [y, mid, z0, .128 + .05 * d, .1 + .045 * d]; }, m, 0, 14);
-      for (const [h, side] of [[hip, 1], [legs.rt, -1]]) {
-        const sx = Math.sign(h.x - mid);
-        tube(u => {
-          const y = lerp(hip.y - .04, foot.y - .015, u);
-          return [y, mid + sx * lerp(.084, .108, u), lerp(z0, foot.z + .025, smooth(u)), lerp(.092, .098, u), lerp(.128, .11, u)];
-        }, m, side);
-      }
     }
     if (style.lengan === 'lonceng') {
       const m = cloth(P_[60] || o[2] || bottom);
@@ -536,7 +567,7 @@ window.Wardrobe = (() => {
     extras(actor, style);
     skirt(actor, style);
     const meshes = []; actor.group.traverse(o => { if (o.isSkinnedMesh) meshes.push(o); });
-    const p = parts(style), recolor = style.skin || style.tato || Object.values(p).some(Boolean);
+    const p = parts(style), recolor = style.skin || style.tato || legged(style) || Object.values(p).some(Boolean);
     const hairTint = style.rambut ? new window.THREE.Color(style.rambut).multiplyScalar(1.6) : null;
     for (const mesh of meshes) {
       const base = mesh.userData.base ||= mesh.material;
@@ -547,12 +578,12 @@ window.Wardrobe = (() => {
       if (!kind) continue;
       if ((kind === 'body' && !recolor) || (kind === 'head' && !style.skin && !Rias.painted(style))) { mesh.material = base; continue; }
       try {
-        const id = kind === 'body' ? [style.outfit, style.top, style.bottom, style.shoes, style.sock, style.skin, style.tato, style.soft].join(';') : Rias.headStyle(style);
+        const id = kind === 'body' ? [style.outfit, style.top, style.bottom, style.shoes, style.sock, style.skin, style.tato, style.soft, legged(style)].join(';') : Rias.headStyle(style);
         const tex = await texture(`${actor.id}|${kind}|${id}`, () => kind === 'body'
-          ? bodyTexture(actor.id, base.map.image, style).then(c => Rias.paintBody(actor, c, style))
+          ? bodyTexture(actor.id, base.map.image, style, legged(style) ? legUV(actor) : null).then(c => Rias.paintBody(actor, c, style))
           : Rias.paintHead(actor, headTexture(base.map.image, style.skin || '1,1,1'), style));
         if (actor.styleKey !== key) return;
-        const m = base.clone(); m.map = tex; if (kind === 'head' && style.glow === '2') { m.roughness = .48; } mesh.material = m;
+        const m = base.clone(); m.map = tex; if (kind === 'head' && style.glow === '2') { m.roughness = .48; } if (kind === 'body' && legged(style) && m.normalScale) m.normalScale.multiplyScalar(.35); mesh.material = m;
       } catch (e) { console.warn('motif', e); }
     }
   }
