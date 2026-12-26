@@ -299,3 +299,11 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Raipee (HP, juga dibuka dari panel dekorasi laptop): perabot, bingkai foto dari Galeri, rak buku, lampu, hiasan. Diantar ke depan pintu.
 - Barang bisa digeser, diputar, pindah dinding, disimpan, dijual. Cat, lantai, dan renovasi warna furnitur.
 - Foto hanya disimpan di perangkat ini, tidak ikut Firebase.
+
+## Tahap 62 (27 Des 2026) — keseharian
+- Buku bisa dipilih dan dibaca (ada teks halamannya); kursi ditarik, diputar, lalu dikembalikan.
+- Kopi di meja kerja bisa diminum. Saat duduk ada tombol Bersandar.
+- Panel obrolan dan kegiatan tembus pandang dan bisa digeser.
+- Lemari langsung membuka layar ganti baju, tutup kembali ke kamar.
+- Mandi (18+): genangan yang tersedot, gayung, sabun, sampo, skincare. Wastafel: skincare dan tisu.
+- Belum: animasi benda untuk buang air (tertutup pintu), dan uji di HP asli serta suara.

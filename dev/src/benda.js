@@ -46,7 +46,7 @@ window.Benda = (() => {
     ACT.wcKloset = () => menu('Kloset', [['fa-droplet', 'Buang air kecil', () => Kamar3.pakai('bak')], ['fa-toilet', 'Buang air besar', () => Kamar3.pakai('bab')]]);
     ACT.wcShower = () => menu('Shower', [['fa-shower', 'Mandi', () => Kamar3.pakai('mandi')], ['fa-temperature-half', k().panas ? 'Ganti air dingin' : 'Nyalakan pemanas', ubah(w => { w.panas = !w.panas; }, () => k().panas ? 'Pemanas air menyala.' : 'Air dingin.')]]);
     ACT.wcKran = () => menu(`Ember ${Math.round(k().air * 100)}%`, [['fa-faucet', k().kran ? 'Matikan kran' : 'Buka kran', ubah(w => { w.kran = !w.kran; if (w.kran) Kamar3.bunyiAir(6, .06); })], ['fa-hand-holding-droplet', 'Gayung air', () => { if (k().air < .15) return kata('Embernya kosong. Buka kran dulu.'); k().air -= .15; save(); Room3D.hadap(5.2, 4.2); Room3D.gaya('elusKucing', 2); Kamar3.bunyiAir(1.5, .16); }]]);
-    ACT.wcWastafel = () => menu('Wastafel', [['fa-hands-bubbles', 'Cuci tangan', () => Kamar3.pakai('cuci')], ['fa-tooth', 'Sikat gigi', () => Kamar3.pakai('sikat')]]);
+    ACT.wcWastafel = () => menu('Wastafel', [['fa-hands-bubbles', 'Cuci tangan', () => Kamar3.pakai('cuci')], ['fa-tooth', 'Sikat gigi', () => Kamar3.pakai('sikat')], ['fa-jar', 'Pakai skincare', () => Kamar3.pakai('skincare')], ['fa-toilet-paper', 'Ambil tisu dan lap', () => Kamar3.pakai('tisu')]]);
     ACT.wcLampu = ubah(w => { w.lampu = !w.lampu; }, () => `Lampu kamar mandi ${k().lampu ? 'menyala' : 'mati'}.`);
     ACT.wcPanas = ubah(w => { w.panas = !w.panas; }, () => `Pemanas air ${k().panas ? 'menyala' : 'mati'}.`);
     ACT.wcPintu = ubah(w => { w.pintu = !w.pintu; });

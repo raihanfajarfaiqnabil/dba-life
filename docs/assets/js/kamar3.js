@@ -176,17 +176,20 @@ window.Kamar3 = (() => {
   // juga dipakai saat mandi dibatalkan di tengah jalan: kembalikan baju dan kamera
   function rapikanAkhir() {
     if (gantungan) { scene.remove(gantungan); gantungan = null; }
-    handuk(false); Room3D.sorot(null); Room3D.skinPlayer();
+    handuk(false); window.Harian?.lepasAlat(); Room3D.sorot(null); Room3D.skinPlayer();
   }
   function langkahTerlihat(spa) {
     const air = () => bunyiAir(3.2, .16), nyiram = on => () => { privat.jenis = on ? 'mandi' : 'spa'; };
     const busaDiBadan = u => goyang(u);
     return [
       L('Lepas hijab, sepatu, kaos kaki; ganti kimono handuk', 'fa-shirt', 2.2, () => { kain(); layarGelap(() => { kimono(); gantung(); }); }),
-      L('Guyur dari shower', 'fa-shower', 3.5, () => { privat.jenis = 'mandi'; air(); }, null, nyiram(false)),
-      L('Keramas pakai sampo', 'fa-pump-soap', 4.5, () => { gelembung(true); Room3D.gaya('hati', 4.5); aktorku()?.emote?.('tawa', 4); }, busaDiBadan),
+      L('Guyur dari shower', 'fa-shower', 3.5, () => { privat.jenis = 'mandi'; air(); window.Harian?.genangan(5.6, 3.1, 7); }, null, nyiram(false)),
+      L('Guyur pakai gayung', 'fa-hand-holding-droplet', 3.2, () => { privat.jenis = 'spa'; bunyiAir(2.4, .18); window.Harian?.pakaiAlat('gayung', 'kepala', 3.2); window.Harian?.genangan(5.6, 3.1, 6); }),
+      L('Sabuni badan', 'fa-soap', 3.6, () => { kain(); gelembung(true); window.Harian?.pakaiAlat('sabun', 'badan', 3.6); }, busaDiBadan),
+      L('Keramas pakai sampo', 'fa-pump-soap', 4.5, () => { gelembung(true); window.Harian?.pakaiAlat('sampo', 'kepala', 4.5); aktorku()?.emote?.('tawa', 4); }, busaDiBadan),
       L('Bilas sampai bersih', 'fa-shower', 3.5, () => { privat.jenis = 'mandi'; air(); }, busaDiBadan, () => { privat.jenis = 'spa'; gelembung(!!spa); }),
       L('Bungkus rambut pakai handuk', 'fa-wind', 2.6, () => { kain(); handuk(true); aktorku()?.emote?.('senyum', 3); }),
+      L('Pakai skincare', 'fa-jar', 3.4, () => { gelembung(false); window.Harian?.pakaiAlat('krim', 'wajah', 3.4); aktorku()?.emote?.('senyum', 3); }),
       L('Pakai baju bersih', 'fa-shirt', 2.2, () => { kain(); gelembung(false); layarGelap(() => { handuk(false); if (gantungan) { scene.remove(gantungan); gantungan = null; } Room3D.skinPlayer(); }); })
     ];
   }
@@ -207,7 +210,12 @@ window.Kamar3 = (() => {
     const tampil = jenis === 'mandi' && P.age >= 18;
     try {
       await jalanKe(3.85, 3.62); await jalanKe(4.95, 3.55);
-      if (jenis === 'cuci' || jenis === 'sikat') {
+      if (jenis === 'skincare' || jenis === 'tisu') {
+        await jalanKe(4.82, 3.05); Room3D.hadap(4.82, 2.5); await tunggu(300);
+        window.Harian?.pakaiAlat(jenis === 'tisu' ? 'tisu' : 'krim', jenis === 'tisu' ? 'ambil' : 'wajah', 3.5); await tunggu(3800);
+        if (jenis === 'skincare') { window.Harian?.pakaiAlat('tisu', 'wajah', 2.5); await tunggu(2700); }
+        window.say?.(jenis === 'tisu' ? 'Tisunya diambil, tangan dilap.' : 'Skincare beres. Wajah terasa segar.'); P.focus = Math.min(100, P.focus + 4);
+      } else if (jenis === 'cuci' || jenis === 'sikat') {
         await jalanKe(4.82, 3.05); Room3D.hadap(4.82, 2.5); Room3D.gaya(jenis === 'cuci' ? 'cuci' : 'sikat', 5); bunyiAir(4, .07); await tunggu(5200);
         window.say?.(jenis === 'cuci' ? 'Tangan bersih.' : 'Gigi bersih, napas segar.'); P.focus = Math.min(100, P.focus + 3);
       } else {
