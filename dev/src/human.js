@@ -63,7 +63,7 @@ window.Human = (() => {
       const dir = v => b.parent.worldToLocal(at.clone().add(v.applyQuaternion(wq))).sub(zero);
       face[n] = { b, base: b.position.clone(), x: dir(new T.Vector3(n[0] === 'R' ? -1 : 1, 0, 0)), y: dir(new T.Vector3(0, 1, 0)), z: dir(new T.Vector3(0, 0, 1)) };
     }
-    let mood = null, until = 0, ngomong = 0, clock = Math.random() * 4, crouched = 0;
+    let mood = null, until = 0, ngomong = 0, mangap = 0, clock = Math.random() * 4, crouched = 0;
     const move = (n, out, up, fwd) => { const f = face[n]; if (f) f.b.position.addScaledVector(f.x, out).addScaledVector(f.y, up).addScaledVector(f.z, fwd); };
     function express(dt) {
       clock += dt;
@@ -79,7 +79,7 @@ window.Human = (() => {
         if (m === 'sedih') { move(s + 'InnerEyebrow', 0, .0055, 0); move(s + 'MouthCorner', 0, -.0045, 0); }
       }
       if (m === 'cium') { move('MUpperLip', 0, 0, .005); move('MBottomLip', 0, .001, .005); }
-      const open = m === 'kaget' ? .011 : performance.now() < ngomong || actor.anim === 'talk' && window.speechSynthesis?.speaking ? .0065 * Math.abs(Math.sin(clock * 11)) : 0;
+      const open = m === 'kaget' || performance.now() < mangap ? .012 : performance.now() < ngomong || actor.anim === 'talk' && window.speechSynthesis?.speaking ? .0065 * Math.abs(Math.sin(clock * 11)) : 0;
       if (open) { move('MJaw', 0, -open * .6, 0); move('MBottomLip', 0, -open, 0); }
     }
     function squat(dt) {
@@ -98,6 +98,7 @@ window.Human = (() => {
     }
     const actor = Object.assign(base, {
       hand: group.getObjectByName('Bip01_R_Hand'),
+      mangap(secs = .5) { mangap = performance.now() + secs * 1000; },
       bicara(secs = 3) { ngomong = performance.now() + secs * 1000; },
       emote(name, secs = 2) { mood = name; until = performance.now() + secs * 1000; },
       play(name, speed = 1) {

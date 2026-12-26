@@ -28,7 +28,7 @@ window.Benda = (() => {
       menu('Sofa', [['fa-couch', 'Duduk', () => Room3D.rest('watch', 'sofa')], ['fa-bed', 'Rebahan', () => Room3D.rest('lie', 'sofa')], ['fa-tv', 'Remote TV', () => Tivi.remote()],
         ['fa-user-group', `Duduk bareng ${nama()}`, () => { Room3D.rest('watch', 'sofa'); setTimeout(() => { Room3D.adeganKakak('ngobrol', 20); kata(`${nama()}: Sini, cerita. Hari ini bagaimana?`); setTimeout(() => Bareng.buka(), 1200); }, 600); }]]);
     };
-    ACT.cook = () => menu('Dapur', [['fa-fire-burner', 'Masak', () => asli.cook()], ['fa-mug-hot', 'Seduh kopi', () => asli.coffee()], ['fa-hands-bubbles', 'Cuci piring', () => { Room3D.jalanKe('cook', () => { Room3D.hadap(5.96, .4); Room3D.gaya('cuci', 5); Kamar3.bunyiAir(4, .07); setTimeout(() => kata('Piring bersih.'), 5000); }); }]]);
+    ACT.cook = () => menu('Dapur', [['fa-fire-burner', 'Masak', () => asli.cook()], ['fa-mug-hot', 'Seduh kopi sendiri', () => Dapur.kopi()], ['fa-mug-saucer', `Seduh bareng ${nama()}`, () => Dapur.kopi({ auto: true })], ['fa-mug-hot', 'Ambil kopi cepat', () => asli.coffee()], ['fa-utensils', `${nama()} masak, makan bareng`, () => Dapur.masakBareng()], ['fa-hands-bubbles', 'Cuci piring', () => { Room3D.jalanKe('cook', () => { Room3D.hadap(5.96, .4); Room3D.gaya('cuci', 5); Kamar3.bunyiAir(4, .07); setTimeout(() => kata('Piring bersih.'), 5000); }); }]]);
     ACT.gorden = () => menu('Jendela', [['fa-window-maximize', P.gorden ? 'Buka gorden' : 'Tutup gorden', () => Alam.tarik()], ['fa-mountain-sun', 'Lihat pemandangan desa', () => Kamar3.keTeras()], ['fa-cloud-sun', 'Ganti waktu', () => { P.jamAsli = false; Jendela.next(); }]]);
     ACT.jendela = ACT.gorden;
     ACT.jamDinding = () => menu(`Sekarang ${new Date().toLocaleTimeString('id-ID')}`, [['fa-clock', P.jamAsli === false ? 'Waktu game ikut jam asli' : 'Bebaskan waktu game', () => { P.jamAsli = P.jamAsli === false; save(); window.toast?.(P.jamAsli === false ? 'Waktu game berjalan sendiri.' : 'Siang dan malam di game mengikuti jam asli.'); }], ['fa-cloud-sun', 'Lompat pagi/siang/sore/malam', () => { P.jamAsli = false; Jendela.next(); }]]);
@@ -51,6 +51,7 @@ window.Benda = (() => {
     ACT.wcPintu = ubah(w => { w.pintu = !w.pintu; });
     ACT.proyektor = () => Film.buka();
     ACT.gaya = gaya;
+    ACT.coffee = () => menu('Kopi', [['fa-mug-hot', 'Seduh sendiri (tuang, gula, air, aduk)', () => Dapur.kopi()], ['fa-bolt', 'Ambil cepat', () => asli.coffee()]]);
   }
 
   // jongkok ada gunanya: cari barang jatuh di kolong, atau elus kucing

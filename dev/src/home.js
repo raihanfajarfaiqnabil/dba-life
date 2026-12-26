@@ -55,7 +55,7 @@
     if (typeof World3D !== 'undefined' && World3D.isActive()) World3D.exit();
     if ($('#os').style.display === 'block') showOS(false);
     tick(12, 10, 6, o.food); save(); beep('ok');
-    setTimeout(() => { Room3D.perform('mie'); say('Mie ayamnya masih hangat. Selamat makan!'); }, 300);
+    setTimeout(() => { say('Mie ayamnya masih hangat. Ketuk untuk menyuap.'); Dapur.mie(); }, 300);
   };
   const startOrder = ([name, cost, food]) => {
     if (order) return toast('Masih ada pesanan di jalan.', true);

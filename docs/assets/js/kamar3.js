@@ -122,8 +122,21 @@ window.Kamar3 = (() => {
   const tunggu = ms => new Promise(r => setTimeout(r, ms));
   async function jalanKe(x, z) { Room3D.setState('walk', { x, z }); for (let i = 0; i < 60; i++) { await tunggu(200); const p = Room3D.position(); if (p && Math.hypot(p.x - x, p.z - z) < .3) return; } }
   let sibuk = false;
-  const JENIS = { bak: [6, 'Lega.', 'Pintu ditutup.'], bab: [10, 'Lega sekali. Jangan lupa cuci tangan.', 'Pintu ditutup. Butuh waktu sebentar.'], mandi: [11, 'Segar! Badan wangi lagi.', 'Pintu ditutup. Byur byur...'] };
-  async function pakai(jenis) {
+  const flush = () => bunyiAir(2.6, .22), kain = () => bunyiAir(.5, .04);
+  const busa = [];
+  function gelembung(on) {
+    if (on && !busa.length) for (let i = 0; i < 26; i++) { const b = new T.Mesh(new T.SphereGeometry(.035 + (i % 3) * .012, 10, 8), new T.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .55, roughness: .05 })); scene.add(b); busa.push(b); }
+    busa.forEach(b => { b.visible = on; });
+  }
+  const goyang = u => busa.forEach((b, i) => { const p = (u * 1.5 + i / 26) % 1; b.position.set(5.6 + Math.sin(i * 4) * .7, 1.3 + p * 1.1, 3.5 + Math.cos(i * 3) * .65); b.visible = p < .9; });
+  const L = (t, ikon, detik, mulai, gerak, akhir) => ({ t, ikon, detik, mulai, gerak, akhir });
+  const LANGKAH = {
+    bak: () => [L('Buka celana, jongkok/duduk', 'fa-shirt', 1.6, kain), L('Buang air kecil', 'fa-droplet', 3, () => bunyiAir(2.4, .05)), L('Bersihkan pakai air', 'fa-hand-holding-droplet', 2.2, () => bunyiAir(1.8, .14)), L('Siram kloset', 'fa-toilet', 2.8, flush), L('Keringkan pakai tisu', 'fa-toilet-paper', 1.8, kain), L('Pakai celana lagi', 'fa-shirt', 1.6, kain)],
+    bab: () => [L('Buka celana, duduk di kloset', 'fa-shirt', 1.6, kain), L('Buang air besar', 'fa-toilet', 5, () => window.Suara?.napas(.7)), L('Cebok pakai air', 'fa-hand-holding-droplet', 3, () => bunyiAir(2.6, .16)), L('Siram kloset', 'fa-toilet', 3, flush), L('Lap pakai tisu', 'fa-toilet-paper', 2.2, kain), L('Siram sekali lagi', 'fa-faucet', 2.6, flush), L('Pakai celana lagi', 'fa-shirt', 1.6, kain)],
+    mandi: () => [L('Gantung baju, ambil handuk', 'fa-shirt', 1.8, kain), L('Guyur badan', 'fa-shower', 3.5, () => { privat = { jenis: 'mandi' }; bunyiAir(3.2, .16); }, null, () => { privat = { jenis: 'bab' }; }), L('Pakai sabun dan sampo', 'fa-pump-soap', 4, () => gelembung(true), goyang), L('Bilas sampai bersih', 'fa-shower', 3.5, () => { privat = { jenis: 'mandi' }; bunyiAir(3.2, .16); }, goyang, () => { privat = { jenis: 'bab' }; gelembung(false); }), L('Keringkan dengan handuk', 'fa-wind', 2.4, kain), L('Pakai baju bersih', 'fa-shirt', 2, kain)]
+  };
+  const SELESAI = { bak: 'Lega.', bab: 'Bersih dan lega. Jangan lupa cuci tangan.', mandi: 'Segar! Badan wangi lagi.' };
+  async function pakai(jenis, auto = false) {
     if (sibuk) return; sibuk = true;
     try {
       await jalanKe(3.85, 3.62); await jalanKe(4.95, 3.55);
@@ -131,15 +144,15 @@ window.Kamar3 = (() => {
         await jalanKe(4.82, 3.05); Room3D.hadap(4.82, 2.5); Room3D.gaya(jenis === 'cuci' ? 'cuci' : 'sikat', 5); bunyiAir(4, .07); await tunggu(5200);
         window.say?.(jenis === 'cuci' ? 'Tangan bersih.' : 'Gigi bersih, napas segar.'); P.focus = Math.min(100, P.focus + 3);
       } else {
-        const [detik, selesai, awal] = JENIS[jenis];
-        window.say?.(awal); window.beep?.('door'); privat = { jenis }; bunyiAir(jenis === 'mandi' ? detik : 1.2);
-        await tunggu(detik * 1000);
-        if (jenis !== 'mandi') bunyiAir(3, .2);
-        await tunggu(1800); privat = null; window.beep?.('door'); window.Suara?.lega(); window.say?.(selesai);
+        privat = { jenis: 'bab' }; window.beep?.('door'); window.say?.('Pintu ditutup.');
+        const ok = await Dapur.panelLangkah(jenis === 'mandi' ? 'Mandi' : jenis === 'bab' ? 'Buang air besar' : 'Buang air kecil', LANGKAH[jenis](), { auto });
+        privat = null; gelembung(false); window.beep?.('door');
+        if (!ok) return;
+        window.Suara?.lega(); window.say?.(SELESAI[jenis]);
         if (jenis === 'mandi') { P.energy = Math.min(100, P.energy + (wc().panas ? 14 : 8)); P.focus = Math.min(100, P.focus + (wc().panas ? 6 : 12)); } else P.focus = Math.min(100, P.focus + 6);
       }
       save(); window.hud?.();
-    } finally { privat = null; sibuk = false; }
+    } finally { privat = null; gelembung(false); sibuk = false; }
   }
 
   /* ----- Teras ----- */

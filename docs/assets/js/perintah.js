@@ -35,7 +35,7 @@ window.Perintah = (() => {
     else if (n === 'pemain') {
       if (arg === 'duduk_sofa') Room3D.rest('watch', 'sofa'); else if (arg === 'rebahan_kasur') Room3D.rest('lie', 'bed'); else if (arg === 'rebahan_sofa') Room3D.rest('lie', 'sofa');
       else if (arg === 'tidur') { P.jamAsli = false; Room3D.perform('sleep'); }
-      else if (arg === 'mandi') await Kamar3.pakai('mandi'); else if (arg === 'buang_air') await Kamar3.pakai('bak'); else if (arg === 'cuci_tangan') await Kamar3.pakai('cuci'); else if (arg === 'sikat_gigi') await Kamar3.pakai('sikat');
+      else if (arg === 'mandi') await Kamar3.pakai('mandi', true); else if (arg === 'buang_air') await Kamar3.pakai('bak', true); else if (arg === 'cuci_tangan') await Kamar3.pakai('cuci'); else if (arg === 'sikat_gigi') await Kamar3.pakai('sikat');
       await tunggu(1500);
     }
   }
