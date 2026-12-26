@@ -107,6 +107,14 @@ Di kamera **Belakang** dan **Mata**, atas/bawah berarti maju/mundur dan kiri/kan
 - Barang kamar beranimasi: AC berembus dengan suhu, kulkas terbuka, gitar dimainkan, server, lampu, RGB, kursi gaming. Barang yang baru dibeli disorot kamera.
 - Tutorial mengikuti perangkat: keyboard di laptop, analog di HP. Menu dikelompokkan dan HUD dibuka bertahap.
 
+## Tahap 57: musim, lemari lengkap, ekspresi, dan Akademi ngobrol
+- **Cuaca dan musim** (tombol awan matahari): pilih cuaca, salju/gugur/semi/kemarau, matikan petir.
+- **TV**: layar penuh dan Nobar; video tetap jalan saat remot ditutup.
+- **Lemari**: model atasan dan bawahan, rok, motif, warna bebas; juga untuk Kakak.
+- **Ekspresi dan lompat**: gerakan untuk Aku/Kakak/Berdua, Spasi untuk lompat atau bangun.
+- **Akademi** (tombol hati): latihan PDKT yang sopan (18+) atau latihan berteman.
+- **Bantuan** (tombol tanya): panduan semua fitur di HP dan laptop.
+
 ## Tahap 56: animasi sehari-hari dan Kakak serba bisa
 - **HUD atas**: Kamera dan Asisten AI, panelnya bisa digeser dan ditutup. Kamera otomatis mengikuti karakter.
 - **Saklar dinding** LAMPU/AC/RGB dan **lampu RGB plafon**; laptop tersambung ke monitor dan CPU.

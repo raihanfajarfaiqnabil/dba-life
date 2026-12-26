@@ -261,3 +261,16 @@ Tidak dibuat: bentuk dada/pinggul seperti di gambar.
 - Perbaikan: foto tidak tertimpa rak, jendela belakang bergambar desa dengan gorden, kaki Kakak tidak lagi masuk lantai, posisi kepala saat peluk/kecup, misi kristal yang mustahil diganti.
 - Tidak dibuat: copot pakaian, mandi bareng, posisi saling menindih. Perintah seperti itu ditolak dengan halus. Peluk, cium, dan rebahan bareng hanya untuk 18+.
 - Belum diuji: AI Gemini sungguhan, pencarian YouTube di server, suara, HP asli.
+
+## Tahap 57 (26 Des 2026) — permintaan: TV nobar, pengaturan cuaca dan musim, baju lebih lengkap, ekspresi dan gerakan, lompat, gombalan dan tutor PDKT, Kakak tidur di sofa, samakan HP dan laptop, siap rilis
+- Cuaca bisa dipilih (otomatis, cerah, mendung, hujan, badai) dan kilat/guntur bisa dimatikan.
+- Musim: biasa, semi, kemarau, gugur, salju; berlaku di jendela, halaman, pohon, atap, dan partikel.
+- TV: video yang sama tampil di TV kamar dan layar penuh, tetap berjalan saat remot ditutup, ada Nobar.
+- Lemari: lengan pendek, crop top (18+), panjang celana, 6 jenis rok, motif, warna bebas, dan bisa untuk Kakak. Bagian yang terbuka digambar kulit, jadi celana bawaan tidak menimpa.
+- Ekspresi: 20 gerakan, 9 wajah, emoji, untuk Aku/Kakak/Berdua. Spasi atau tombol panah untuk lompat dan bangun.
+- Akademi: latihan PDKT bertahap dengan alasan tiap jawaban, bahan obrolan, gombalan (18+). Di bawah 18: latihan berteman.
+- Kakak tidur di sofa saat kamu tidur di kasur. Bila sudah pasangan, "Ajak tidur bareng" tetap ada.
+- Tombol Bantuan berisi panduan dan jalan ke Asisten AI.
+- Perbaikan: kamera teras tidak lagi masuk atap, gerakan baru mengganti gerakan lama, tombol remot TV tidak terpotong di HP.
+- Belum diuji: HP asli, YouTube sungguhan, suara, AI Gemini, login Google.
+
